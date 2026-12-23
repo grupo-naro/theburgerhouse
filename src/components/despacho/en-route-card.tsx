@@ -8,6 +8,7 @@ import { formatARS } from "@/domain/money";
 import type { Capabilities } from "@/lib/despacho/roles";
 import type { DispatchOrder, EnRouteGroup } from "@/lib/orders/dispatch-queries";
 import { AgeBadge, BigButton, CardError, OrderNumber, PaymentBadge, Total } from "./card-parts";
+import { NotifyCustomerLink } from "./notify-customer-link";
 import { ReturnDialog } from "./return-dialog";
 import { useCardAction } from "./use-card-action";
 
@@ -29,6 +30,7 @@ function RouteOrder({ order, now, canControl }: { order: DispatchOrder; now: num
         <PinIcon className="mt-0.5 size-4 shrink-0 text-state-route" />
         {order.address}
       </p>
+      <NotifyCustomerLink number={order.number} whatsapp={order.whatsapp} className="mt-2" />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <PaymentBadge order={order} />
         <AgeBadge order={order} lane="enRoute" now={now} align="items-start" />

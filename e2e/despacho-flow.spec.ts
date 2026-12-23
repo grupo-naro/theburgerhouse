@@ -202,3 +202,30 @@ test("Space toggles the selection of a focused delivery card", async ({ page }) 
   await page.keyboard.press("Space");
   await expect(box).not.toBeChecked();
 });
+
+test("Avisar que salió: WhatsApp to the customer from Listos · Delivery and En camino", async ({ page, context }) => {
+  const cadet = await ensureCadet(`Aviso ${tag()}`);
+  const o = await placeReady({ fulfillment: "delivery", paymentMethod: "cash" });
+  const href = `https://wa.me/${o.whatsappDigits}?text=${encodeURIComponent("Tu pedido de The Burger House ya salió y va en camino 🛵")}`;
+  // the link opens a new tab: keep it from hitting the network
+  await context.route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
+  await openDespacho(page);
+
+  const card = dcard(page, o.number);
+  const notify = card.getByTestId("notify-customer");
+  await expect(notify).toHaveAttribute("href", href);
+  await expect(notify).toHaveAccessibleName(`Avisar al cliente que salió el pedido #${o.number}`);
+  await expect(notify).toHaveText("Avisar que salió");
+  // the ready card is a selectable label: tapping the link must not select it
+  const popup = page.waitForEvent("popup");
+  await notify.click();
+  await (await popup).close();
+  await expect(page.getByTestId("assign-bar")).toHaveCount(0);
+  await shot(page, "despacho-avisar-listo");
+
+  await assignInDb([o.id], cadet.id);
+  const onRoute = routeOrder(page, o.number).getByTestId("notify-customer");
+  await expect(onRoute).toHaveAttribute("href", href);
+  await expect(onRoute).toHaveText("Avisar que salió");
+  await shot(page, "despacho-avisar-en-camino");
+});

@@ -34,6 +34,14 @@ describe("getDispatchBoard", () => {
     expect(await board()).toEqual({ preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [] });
   });
 
+  it("carries the customer's WhatsApp so dispatch can tell them the order left", async () => {
+    const o = await preparingWebOrder(fx, { fulfillment: "delivery" });
+    await ready(o.id);
+    const [row] = await db().select({ whatsapp: s.orders.whatsapp }).from(s.orders).where(eq(s.orders.id, o.id));
+    expect(row.whatsapp).toBeTruthy();
+    expect((await board()).ready.delivery[0].whatsapp).toBe(row.whatsapp);
+  });
+
   it("places orders in their columns, oldest first, and leaves out other states", async () => {
     const pending = await placeWebOrder(fx); // pendiente_aprobacion: not shown
     const prepNew = await preparingWebOrder(fx, { fulfillment: "delivery" });

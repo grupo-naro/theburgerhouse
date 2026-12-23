@@ -3,6 +3,7 @@
 import { CheckIcon, PinIcon } from "@/components/menu/icons";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { CancelOrderControl } from "./cancel-dialog";
+import { NotifyCustomerLink } from "./notify-customer-link";
 import { TandaField } from "./tanda-field";
 import { DeliveryFeeLabel } from "./delivery-fee-label";
 import { AgeBadge, ItemsSummary, OrderNumber, PaymentBadge, Total, urgencyAccent } from "./card-parts";
@@ -38,6 +39,7 @@ function Body({ order, now, reserve, canCancel, canEditTanda }: { order: Dispatc
           )}
         </div>
       </div>
+      <NotifyCustomerLink number={order.number} whatsapp={order.whatsapp} className="mt-2" />
       <TandaField orderId={order.id} number={order.number} tanda={order.tanda} canEdit={canEditTanda} />
       <DeliveryFeeLabel fee={order.deliveryFee} feeSet={order.deliveryFeeSet} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
