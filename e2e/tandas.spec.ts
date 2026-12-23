@@ -67,7 +67,8 @@ test.describe("encargada", () => {
     await expect(other.getByTestId("tanda-chip").first()).toHaveText("Tanda 1: 2 de 3");
 
     // No zone label on the card: only the number and the real address.
-    const text = (await dcard(page, a.number).innerText()).toLowerCase();
+    // (the fixed envío line "aparte, según la zona" is not a zone label)
+    const text = (await dcard(page, a.number).innerText()).toLowerCase().replace("envío: aparte, según la zona", "");
     for (const zone of ["merlo", "barrio", "zona"]) expect(text).not.toContain(zone);
     await expect(dcard(page, a.number)).toContainText("Av. Rivadavia 1234");
 
