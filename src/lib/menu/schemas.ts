@@ -1,6 +1,7 @@
 import { z } from "@/lib/zod";
 import { costArsSchema } from "./cost-schema";
 import { isValidImagePath } from "@/lib/uploads/storage";
+import { MAX_PATTIES } from "./patties";
 import { slugify } from "./slug";
 
 const imagePath = z
@@ -47,12 +48,12 @@ export const productInputSchema = z.object({
   stockItemId: id.nullish(),
   /** Admin-only cost (see cost-schema.ts): undefined = keep, null = clear. */
   costArs: costArsSchema,
-  /** Beef patties per unit (0-3). undefined = leave as is (0 on create). */
+  /** Beef patties per unit (0-10). undefined = leave as is (0 on create). */
   patties: z
-    .number("Elegí la cantidad de medallones")
+    .number("Poné cuántos medallones lleva (0 si no es hamburguesa)")
     .int("Los medallones son un número entero")
-    .min(0, "Entre 0 y 3 medallones")
-    .max(3, "Entre 0 y 3 medallones")
+    .min(0, `Entre 0 y ${MAX_PATTIES} medallones`)
+    .max(MAX_PATTIES, `Entre 0 y ${MAX_PATTIES} medallones`)
     .optional(),
 });
 

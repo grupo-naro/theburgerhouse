@@ -364,6 +364,8 @@ describe("product patties", () => {
     expect((await productRow(id)).patties).toBe(2);
     await saveProduct(db(), { id, categoryId: c, name: "Doble P", priceArs: 1200, active: true, featured: false, patties: 3 });
     expect((await productRow(id)).patties).toBe(3);
+    await saveProduct(db(), { id, categoryId: c, name: "Doble P", priceArs: 1200, active: true, featured: false, patties: 10 });
+    expect((await productRow(id)).patties).toBe(10); // up to 10 medallones
   });
 });
 

@@ -188,3 +188,23 @@ test("product: Sugerir antes de confirmar is saved and shown again on edit", asy
   await expect(page).toHaveURL(/\/admin\/menu$/);
   expect((await findProduct(name)).suggest).toBe(false);
 });
+
+test("product: the medallones are a number, up to 10 (a quíntuple saves 5)", async ({ page }) => {
+  const cat = `Cat ${uid()}`;
+  const name = `Quíntuple ${uid()}`;
+  await createCategory(page, cat);
+  await page.goto("/admin/menu/productos/nuevo");
+  await page.getByLabel("Categoría").selectOption({ label: cat });
+  await page.getByLabel("Nombre").fill(name);
+  await page.getByLabel("Precio (pesos)").fill("20000");
+  const patties = page.getByLabel("Medallones de carne");
+  await expect(patties).toHaveAttribute("type", "number");
+  await expect(patties).toHaveAttribute("max", "10");
+  await patties.fill("5");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page).toHaveURL(/\/admin\/menu$/);
+  const p = await findProduct(name);
+  expect(p?.patties).toBe(5);
+  await page.goto(`/admin/menu/productos/${p!.id}`);
+  await expect(page.getByLabel("Medallones de carne")).toHaveValue("5");
+});

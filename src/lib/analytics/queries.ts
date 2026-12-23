@@ -169,20 +169,26 @@ export async function getSellers(db: Db, period: Period): Promise<SellerRow[]> {
 
 /** Units sold per patty level and the total patties (snapshots; same orders and range as the KPIs). A combo counts in the
  * total but in no level: "Simple/Doble/Triple" describe single burgers, and a combo of 2 simples is not a "doble". */
-export type Patties = { total: number; byLevel: { 1: number; 2: number; 3: number } };
+/** `byLevel`: patties per unit (1-10) -> units sold; levels with no sales are absent. */
+export type Patties = { total: number; byLevel: Partial<Record<number, number>> };
 
 async function pattiesFor(db: Db, range: SQL): Promise<Patties> {
-  const { rows } = await db.execute<{ total: string | number; l1: number; l2: number; l3: number }>(sql`
+  const { rows } = await db.execute<{ level: number | null; units: number; total: string | number }>(sql`
     SELECT
-      COALESCE(SUM(oi.patties_snapshot), 0)::bigint AS total,
-      COUNT(*) FILTER (WHERE oi.patties_snapshot = 1 AND oi.combo_snapshot IS NULL)::int AS l1,
-      COUNT(*) FILTER (WHERE oi.patties_snapshot = 2 AND oi.combo_snapshot IS NULL)::int AS l2,
-      COUNT(*) FILTER (WHERE oi.patties_snapshot = 3 AND oi.combo_snapshot IS NULL)::int AS l3
+      CASE WHEN oi.combo_snapshot IS NULL AND oi.patties_snapshot > 0 THEN oi.patties_snapshot END::int AS level,
+      COUNT(*)::int AS units,
+      COALESCE(SUM(oi.patties_snapshot), 0)::bigint AS total
     FROM order_items oi
     JOIN orders o ON o.id = oi.order_id
-    WHERE ${VALID} AND ${range}`);
-  const r = rows[0];
-  return { total: Number(r.total), byLevel: { 1: r.l1, 2: r.l2, 3: r.l3 } };
+    WHERE ${VALID} AND ${range}
+    GROUP BY 1`);
+  const byLevel: Partial<Record<number, number>> = {};
+  let total = 0;
+  for (const r of rows) {
+    total += Number(r.total);
+    if (r.level !== null) byLevel[r.level] = r.units;
+  }
+  return { total, byLevel };
 }
 
 export async function getPatties(db: Db, period: Period): Promise<{ cur: Patties; prev: Patties }> {

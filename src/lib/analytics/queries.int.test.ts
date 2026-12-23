@@ -299,6 +299,12 @@ describe("getPatties", () => {
     for (let i = 0; i < 4; i++) await insertItem(o.id, { productId: fx.coca, name: "Coca", price: 1, patties: 0 });
     expect((await getPatties(db(), WEEK)).cur).toEqual({ total: 10, byLevel: { 1: 3, 2: 2, 3: 1 } });
   });
+  it("levels beyond triple (up to 10) are counted too", async () => {
+    const o = await insertOrder();
+    await insertItem(o.id, { productId: fx.doble, name: "Quíntuple", price: 1, patties: 5 });
+    for (let i = 0; i < 2; i++) await insertItem(o.id, { productId: fx.doble, name: "Diez", price: 1, patties: 10 });
+    expect((await getPatties(db(), WEEK)).cur).toEqual({ total: 25, byLevel: { 5: 1, 10: 2 } });
+  });
   it("patties use the same orders as revenue", async () => {
     for (const status of ["cancelado", "pendiente_aprobacion"] as const) {
       const o = await insertOrder({ status, channel: status === "pendiente_aprobacion" ? "web" : "counter" });
@@ -311,10 +317,10 @@ describe("getPatties", () => {
     await insertItem(late.id, { productId: fx.doble, name: "Doble", price: 1, patties: 2 });
     const r = await getPatties(db(), p);
     expect(r.cur.total).toBe(0);
-    expect(r.prev).toEqual({ total: 2, byLevel: { 1: 0, 2: 1, 3: 0 } });
+    expect(r.prev).toEqual({ total: 2, byLevel: { 2: 1 } });
   });
   it("empty period patties", async () => {
-    const zero = { total: 0, byLevel: { 1: 0, 2: 0, 3: 0 } };
+    const zero = { total: 0, byLevel: {} };
     expect(await getPatties(db(), WEEK)).toEqual({ cur: zero, prev: zero });
   });
 });
@@ -329,6 +335,6 @@ describe("getPatties with combos", () => {
       .returning();
     expect(row.id).toBeGreaterThan(0);
     // Without the exclusion, a combo of 2 simples would count as one "doble".
-    expect((await getPatties(db(), WEEK)).cur).toEqual({ total: 3, byLevel: { 1: 1, 2: 0, 3: 0 } });
+    expect((await getPatties(db(), WEEK)).cur).toEqual({ total: 3, byLevel: { 1: 1 } });
   });
 });
