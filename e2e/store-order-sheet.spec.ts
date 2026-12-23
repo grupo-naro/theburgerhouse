@@ -345,3 +345,26 @@ test("closed store: paused sheet, no order bar, disabled continue, and a stale s
     await setAcceptingOrders(true);
   }
 });
+
+test("the photo opens big and whole (no crop); closing it keeps the sheet open", async ({ page }) => {
+  await gotoStore(page);
+  const sheet = await openSheet(page, "Melt simple");
+  await sheet.getByRole("button", { name: "Ver foto en grande" }).click();
+  const photo = page.getByRole("dialog", { name: "Foto de Melt simple" });
+  await expect(photo).toBeVisible();
+  const img = photo.getByRole("img", { name: "Melt simple" });
+  await expect(img).toBeVisible();
+  await expect(img).toHaveCSS("object-fit", "contain");
+  await shotViewport(page, "store-photo-zoom");
+  await page.keyboard.press("Escape"); // Esc closes the photo only
+  await expect(photo).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Ver foto en grande" }).click();
+  await photo.getByRole("button", { name: "Cerrar foto" }).click();
+  await expect(photo).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Ver foto en grande" }).click();
+  await img.click(); // a tap anywhere closes it too
+  await expect(photo).toBeHidden();
+  await expect(sheet).toBeVisible();
+});

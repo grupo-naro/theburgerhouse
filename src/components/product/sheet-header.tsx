@@ -1,8 +1,9 @@
 import { ProductImage } from "@/components/menu/product-image";
 import { formatARS } from "@/domain/money";
 import type { PublicProduct } from "@/lib/menu/public";
+import { PhotoZoom } from "./photo-zoom";
 
-/** Image (16:9; a small mascot tile when there is no photo), name, description and base price. */
+/** Image (16:9, tap to see it big; a small mascot tile when there is no photo), name, description and base price. */
 export function SheetHeader({ product, titleId }: { product: PublicProduct; titleId: string }) {
   const text = (
     <div className="min-w-0 flex-1">
@@ -31,7 +32,9 @@ export function SheetHeader({ product, titleId }: { product: PublicProduct; titl
   return (
     <div>
       <div className="aspect-video w-full overflow-hidden bg-brand-50">
-        <ProductImage product={product} priority sizes="(min-width: 768px) 512px, 100vw" />
+        <PhotoZoom name={product.name} imageUrl={product.imageUrl}>
+          <ProductImage product={product} priority sizes="(min-width: 768px) 512px, 100vw" />
+        </PhotoZoom>
       </div>
       <div className="px-4 pb-4 pt-4">{text}</div>
     </div>
