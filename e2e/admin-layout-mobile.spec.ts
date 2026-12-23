@@ -98,7 +98,7 @@ async function seedCategory(page: Page, category: string, products: Array<[strin
     await page.getByLabel("Nombre").fill(name);
     await page.getByLabel("Precio (pesos)").fill(price);
     await page.getByRole("button", { name: "Guardar" }).click();
-    await expect(page).toHaveURL(/\/admin\/menu$/);
+    await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
   }
 }
 

@@ -16,7 +16,7 @@ test("a combo is set up on its product page and the store says what it includes;
     await admin.getByLabel("Nombre").fill(name);
     await admin.getByLabel("Precio (pesos)").fill("20000");
     await admin.getByRole("button", { name: "Guardar" }).click();
-    await expect(admin).toHaveURL(/\/admin\/menu$/);
+    await expect(admin).toHaveURL(/\/admin\/menu\?producto=\d+$/);
 
     const combo = await findProduct(name);
     await admin.goto(`/admin/menu/productos/${combo.id}`);

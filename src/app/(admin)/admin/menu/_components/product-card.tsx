@@ -23,7 +23,8 @@ export function ProductCard({
 }) {
   return (
     <li
-      className={`flex flex-col gap-3 rounded-2xl border border-line p-3 ${product.active ? "bg-surface" : "bg-slate-50 opacity-80"}`}
+      data-product-id={product.id}
+      className={`scroll-mt-24 flex flex-col gap-3 rounded-2xl border border-line p-3 ${product.active ? "bg-surface" : "bg-slate-50 opacity-80"}`}
     >
       <div className="flex items-start gap-3">
         <Thumb path={product.imagePath} alt={product.name} size={64} />

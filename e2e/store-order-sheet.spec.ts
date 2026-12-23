@@ -46,7 +46,7 @@ test("a product without modifier groups gets the minimal sheet and adds at its p
     await admin.getByLabel("Nombre").fill(name);
     await admin.getByLabel("Precio (pesos)").fill("5000");
     await admin.getByRole("button", { name: "Guardar" }).click();
-    await expect(admin).toHaveURL(/\/admin\/menu$/);
+    await expect(admin).toHaveURL(/\/admin\/menu\?producto=\d+$/);
     try {
       await gotoStore(page);
       await waitForCard(page, name, true);

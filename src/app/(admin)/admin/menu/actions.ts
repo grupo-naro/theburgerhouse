@@ -18,6 +18,7 @@ import { groupIdsFromForm } from "@/lib/modifiers/form-data";
 import { setComboItems } from "@/lib/menu/combos";
 import { authorizeManager, type ActionState } from "@/lib/menu/action-state";
 import { invalidateMenu } from "@/lib/menu/cache";
+import { menuAtProduct } from "@/lib/menu/menu-at-product";
 import {
   categoryFromForm,
   parseBoolValue,
@@ -53,7 +54,7 @@ export async function saveProductAction(_prev: ActionState, fd: FormData): Promi
   const result = await saveProduct(getDb(), withCostFor(auth.session.user.role, productFromForm(fd)));
   if (!result.ok) return toState(result, fd);
   invalidateMenu();
-  redirect("/admin/menu");
+  redirect(menuAtProduct(result.data.id)); // back at the product just saved, not at the top of a long menu
 }
 
 /** Replaces the modifier groups linked to a product (separate form on the product edit page). */

@@ -62,7 +62,7 @@ async function renameProduct(page: Page, from: string, to: string): Promise<void
   await page.goto(`/admin/menu/productos/${id}`);
   await page.getByLabel("Nombre").fill(to);
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
 }
 
 test("home renders the store name, every active category and product", async ({ page }) => {
@@ -226,7 +226,7 @@ test("a product with a very long unbroken name does not widen the page on a phon
     await admin.getByLabel("Nombre").fill(name);
     await admin.getByLabel("Precio (pesos)").fill("5000");
     await admin.getByRole("button", { name: "Guardar" }).click();
-    await expect(admin).toHaveURL(/\/admin\/menu$/);
+    await expect(admin).toHaveURL(/\/admin\/menu\?producto=\d+$/);
   });
   const viewport = page.viewportSize()!;
   const longCard = card(page, name);

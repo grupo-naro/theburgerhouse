@@ -9,7 +9,7 @@ import { Thumb } from "./thumb";
 
 export function ProductRow({ product, first, last }: { product: AdminProduct; first: boolean; last: boolean }) {
   return (
-    <tr className={product.active ? "" : "bg-slate-50 text-ink-muted"}>
+    <tr data-product-id={product.id} className={`scroll-mt-24 ${product.active ? "" : "bg-slate-50 text-ink-muted"}`}>
       <td className="py-2 pr-3">
         <Thumb path={product.imagePath} alt={product.name} />
       </td>

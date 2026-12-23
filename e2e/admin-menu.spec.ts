@@ -25,7 +25,7 @@ async function createProduct(page: Page, category: string, name: string, priceAr
   await page.getByLabel("Nombre").fill(name);
   await page.getByLabel("Precio (pesos)").fill(priceArs);
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
 }
 
 const productRow = (page: Page, name: string): Locator => page.getByRole("row").filter({ hasText: name });
@@ -88,7 +88,7 @@ test("product: create with image, edit price in pesos, validate, reorder, toggle
   await expect(page.getByRole("button", { name: "Quitar imagen" })).toBeVisible();
   await shot(page, "admin-product-form");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
 
   const row = productRow(page, first);
   await expect(row).toContainText(formatARS(1_440_000));
@@ -118,7 +118,7 @@ test("product: create with image, edit price in pesos, validate, reorder, toggle
   await page.getByLabel("Precio (pesos)").fill("15000");
   await page.getByLabel("Nombre").fill(first);
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
   await expect(productRow(page, first)).toContainText(formatARS(1_500_000));
   expect((await findProduct(first)).price).toBe(1_500_000);
 
@@ -177,7 +177,7 @@ test("product: Sugerir antes de confirmar is saved and shown again on edit", asy
   await expect(box).not.toBeChecked();
   await box.check();
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
   expect((await findProduct(name)).suggest).toBe(true);
 
   await productRow(page, name).getByRole("link", { name: "Editar" }).click();
@@ -185,7 +185,7 @@ test("product: Sugerir antes de confirmar is saved and shown again on edit", asy
   await expect(box).toBeChecked();
   await box.uncheck();
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
   expect((await findProduct(name)).suggest).toBe(false);
 });
 
@@ -202,9 +202,32 @@ test("product: the medallones are a number, up to 10 (a quíntuple saves 5)", as
   await expect(patties).toHaveAttribute("max", "10");
   await patties.fill("5");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/admin\/menu$/);
+  await expect(page).toHaveURL(/\/admin\/menu\?producto=\d+$/);
   const p = await findProduct(name);
   expect(p?.patties).toBe(5);
   await page.goto(`/admin/menu/productos/${p!.id}`);
   await expect(page.getByLabel("Medallones de carne")).toHaveValue("5");
+});
+
+test("editing a product deep in the menu: Guardar and Cancelar come back to that product, not to the top", async ({ page }) => {
+  const cat = `Cat ${uid()}`;
+  const name = `Al fondo ${uid()}`;
+  await createCategory(page, cat); // a new category goes last: its product sits at the bottom of a long menu
+  await createProduct(page, cat, name, "3000");
+  const p = await findProduct(name);
+  const item = page.locator(`[data-product-id="${p!.id}"]`).locator("visible=true");
+
+  await page.goto("/admin/menu");
+  await item.getByRole("link", { name: "Editar" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/menu/productos/${p!.id}$`));
+  await page.getByLabel("Precio (pesos)").fill("3100");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/menu\\?producto=${p!.id}$`));
+  await expect(item).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  await item.getByRole("link", { name: "Editar" }).click();
+  await page.getByRole("link", { name: "Cancelar" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/menu\\?producto=${p!.id}$`));
+  await expect(item).toBeInViewport();
 });

@@ -46,7 +46,7 @@ async function setSuggest(admin: Page, name: string, on: boolean) {
   await admin.getByRole("row").filter({ hasText: name }).getByRole("link", { name: "Editar" }).click();
   await admin.getByLabel("Sugerir antes de confirmar").locator("visible=true").setChecked(on);
   await admin.getByRole("button", { name: "Guardar" }).click();
-  await expect(admin).toHaveURL(/\/admin\/menu$/);
+  await expect(admin).toHaveURL(/\/admin\/menu\?producto=\d+$/);
 }
 
 test.beforeAll(async ({ browser, baseURL }, testInfo) => {
@@ -67,7 +67,7 @@ test.beforeAll(async ({ browser, baseURL }, testInfo) => {
       await admin.getByLabel("Precio (pesos)").fill(PRICE[name]);
       await admin.getByLabel("Sugerir antes de confirmar").check();
       await admin.getByRole("button", { name: "Guardar" }).click();
-      await expect(admin).toHaveURL(/\/admin\/menu$/);
+      await expect(admin).toHaveURL(/\/admin\/menu\?producto=\d+$/);
     }
   });
 });

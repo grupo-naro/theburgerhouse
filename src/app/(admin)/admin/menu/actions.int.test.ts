@@ -149,9 +149,10 @@ describe("saveProductAction", () => {
         form({ categoryId: String(c.data.id), name: "Doble", description: "Rica", priceArs: "14400", active: "on", featured: "on", suggest: "on" }),
       ),
     );
-    expect(url).toBe("/admin/menu");
+    const [row] = await testDb().select().from(s.products);
+    expect(url).toBe(`/admin/menu?producto=${row.id}`); // back to the menu, at the product just saved
     expect(invalidateMenu).toHaveBeenCalledTimes(1);
-    expect((await testDb().select().from(s.products))[0]).toMatchObject({ price: 1_440_000, featured: true, suggest: true, active: true });
+    expect(row).toMatchObject({ price: 1_440_000, featured: true, suggest: true, active: true });
   });
 
   it.each([["-5"], ["10.5"], ["abc"], [""]])("rejects price %j without invalidating", async (priceArs) => {
@@ -232,15 +233,15 @@ describe("product cost is admin only", () => {
   it("encargado save keeps the cost, even when the request carries one", async () => {
     asEncargado();
     const { c, p } = await seed();
-    expect(await redirectOf(saveProductAction(prev, fields(c, p, { costArs: "1" })))).toBe("/admin/menu");
+    expect(await redirectOf(saveProductAction(prev, fields(c, p, { costArs: "1" })))).toBe(`/admin/menu?producto=${p}`);
     expect(await costOf(p)).toBe(280000);
-    expect(await redirectOf(saveProductAction(prev, fields(c, p, { costArs: "" })))).toBe("/admin/menu");
+    expect(await redirectOf(saveProductAction(prev, fields(c, p, { costArs: "" })))).toBe(`/admin/menu?producto=${p}`);
     expect(await costOf(p)).toBe(280000);
   });
   it("admin sets the cost", async () => {
     asAdmin();
     const { c, p } = await seed();
-    expect(await redirectOf(saveProductAction(prev, fields(c, p, { costArs: "3000" })))).toBe("/admin/menu");
+    expect(await redirectOf(saveProductAction(prev, fields(c, p, { costArs: "3000" })))).toBe(`/admin/menu?producto=${p}`);
     expect(await costOf(p)).toBe(300000);
   });
 });
@@ -251,7 +252,7 @@ describe("patties are editable by the encargado", () => {
     const [c] = await testDb().insert(s.categories).values({ name: "Burgers", slug: "burgers" }).returning();
     const [p] = await testDb().insert(s.products).values({ categoryId: c.id, name: "Triple", price: 900000 }).returning();
     const fd = form({ id: String(p.id), categoryId: String(c.id), name: "Triple", priceArs: "9000", active: "on", patties: "3" });
-    expect(await redirectOf(saveProductAction(prev, fd))).toBe("/admin/menu");
+    expect(await redirectOf(saveProductAction(prev, fd))).toBe(`/admin/menu?producto=${p.id}`);
     expect((await testDb().select({ v: s.products.patties }).from(s.products).where(eq(s.products.id, p.id)))[0].v).toBe(3);
   });
 });

@@ -4,13 +4,16 @@ import { Card } from "@/components/ui/card";
 import { getDb } from "@/db/client";
 import { requireSessionOrRedirect } from "@/lib/auth/guards";
 import { listMenuForAdmin } from "@/lib/menu/admin-queries";
+import { productParam } from "@/lib/menu/menu-at-product";
 import { CategorySection } from "./_components/category-section";
+import { ScrollToProduct } from "./_components/scroll-to-product";
 
 export const metadata = { title: "Menú · Administración" };
 
-export default async function AdminMenuPage() {
+export default async function AdminMenuPage({ searchParams }: { searchParams: Promise<{ producto?: string | string[] }> }) {
   await requireSessionOrRedirect(["admin", "encargado"], "/admin/menu");
-  const menu = await listMenuForAdmin(getDb());
+  const [menu, { producto }] = await Promise.all([listMenuForAdmin(getDb()), searchParams]);
+  const backAt = productParam(producto);
   return (
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -31,6 +34,7 @@ export default async function AdminMenuPage() {
       ) : (
         menu.map((c, i) => <CategorySection key={c.id} category={c} first={i === 0} last={i === menu.length - 1} />)
       )}
+      {backAt !== null ? <ScrollToProduct key={backAt} id={backAt} /> : null}
     </section>
   );
 }

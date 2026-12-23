@@ -6,6 +6,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import type { ActionState } from "@/lib/menu/action-state";
+import { menuAtProduct } from "@/lib/menu/menu-at-product";
 import { MAX_PATTIES } from "@/lib/menu/patties";
 import { saveProductAction } from "../actions";
 import { ImageUploadField } from "./image-upload-field";
@@ -183,7 +184,7 @@ export function ProductForm({
         <Button type="submit" disabled={pending}>
           {pending ? "Guardando…" : "Guardar"}
         </Button>
-        <Link href="/admin/menu" className={buttonClass("secondary")}>
+        <Link href={initial.id === undefined ? "/admin/menu" : menuAtProduct(initial.id)} className={buttonClass("secondary")}>
           Cancelar
         </Link>
       </div>
