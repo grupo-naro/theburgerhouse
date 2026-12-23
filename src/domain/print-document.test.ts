@@ -26,6 +26,7 @@ function makeOrder(partial: Partial<PrintableOrder> = {}): PrintableOrder {
     paymentStatus: "pending",
     subtotal: 500000,
     deliveryFee: 50000,
+    deliveryFeeSet: true, // an order approved with an envío (before it went outside the system)
     total: 550000,
     items: [
       {
@@ -374,6 +375,34 @@ describe("renderDeliveryTicket", () => {
 
   it("ends with a cut", () => {
     expect(doc.blocks.at(-1)).toEqual({ type: "cut" });
+  });
+});
+
+describe("the envío arranged outside the system (undecided)", () => {
+  const undecided = (over: Partial<PrintableOrder>) => makeOrder({ deliveryFee: 0, deliveryFeeSet: false, total: 500000, ...over });
+
+  it("cash: the cadet collects the products and is reminded of the envío; nothing about rendering or collecting an envío", () => {
+    const d = renderDeliveryTicket(undecided({ paymentMethod: "cash", paymentStatus: "pending" }));
+    const t = textsOf(d);
+    expect(t).toContain("Envío: a confirmar según la zona");
+    expect(textBlock(d, `Efectivo: cobrar ${formatARS(500000)}`)).toMatchObject({ bold: true });
+    expect(textBlock(d, "Envío: aparte, según la zona")).toMatchObject({ bold: true });
+    expect(t.some((x) => x.startsWith("Rendir al local") || x.startsWith("Cobrar envío"))).toBe(false);
+  });
+
+  it("transfer: the payment line and the reminder only", () => {
+    const d = renderDeliveryTicket(undecided({ paymentMethod: "transfer", paymentStatus: "paid" }));
+    const t = textsOf(d);
+    expect(t).toContain("Pago: Transferencia (pagado)");
+    expect(textBlock(d, "Envío: aparte, según la zona")).toMatchObject({ bold: true });
+    expect(t.some((x) => x.startsWith("Rendir al local") || x.startsWith("Cobrar envío") || x.startsWith("Efectivo:"))).toBe(false);
+  });
+
+  it("the customer ticket says the envío is still to be confirmed, without the cadet's reminder", () => {
+    const t = textsOf(renderCustomerTicket(undecided({})));
+    expect(t).toContain("Envío: a confirmar según la zona");
+    expect(t).not.toContain("Envío: aparte, según la zona");
+    expect(t).not.toContain("Envío: sin cargo");
   });
 });
 

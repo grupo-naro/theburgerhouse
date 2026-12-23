@@ -90,15 +90,13 @@ export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss }
   };
 
   // expectedTotal: the total on screen; the server refuses the approval if the order changed since.
-  // deliveryFee: the envío the cashier typed (delivery orders only); the server requires it when still undecided.
-  const approve = (paymentVerified: boolean, deliveryFee: number | null) =>
+  const approve = (paymentVerified: boolean) =>
     run(
       () =>
         approveOrderAction({
           orderId: order.id,
           paymentVerified,
           expectedTotal: order.total,
-          ...(order.fulfillment === "delivery" && deliveryFee !== null ? { deliveryFee } : {}),
         }),
       { lockOnSuccess: true, onOk: afterSuccess, onFail },
     );
@@ -193,7 +191,6 @@ export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss }
               paymentMethod={order.paymentMethod}
               total={order.total}
               busy={busy}
-              fee={order.fulfillment === "delivery" ? { initialFee: order.deliveryFeeSet ? order.deliveryFee : null } : null}
               onApprove={approve}
               onReject={() => {
                 clearError();

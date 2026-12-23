@@ -95,7 +95,6 @@ export async function placeApproved(o: Parameters<typeof placeCajaOrder>[0] = {}
     userId: cajera.id,
     stationId: station.id,
     paymentVerified: (o.paymentMethod ?? "cash") === "transfer",
-    deliveryFee: 1500_00, // the envío the cashier types (ignored for takeaway)
   });
   if (!r.ok) throw new Error(`approve failed: ${r.message}`);
   // the total after approval: a delivery order now carries the envío the cashier typed

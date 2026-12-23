@@ -7,7 +7,7 @@ import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { getEnv } from "@/lib/env";
-import { makeCadet, preparingCounterOrder, preparingWebOrder } from "@/test-support/dispatch";
+import { legacyFee, makeCadet, preparingCounterOrder, preparingWebOrder } from "@/test-support/dispatch";
 import { placeWebOrder, seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import { reopenDebt } from "@/test-support/settlements";
 import { assignCadet, markDelivered, markPickup, markReady, returnToDispatch } from "./dispatch";
@@ -97,6 +97,7 @@ describe("getDispatchBoard", () => {
     const o2 = await preparingWebOrder(fx, { fulfillment: "delivery", paymentMethod: "transfer" });
     const o3 = await preparingWebOrder(fx, { fulfillment: "delivery", paymentMethod: "cash" });
     const o4 = await preparingWebOrder(fx, { fulfillment: "delivery", paymentMethod: "cash" });
+    for (const o of [o1, o2, o3, o4]) await legacyFee(o.id); // approved with an envío (before it went outside the system)
     for (const o of [o1, o2, o3, o4]) await ready(o.id);
     const zeta = await makeCadet("Zeta");
     const alfa = await makeCadet("Alfa");
@@ -126,6 +127,7 @@ describe("getDispatchBoard", () => {
     const orders = [];
     for (const pm of ["cash", "cash", "transfer", "cash"] as const) {
       const o = await preparingWebOrder(fx, { fulfillment: "delivery", paymentMethod: pm });
+      await legacyFee(o.id); // approved with an envío (before it went outside the system)
       await ready(o.id);
       orders.push(o);
     }

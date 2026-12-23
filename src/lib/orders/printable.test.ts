@@ -18,6 +18,7 @@ const base: PrintableOrderRow = {
   paymentStatus: "paid",
   subtotal: 10000,
   deliveryFee: 1500,
+  deliveryFeeSet: true,
   total: 11500,
 };
 
@@ -49,6 +50,7 @@ describe("orderToPrintable", () => {
       paymentStatus: "paid",
       subtotal: 10000,
       deliveryFee: 1500,
+      deliveryFeeSet: true,
       total: 11500,
       items: [
         {

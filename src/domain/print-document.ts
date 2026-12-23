@@ -40,6 +40,8 @@ export type PrintableOrder = {
   paymentStatus: "pending" | "paid";
   subtotal: number;
   deliveryFee: number;
+  /** False = the envío is arranged outside the system (every delivery order since 2026-12); true = approved with one. */
+  deliveryFeeSet: boolean;
   total: number;
   items: PrintableItem[]; // ONE entry per physical unit (2 burgers = 2 items)
 };
@@ -189,10 +191,18 @@ function priceItems(order: PrintableOrder): PrintBlock[] {
   ]);
 }
 
+function envioLine(order: PrintableOrder): string {
+  if (!order.deliveryFeeSet) return "Envío: a confirmar según la zona";
+  return order.deliveryFee > 0 ? `Envío: ${formatARS(order.deliveryFee)}` : "Envío: sin cargo";
+}
+
+/** The cadet's reminder when the envío is arranged outside the system. */
+export const ENVIO_APART_LINE = "Envío: aparte, según la zona";
+
 function totalsBlocks(order: PrintableOrder): PrintBlock[] {
   return [
     text(`Subtotal: ${formatARS(order.subtotal)}`),
-    ...(order.fulfillment === "delivery" ? [text(order.deliveryFee > 0 ? `Envío: ${formatARS(order.deliveryFee)}` : "Envío: sin cargo")] : []),
+    ...(order.fulfillment === "delivery" ? [text(envioLine(order))] : []),
     text(`TOTAL: ${formatARS(order.total)}`, { bold: true, size: 2 }),
   ];
 }
@@ -233,8 +243,10 @@ export function renderDeliveryTicket(order: PrintableOrder, opts: DeliveryTicket
       ...totalsBlocks(order),
       collect ? text(`Efectivo: cobrar ${formatARS(order.total)}`, { bold: true }) : text(paymentLine(order)),
       ...(!collect && due > 0 ? [text(`Cobrar envío: ${formatARS(due)} (efectivo o transferencia)`, { bold: true })] : []),
-      // The envío is the cadet's: only the products of a cash order come back to the store.
-      ...(due > 0 ? [text(`Rendir al local: ${formatARS(cashToStore(order))}`, { bold: true })] : []),
+      // An order approved with an envío: it is the cadet's, only the products of a cash order come back to the store.
+      ...(due > 0 && order.deliveryFee > 0 ? [text(`Rendir al local: ${formatARS(cashToStore(order))}`, { bold: true })] : []),
+      // Today the envío is arranged outside the system: remind the cadet to collect it apart.
+      ...(order.deliveryFeeSet ? [] : [text(ENVIO_APART_LINE, { bold: true })]),
       CUT,
     ],
   };

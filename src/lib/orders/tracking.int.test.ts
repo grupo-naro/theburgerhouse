@@ -252,16 +252,16 @@ describe("getTrackingStatus", () => {
   });
 });
 
-describe("tracking: the envío confirmed by zone", () => {
-  it("before approval the envío is undecided; after the cashier types it the DTO carries it and the total", async () => {
+describe("tracking: the envío is arranged outside the system", () => {
+  it("the envío stays undecided after approval and the total is the products", async () => {
     await resetDb();
     const f = await seedMenuAndStaff();
     const o = await placeWebOrder(f, { paymentMethod: "transfer" });
     const [row] = await db().select({ token: s.orders.publicToken, subtotal: s.orders.subtotal }).from(s.orders).where(eq(s.orders.id, o.id));
     expect(await getOrderForTracking(db(), row.token)).toMatchObject({ deliveryFee: 0, deliveryFeeSet: false, total: row.subtotal });
-    const r = await approveOrder(db(), { orderId: o.id, userId: f.userId, stationId: f.stationId, paymentVerified: true, deliveryFee: 500_00, sector: null });
+    const r = await approveOrder(db(), { orderId: o.id, userId: f.userId, stationId: f.stationId, paymentVerified: true, sector: null });
     if (!r.ok) throw new Error(r.message);
-    expect(await getOrderForTracking(db(), row.token)).toMatchObject({ deliveryFee: 500_00, deliveryFeeSet: true, total: row.subtotal + 500_00 });
+    expect(await getOrderForTracking(db(), row.token)).toMatchObject({ deliveryFee: 0, deliveryFeeSet: false, total: row.subtotal });
   });
 });
 
@@ -270,7 +270,7 @@ describe("tracking con adicionales", () => {
     await resetDb();
     const f = await seedMenuAndStaff();
     const o = await placeWebOrder(f, { paymentMethod: "transfer" });
-    const r = await approveOrder(db(), { orderId: o.id, userId: f.userId, stationId: f.stationId, paymentVerified: true, deliveryFee: 1500_00, sector: null });
+    const r = await approveOrder(db(), { orderId: o.id, userId: f.userId, stationId: f.stationId, paymentVerified: true, sector: null });
     if (!r.ok) throw new Error(r.message);
     const [row] = await db().select({ token: s.orders.publicToken }).from(s.orders).where(eq(s.orders.id, o.id));
     const add = async (units: { productId: number; modifierIds: number[]; note: string }[]) => {

@@ -4,7 +4,7 @@ import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { ORDER_STATUSES, type OrderStatus } from "@/domain/order-status";
-import { makeCadet, orderEventsOf, orderRow, preparingCounterOrder, preparingWebOrder } from "@/test-support/dispatch";
+import { legacyFee, makeCadet, orderEventsOf, orderRow, preparingCounterOrder, preparingWebOrder } from "@/test-support/dispatch";
 import { placeWebOrder, seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import { AUTO_SETTLEMENT_NOTE, markDelivered, markPickup, markReady, returnToDispatch } from "./dispatch";
 
@@ -47,8 +47,21 @@ describe("$0 cash orders", () => {
 });
 
 describe("happy flows", () => {
+  it("a delivery approved with the envío undecided (arranged outside the system): the cadet hands in the whole total", async () => {
+    const o = await preparingWebOrder(fx, { fulfillment: "delivery", paymentMethod: "cash" });
+    await ready(o.id);
+    const cadet = await makeCadet();
+    await db().update(s.orders).set({ status: "en_camino", cadetId: cadet.id }).where(eq(s.orders.id, o.id));
+    expect(await markDelivered(db(), { sector: null, orderId: o.id, userId: fx.userId })).toMatchObject({ ok: true });
+    const row = await orderRow(o.id);
+    expect(row).toMatchObject({ deliveryFee: 0, deliveryFeeSet: false, total: row.subtotal });
+    const [link] = await db().select().from(s.settlementOrders).where(eq(s.settlementOrders.orderId, o.id));
+    expect(link).toMatchObject({ amount: row.total });
+  });
+
   it("web delivery: markReady, then (assigned elsewhere) markDelivered settles the cash automatically, without the envío (it is the cadet's)", async () => {
     const o = await preparingWebOrder(fx, { fulfillment: "delivery", paymentMethod: "cash" });
+    await legacyFee(o.id); // approved with an envío (before it went outside the system)
     expect(await ready(o.id)).toMatchObject({ ok: true });
     expect((await orderRow(o.id)).status).toBe("listo_despacho");
     const cadet = await makeCadet();

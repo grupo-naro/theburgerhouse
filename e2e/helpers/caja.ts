@@ -195,11 +195,5 @@ export const audioContexts = (page: Page): Promise<number> =>
 
 export const beeps = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { __beeps: number }).__beeps);
 
-/** A delivery card asks the cashier for the envío (by zone) before approving: type it when the field is there. */
-export async function typeDeliveryFee(card: Locator, pesos = "1500"): Promise<void> {
-  const fee = card.getByTestId("delivery-fee");
-  if ((await fee.count()) > 0) await fee.fill(pesos);
-}
-
 /** What the cadet hands in to the store for a cash delivery order: the products (the envío is the cadet's). */
 export const toStore = (o: { total: number; deliveryFee: number }): number => o.total - o.deliveryFee;

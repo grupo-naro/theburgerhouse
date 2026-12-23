@@ -4,7 +4,7 @@ import { CheckIcon, PinIcon } from "@/components/menu/icons";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { CancelOrderControl } from "./cancel-dialog";
 import { TandaField } from "./tanda-field";
-import { DeliveryFeeField } from "./delivery-fee-field";
+import { DeliveryFeeLabel } from "./delivery-fee-label";
 import { AgeBadge, ItemsSummary, OrderNumber, PaymentBadge, Total, urgencyAccent } from "./card-parts";
 
 type Props = {
@@ -39,7 +39,7 @@ function Body({ order, now, reserve, canCancel, canEditTanda }: { order: Dispatc
         </div>
       </div>
       <TandaField orderId={order.id} number={order.number} tanda={order.tanda} canEdit={canEditTanda} />
-      <DeliveryFeeField orderId={order.id} number={order.number} fee={order.deliveryFee} feeSet={order.deliveryFeeSet} canEdit={false} />
+      <DeliveryFeeLabel fee={order.deliveryFee} feeSet={order.deliveryFeeSet} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <PaymentBadge order={order} />
         <Total cents={order.total} />

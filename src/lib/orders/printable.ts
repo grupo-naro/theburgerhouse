@@ -74,6 +74,7 @@ export function orderToPrintable(
     paymentStatus: order.paymentStatus,
     subtotal: order.subtotal,
     deliveryFee: order.deliveryFee,
+    deliveryFeeSet: order.deliveryFeeSet,
     total: order.total,
     items: units,
   };

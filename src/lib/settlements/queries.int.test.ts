@@ -7,7 +7,7 @@ import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { cadetBalance, type BalanceOrder } from "@/domain/cadet-balance";
 import { getEnv } from "@/lib/env";
-import { makeCadet } from "@/test-support/dispatch";
+import { legacyFee, makeCadet } from "@/test-support/dispatch";
 import { seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import { deliveredOrder, deliveredTakeaway, enRouteOrder, sumOwed, sumTotals } from "@/test-support/settlements";
 import { getCadetSettlementDetail, listCadetBalances, listSettlements, totalShortages } from "./queries";
@@ -64,7 +64,8 @@ describe("listCadetBalances", () => {
   it("inRouteCash is the store's cash still on the street: the products of en_camino cash orders (envíos and transfers are not the store's)", async () => {
     const c = await makeCadet("Ruta");
     const cash = await enRouteOrder(fx, c.id, { units: "two" });
-    await enRouteOrder(fx, c.id, { paymentMethod: "transfer" });
+    const transfer = await enRouteOrder(fx, c.id, { paymentMethod: "transfer" });
+    for (const o of [cash, transfer]) await legacyFee(o.id); // approved with an envío (before it went outside the system)
     const [row] = await listCadetBalances(db());
     expect(await sumOwed([cash.id])).toBeLessThan(await sumTotals([cash.id])); // it has an envío
     expect(row).toMatchObject({ inRouteCount: 2, inRouteCash: await sumOwed([cash.id]), owed: 0 });

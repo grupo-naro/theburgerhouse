@@ -6,7 +6,7 @@ import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { setCadetActive } from "@/lib/cadets/admin";
 import { getEnv } from "@/lib/env";
-import { makeCadet, orderEventsOf, orderRow, preparingWebOrder } from "@/test-support/dispatch";
+import { legacyFee, makeCadet, orderEventsOf, orderRow, preparingWebOrder } from "@/test-support/dispatch";
 import { seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import { assignCadet, markReady, returnToDispatch } from "./dispatch";
 
@@ -46,6 +46,7 @@ describe("assignCadet: success", () => {
     const a = await readyDelivery("cash");
     const b = await readyDelivery("transfer");
     const c = await readyDelivery("cash");
+    for (const o of [a, b, c]) await legacyFee(o.id); // orders approved with an envío (before it went outside the system)
     const cadet = await makeCadet("Nahuel");
     const r = await assign([c.id, a.id, b.id], cadet.id);
     expect(r.ok).toBe(true);

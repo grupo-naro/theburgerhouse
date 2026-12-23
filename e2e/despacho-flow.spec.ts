@@ -30,8 +30,6 @@ test.beforeEach(cleanBoard);
 test.afterAll(cleanBoard);
 test.afterEach(runCleanups);
 
-/** The envío placeApproved types: the cadet collects it (in cash, also on transfer orders) and keeps it. */
-const FEE = 1500_00;
 const eventsTo = async (orderId: number, to: (typeof s.orderEvents.$inferSelect)["toStatus"]) =>
   db().select().from(s.orderEvents).where(and(eq(s.orderEvents.orderId, orderId), eq(s.orderEvents.toStatus, to)));
 
@@ -59,7 +57,7 @@ test("delivery flow without reloading: prepare, ready, select three, assign to a
   await page.getByTestId("select-all").click();
   const bar = page.getByTestId("assign-bar");
   await expect(bar.getByTestId("assign-summary")).toContainText("3 pedidos");
-  await expect(bar.getByTestId("assign-cash")).toContainText(`Efectivo a cobrar ${formatARS(a.total + b.total + FEE)}`);
+  await expect(bar.getByTestId("assign-cash")).toContainText(`Efectivo a cobrar ${formatARS(a.total + b.total)}`);
   await expect(bar.getByTestId("assign-button")).toBeDisabled();
   await expect(bar.getByTestId("assign-hint")).toBeVisible();
   await expect(bar.getByTestId("assign-hint")).toHaveText("Elegí un cadete");
@@ -75,9 +73,9 @@ test("delivery flow without reloading: prepare, ready, select three, assign to a
   await expect(page.getByTestId("assign-bar")).toHaveCount(0);
   const group = cadetGroup(page, cadet.id);
   await expect(group.getByTestId("route-count")).toHaveText("3 pedidos");
-  // the store gets the products of the cash orders; the cadet collects the envíos too (they are the cadet's)
+  // the envío is arranged outside the system: what the cadet collects for the store is what comes back to it
   await expect(group.getByTestId("cash-pending")).toHaveText(formatARS(toStore(a) + toStore(b)));
-  await expect(group.getByTestId("cash-collect")).toHaveText(`Cobra a los clientes ${formatARS(a.total + b.total + FEE)} (los envíos son del cadete)`);
+  await expect(group.getByTestId("cash-collect")).toHaveCount(0);
   await expect(page.getByTestId("lane-ready-delivery-empty")).toBeVisible();
   await expect(page).toHaveTitle("Despacho");
   await shot(page, "despacho-en-camino");

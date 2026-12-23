@@ -272,7 +272,6 @@ describe("module shape", () => {
       "markPickupAction",
       "markReadyAction",
       "returnToDispatchAction",
-      "setDeliveryFeeAction",
       "setTandaAction",
     ]);
   });

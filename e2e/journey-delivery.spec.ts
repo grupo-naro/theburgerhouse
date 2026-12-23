@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import * as s from "../src/db/schema";
 import { formatARS } from "../src/domain/money";
 import { freshStationToken, resetStationAgentState, settleStationJobs } from "./helpers/agent";
-import { eventsOf, openDelivery, openRetiro, orderById, orderCard, parkPendingOrders, printJobsOf, recentRow, typeDeliveryFee } from "./helpers/caja";
+import { eventsOf, openDelivery, openRetiro, orderById, orderCard, parkPendingOrders, printJobsOf, recentRow } from "./helpers/caja";
 import { choosePayment, fillCustomer, fillDelivery, submitButton, unique, uniquePhone } from "./helpers/checkout";
 import { db, findStation, findUser, ordersOf } from "./helpers/db";
 import { cadetGroup, cleanBoard, dcard, ensureCadet, lane, placeReady, routeOrder, runCleanups, tag } from "./helpers/despacho";
@@ -50,11 +50,9 @@ test("J1 web delivery order end to end: customer, delivery manager, print agent,
   const melt = await priceOf("Melt simple");
   const dips = await modifierDelta("+ Dips de cheddar");
   const sinCheddar = await modifierDelta("Sin cheddar");
-  // The envío depends on the zone: the customer sees "a confirmar", the cashier types it ($ 500) when approving.
+  // The envío is arranged outside the system: the customer sees "a confirmar", nobody types it, the total is the products.
   const productsTotal = 2 * ranchita + sinCheddar + dips + melt;
-  const FEE = 500_00;
-  const expectedTotal = productsTotal + FEE;
-  const EXTRA_FEE = 1500_00; // the envío placeApproved types for the two extra orders
+  const expectedTotal = productsTotal;
 
   const dispatchCtx = await staffContext(browser, baseURL, "encargada");
   const dispatch = await dispatchCtx.newPage();
@@ -133,9 +131,7 @@ test("J1 web delivery order end to end: customer, delivery manager, print agent,
       await expect(card.getByTestId("order-line")).toHaveCount(3);
       await expect(card.getByTestId("mod-chip")).toHaveText(["SIN CHEDDAR", "+ DIPS CHEDDAR"]);
       await card.getByRole("checkbox").check(); // "verifiqué la transferencia"
-      await expect(card.getByTestId("approve")).toBeDisabled(); // no envío yet
-      await expect(card.getByTestId("approve-hint")).toHaveText("Cargá el precio del envío para aprobar");
-      await typeDeliveryFee(card, "500");
+      await expect(card.getByTestId("approve")).toBeEnabled(); // no envío to type: the verification is enough
       await card.getByTestId("approve").click();
       await expect(card).toHaveCount(0);
       await expect(dcard(dispatch, orderNumber)).toBeVisible(); // it reaches the delivery manager's En preparación by the live stream
@@ -171,10 +167,11 @@ test("J1 web delivery order end to end: customer, delivery manager, print agent,
       expect(d).toContain("Mitre y Sarmiento");
       expect(d).toContain("Port¢n verde"); // « Portón verde » in cp858
       expect(d).toContain("Pago: Transferencia (pagado)");
-      expect(d).toContain(`Env¡o: ${money(FEE)}`); // « Envío » in cp858
+      expect(d).toContain("Env¡o: a confirmar seg£n la zona"); // « Envío … según » in cp858
       expect(d).toContain(`TOTAL: ${money(expectedTotal)}`);
-      expect(d).toContain(`Cobrar env¡o: ${money(FEE)} (efectivo o transferencia)`); // the transfer covered the products
-      expect(d).toContain(`Rendir al local: ${money(0)}`); // the envío is the cadet's
+      expect(d).toContain("Env¡o: aparte, seg£n la zona"); // the cadet's reminder: the envío is collected apart
+      expect(d).not.toContain("Cobrar env");
+      expect(d).not.toContain("Rendir al local");
       expect(d).not.toContain("GRACIAS");
       expect(d).not.toContain("1) RANCHITA SIMPLE"); // no kitchen comanda layout
       // each unit with its modification right under it, customer-facing names
@@ -236,8 +233,8 @@ test("J1 web delivery order end to end: customer, delivery manager, print agent,
       for (const n of [orderNumber, extra[0].number, extra[1].number]) await dcard(dispatch, n).getByTestId("select-order").check();
       const bar = dispatch.getByTestId("assign-bar");
       await expect(bar.getByTestId("assign-summary")).toContainText("3 pedidos");
-      // the two cash orders + the envío of the transfer one
-      await expect(bar.getByTestId("assign-cash")).toContainText(`Efectivo a cobrar ${formatARS(extra[0].total + extra[1].total + FEE)}`);
+      // the two cash orders (the envío goes apart, outside the system)
+      await expect(bar.getByTestId("assign-cash")).toContainText(`Efectivo a cobrar ${formatARS(extra[0].total + extra[1].total)}`);
       await bar.getByTestId("cadet-select").selectOption(String(cadet.id));
       await bar.getByRole("button", { name: `Asignar a ${cadet.name}` }).click();
       await dispatch.getByTestId("tab-enroute").click();
@@ -258,8 +255,8 @@ test("J1 web delivery order end to end: customer, delivery manager, print agent,
       for (const e of extra) expect(await orderById(e.id)).toMatchObject({ status: "entregado", paymentStatus: "paid" });
     });
 
-    // what the cadet hands in: the products of the two cash orders (every envío is the cadet's)
-    const owed = extra[0].total - EXTRA_FEE + extra[1].total - EXTRA_FEE;
+    // what the cadet hands in: the products of the two cash orders (the envío is arranged apart)
+    const owed = extra[0].total + extra[1].total;
     await test.step("rendición: nothing is left to settle by hand; each cash order has its automatic settlement", async () => {
       expect(owed).toBe(2 * (ranchita + sinCheddar)); // from the seed prices
       await openDetail(dispatch, cadet.id);

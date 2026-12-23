@@ -7,7 +7,7 @@ import { invalidateMenu } from "@/lib/menu/cache";
 import { requireRole } from "@/lib/auth/require-role";
 import { AuthError, type AuthSession } from "@/lib/auth/roles";
 import { actorRefusal, actorSectorFor, type Sector } from "@/lib/orders/sector";
-import { approveOrder, DELIVERY_FEE_MAX, type ApproveOrderData } from "@/lib/orders/approve-order";
+import { approveOrder, type ApproveOrderData } from "@/lib/orders/approve-order";
 import { pgErrorCode } from "@/lib/orders/create-order";
 import { rejectOrder, type RejectOrderData } from "@/lib/orders/reject-order";
 import { reprintOrder, type ReprintOrderData } from "@/lib/orders/reprint";
@@ -36,7 +36,6 @@ const approveSchema = z.object({
   orderId,
   paymentVerified: z.boolean(),
   expectedTotal: z.number().int().nonnegative().max(2_147_483_647),
-  deliveryFee: z.number().int().min(0).max(DELIVERY_FEE_MAX).optional(),
 });
 const rejectSchema = z.object({ orderId, reason: z.string() });
 const reprintSchema = z.object({ orderId, which: z.enum(["kitchen", "customer", "delivery", "both"]) });
@@ -91,7 +90,6 @@ export async function approveOrderAction(
       stationId: session.stationId,
       paymentVerified: parsed.data.paymentVerified,
       expectedTotal: parsed.data.expectedTotal,
-      deliveryFee: parsed.data.deliveryFee,
     }),
   );
 }

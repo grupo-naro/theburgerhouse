@@ -19,10 +19,18 @@ export async function preparingWebOrder(
   over: { fulfillment?: "delivery" | "takeaway"; paymentMethod?: "cash" | "transfer"; units?: unknown[] } = {},
 ) {
   const o = await placeWebOrder(fx, over);
-  // 1500_00: the envío the cashier types for a delivery order (ignored for takeaway).
-  const r = await approveOrder(testDb(), { sector: null, orderId: o.id, userId: fx.userId, stationId: fx.stationId, paymentVerified: true, deliveryFee: 1500_00 });
+  const r = await approveOrder(testDb(), { sector: null, orderId: o.id, userId: fx.userId, stationId: fx.stationId, paymentVerified: true });
   if (!r.ok) throw new Error(`approve failed: ${r.code}`);
   return o;
+}
+
+/**
+ * Gives an order the envío a cashier typed before 2026-12 (`delivery_fee_set`, total = subtotal + envío). New orders
+ * keep it undecided (the envío is arranged outside the system); legacy rows still exist and their money rules hold.
+ */
+export async function legacyFee(orderId: number, fee = 1500_00) {
+  const [o] = await testDb().select({ subtotal: s.orders.subtotal }).from(s.orders).where(eq(s.orders.id, orderId));
+  await testDb().update(s.orders).set({ deliveryFee: fee, deliveryFeeSet: true, total: o.subtotal + fee }).where(eq(s.orders.id, orderId));
 }
 
 /** A counter sale (born `en_preparacion` + paid, takeaway, with a pager). */

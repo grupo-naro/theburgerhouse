@@ -15,20 +15,16 @@ import { failure, isId, transitionOrder, UNEXPECTED_MESSAGE, type OrderResult } 
  */
 
 const id = z.number().int().positive().max(2_147_483_647);
-/** Centavos: the highest envío a cashier can type ($ 1.000.000). */
-export const DELIVERY_FEE_MAX = 100_000_000;
 const inputSchema = z.object({
   orderId: id,
   userId: id,
   paymentVerified: z.boolean(),
   expectedTotal: z.number().int().nonnegative().max(2_147_483_647).optional(),
-  deliveryFee: z.number().int().min(0).max(DELIVERY_FEE_MAX).optional(),
 });
 
 export const STATION_REQUIRED_MESSAGE = "Elegí tu estación para imprimir";
 export const PAYMENT_NOT_VERIFIED_MESSAGE = "Confirmá que verificaste la acreditación del pago";
 export const ORDER_CHANGED_MESSAGE = "El pedido cambió, revisalo antes de aprobar";
-export const DELIVERY_FEE_REQUIRED_MESSAGE = "Cargá el precio del envío para aprobar";
 
 export type ApproveOrderInput = {
   orderId: number;
@@ -42,11 +38,6 @@ export type ApproveOrderInput = {
    * internal/test callers that approve what they just created.
    */
   expectedTotal?: number;
-  /**
-   * Envío (cents, by zone) the cashier typed. Required for a delivery order whose envío is still undecided; when sent
-   * for a delivery order it replaces the current one (total = subtotal + envío). Ignored for takeaway.
-   */
-  deliveryFee?: number;
   /** Sector of the approving station (null/undefined = admin, exempt). */
   sector: Sector | null;
 };
@@ -61,7 +52,9 @@ export type ApproveOrderData = {
 export async function approveOrder(db: Db, raw: ApproveOrderInput): Promise<OrderResult<ApproveOrderData>> {
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return failure("VALIDATION", "Solicitud inválida");
-  const { orderId, userId, paymentVerified, expectedTotal, deliveryFee } = parsed.data;
+  // The envío is arranged outside the system: a delivery order keeps it undecided (an old client's `deliveryFee` is
+  // stripped by the schema and ignored).
+  const { orderId, userId, paymentVerified, expectedTotal } = parsed.data;
   if (!isId(raw.stationId)) return failure("STATION_REQUIRED", STATION_REQUIRED_MESSAGE);
   const stationId = raw.stationId;
 
@@ -78,8 +71,6 @@ export async function approveOrder(db: Db, raw: ApproveOrderInput): Promise<Orde
           paymentMethod: s.orders.paymentMethod,
           fulfillment: s.orders.fulfillment,
           total: s.orders.total,
-          subtotal: s.orders.subtotal,
-          deliveryFeeSet: s.orders.deliveryFeeSet,
         })
         .from(s.orders)
         .where(eq(s.orders.id, orderId))
@@ -95,10 +86,6 @@ export async function approveOrder(db: Db, raw: ApproveOrderInput): Promise<Orde
         return failure("INVALID_STATE", ORDER_CHANGED_MESSAGE);
       }
       const isTransfer = locked?.paymentMethod === "transfer";
-      const isDelivery = locked?.fulfillment === "delivery";
-      if (locked?.status === "pendiente_aprobacion" && isDelivery && deliveryFee === undefined && !locked.deliveryFeeSet) {
-        return failure("VALIDATION", DELIVERY_FEE_REQUIRED_MESSAGE);
-      }
       if (locked?.status === "pendiente_aprobacion" && isTransfer && !paymentVerified) {
         return failure("VALIDATION", PAYMENT_NOT_VERIFIED_MESSAGE);
       }
@@ -116,13 +103,6 @@ export async function approveOrder(db: Db, raw: ApproveOrderInput): Promise<Orde
         },
       });
       if (!moved.ok) return moved;
-      // Only after a successful transition (a refusal returns without throwing, so the transaction commits).
-      if (locked && isDelivery && deliveryFee !== undefined) {
-        await tx
-          .update(s.orders)
-          .set({ deliveryFee, deliveryFeeSet: true, total: locked.subtotal + deliveryFee })
-          .where(eq(s.orders.id, orderId));
-      }
 
       // Snapshot rows read AFTER the update so the ticket shows the final payment state.
       const printable = await loadPrintableOrder(tx, orderId);

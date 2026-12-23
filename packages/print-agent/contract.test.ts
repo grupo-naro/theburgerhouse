@@ -27,6 +27,7 @@ const order: PrintableOrder = {
   paymentStatus: "pending",
   subtotal: 1_850_000,
   deliveryFee: 150_000,
+  deliveryFeeSet: true,
   total: 2_000_000,
   items: [
     {
