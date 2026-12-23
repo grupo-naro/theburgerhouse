@@ -174,3 +174,13 @@ export function OriginChip({ order }: { order: Pick<DispatchOrder, "channel" | "
     </Chip>
   );
 }
+
+/** Delivery orders: who the cadet asks for at the door (nothing for other orders). */
+export function CustomerName({ order, className = "" }: { order: DispatchOrder; className?: string }) {
+  if (!order.deliveryName) return null;
+  return (
+    <p data-testid="customer-name" className={`min-w-0 text-base font-bold break-words text-ink ${className}`}>
+      {order.deliveryName}
+    </p>
+  );
+}

@@ -18,6 +18,7 @@ export function order(over: Partial<DispatchOrder> & { id: number }): DispatchOr
     minutesInStatus: 0,
     customerName: "Ana",
     whatsapp: null,
+    deliveryName: null,
     address: "Calle 1",
     crossStreets: null,
     addressNotes: null,

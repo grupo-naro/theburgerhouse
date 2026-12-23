@@ -42,6 +42,16 @@ describe("getDispatchBoard", () => {
     expect((await board()).ready.delivery[0].whatsapp).toBe(row.whatsapp);
   });
 
+  it("gives delivery orders the customer's full name (takeaway ones keep only the first name)", async () => {
+    const d = await preparingWebOrder(fx, { fulfillment: "delivery" });
+    const tk = await preparingWebOrder(fx, { fulfillment: "takeaway" });
+    const b = await board();
+    const byId = new Map(b.preparing.map((o) => [o.id, o]));
+    expect(byId.get(d.id)!.deliveryName).toBe("Juana Pérez");
+    expect(byId.get(tk.id)!.deliveryName).toBeNull();
+    expect(byId.get(tk.id)!.customerName).toBe("Juana");
+  });
+
   it("places orders in their columns, oldest first, and leaves out other states", async () => {
     const pending = await placeWebOrder(fx); // pendiente_aprobacion: not shown
     const prepNew = await preparingWebOrder(fx, { fulfillment: "delivery" });

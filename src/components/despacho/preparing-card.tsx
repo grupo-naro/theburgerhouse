@@ -11,7 +11,7 @@ import { editorItemsFromGroups } from "@/lib/orders/editor-math";
 import { Chip } from "@/components/caja/chips";
 import { FULFILLMENT_LABEL } from "@/lib/caja/labels";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
-import { AgeBadge, BigButton, CardError, ItemsSummary, OrderNumber, OriginChip, urgencyAccent } from "./card-parts";
+import { AgeBadge, BigButton, CardError, CustomerName, ItemsSummary, OrderNumber, OriginChip, urgencyAccent } from "./card-parts";
 import { CancelOrderControl } from "./cancel-dialog";
 import { TandaField } from "./tanda-field";
 import { DeliveryFeeLabel } from "./delivery-fee-label";
@@ -78,6 +78,7 @@ export function PreparingCard({ order, now, canMarkReady, canAddProducts, canCan
         <DestinationChip order={order} />
         <WhereLine order={order} />
       </div>
+      <CustomerName order={order} className="mt-1" />
       {order.fulfillment === "delivery" && <TandaField orderId={order.id} number={order.number} tanda={order.tanda} canEdit={canEditTanda} />}
       {order.fulfillment === "delivery" && (
         <DeliveryFeeLabel fee={order.deliveryFee} feeSet={order.deliveryFeeSet} />

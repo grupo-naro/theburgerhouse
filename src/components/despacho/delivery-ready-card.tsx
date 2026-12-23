@@ -6,7 +6,7 @@ import { CancelOrderControl } from "./cancel-dialog";
 import { NotifyCustomerLink } from "./notify-customer-link";
 import { TandaField } from "./tanda-field";
 import { DeliveryFeeLabel } from "./delivery-fee-label";
-import { AgeBadge, ItemsSummary, OrderNumber, PaymentBadge, Total, urgencyAccent } from "./card-parts";
+import { AgeBadge, CustomerName, ItemsSummary, OrderNumber, PaymentBadge, Total, urgencyAccent } from "./card-parts";
 
 type Props = {
   order: DispatchOrder;
@@ -27,7 +27,8 @@ function Body({ order, now, reserve, canCancel, canEditTanda }: { order: Dispatc
         <OrderNumber number={order.number} className="text-3xl" />
         <AgeBadge order={order} lane="ready" now={now} />
       </header>
-      <div className="mt-2 flex items-start gap-2">
+      <CustomerName order={order} className="mt-2 text-lg" />
+      <div className="mt-1 flex items-start gap-2">
         <PinIcon className="mt-1 size-5 shrink-0 text-state-route" />
         <div className="min-w-0 break-words">
           <p data-testid="address" className="text-lg leading-snug font-bold text-ink">

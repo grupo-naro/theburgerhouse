@@ -229,3 +229,16 @@ test("Avisar que salió: WhatsApp to the customer from Listos · Delivery and En
   await expect(onRoute).toHaveText("Avisar que salió");
   await shot(page, "despacho-avisar-en-camino");
 });
+
+test("delivery cards show the customer's name in En preparación, Listos and En camino", async ({ page }) => {
+  const cadet = await ensureCadet(`Nombre ${tag()}`);
+  const o = await placeApproved({ fulfillment: "delivery", paymentMethod: "cash" });
+  await openDespacho(page);
+
+  await expect(lane(page, "preparing").locator(`[data-order-number="${o.number}"]`).getByTestId("customer-name")).toHaveText(o.name);
+  await dcard(page, o.number).getByTestId("mark-ready").click();
+  await expect(lane(page, "ready-delivery").locator(`[data-order-number="${o.number}"]`).getByTestId("customer-name")).toHaveText(o.name);
+  await assignInDb([o.id], cadet.id);
+  await expect(routeOrder(page, o.number).getByTestId("customer-name")).toHaveText(o.name);
+  await shot(page, "despacho-nombre-en-camino");
+});

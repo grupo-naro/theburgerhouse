@@ -7,7 +7,7 @@ import { PhoneIcon, PinIcon } from "@/components/menu/icons";
 import { formatARS } from "@/domain/money";
 import type { Capabilities } from "@/lib/despacho/roles";
 import type { DispatchOrder, EnRouteGroup } from "@/lib/orders/dispatch-queries";
-import { AgeBadge, BigButton, CardError, OrderNumber, PaymentBadge, Total } from "./card-parts";
+import { AgeBadge, BigButton, CardError, CustomerName, OrderNumber, PaymentBadge, Total } from "./card-parts";
 import { NotifyCustomerLink } from "./notify-customer-link";
 import { ReturnDialog } from "./return-dialog";
 import { useCardAction } from "./use-card-action";
@@ -26,6 +26,7 @@ function RouteOrder({ order, now, canControl }: { order: DispatchOrder; now: num
         <OrderNumber number={order.number} className="text-2xl" />
         <Total cents={order.total} className="text-xl" />
       </div>
+      <CustomerName order={order} className="mt-1" />
       <p className="mt-1 flex items-start gap-1.5 text-base font-semibold break-words text-ink">
         <PinIcon className="mt-0.5 size-4 shrink-0 text-state-route" />
         {order.address}

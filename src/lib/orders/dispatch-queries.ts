@@ -38,6 +38,8 @@ export type DispatchOrder = {
   minutesInStatus: number;
   /** First name only. */
   customerName: string | null;
+  /** Delivery orders only: the customer's full name, so the cadet knows who to ask for (null otherwise). */
+  deliveryName: string | null;
   /** What the customer typed as WhatsApp (null for counter sales without one): dispatch's "Avisar que salió" link. */
   whatsapp: string | null;
   /** Delivery orders only (null for takeaway/counter). */
@@ -195,6 +197,7 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
     minutesInStatus: Math.max(0, Math.floor((now.getTime() - meta.get(o.id)!.since) / 60_000)),
     customerName: firstName(o.customerName),
     whatsapp: o.whatsapp,
+    deliveryName: o.fulfillment === "delivery" ? o.customerName?.trim() || null : null,
     address: o.fulfillment === "delivery" ? o.address : null,
     crossStreets: o.fulfillment === "delivery" ? o.crossStreets : null,
     addressNotes: o.fulfillment === "delivery" ? o.addressNotes : null,
