@@ -14,6 +14,8 @@ vi.mock("@/lib/menu/admin", async (importOriginal) => {
     setCategoryActive: vi.fn(m.setCategoryActive),
     setProductActive: vi.fn(m.setProductActive),
     setProductFeatured: vi.fn(m.setProductFeatured),
+    deleteProduct: vi.fn(m.deleteProduct),
+    deleteCategory: vi.fn(m.deleteCategory),
   };
 });
 
@@ -27,6 +29,8 @@ import * as core from "@/lib/menu/admin";
 import { invalidateMenu } from "@/lib/menu/cache";
 import { form, redirectOf } from "@/test-support/next-mocks";
 import {
+  deleteCategoryAction,
+  deleteProductAction,
   moveCategoryAction,
   moveProductAction,
   saveCategoryAction,
@@ -88,6 +92,8 @@ describe("authorization", () => {
       () => toggleProductFeaturedAction(prev, form({ id: "1", value: "true" })),
       () => core.setProductFeatured,
     ],
+    ["deleteProductAction", () => deleteProductAction(prev, form({ id: "1" })), () => core.deleteProduct],
+    ["deleteCategoryAction", () => deleteCategoryAction(prev, form({ id: "1" })), () => core.deleteCategory],
   ];
 
   it.each(calls)("%s: cajera gets an error and the core is never called", async (_n, run, spy) => {
@@ -302,5 +308,24 @@ describe("saveComboItemsAction", () => {
     mismatched.append("productId", String(f.burger));
     expect(await saveComboItemsAction(prev, mismatched)).toEqual({ error: "Solicitud inválida." });
     expect(await saveComboItemsAction(prev, body(f.combo, [[f.combo, 1]]))).toEqual({ error: "Un combo no puede incluirse a sí mismo" });
+  });
+});
+
+describe("delete actions", () => {
+  it("delete a product: ok, invalidates; a bad id is refused without calling the core", async () => {
+    const { productId } = await seedProduct();
+    asAdmin();
+    expect(await deleteProductAction(prev, form({ id: "abc" }))).toEqual({ error: "Solicitud inválida." });
+    expect(core.deleteProduct).not.toHaveBeenCalled();
+    expect(await deleteProductAction(prev, form({ id: String(productId) }))).toEqual({});
+    expect(invalidateMenu).toHaveBeenCalledTimes(1);
+    expect((await testDb().select().from(s.products).where(eq(s.products.id, productId)))[0].deletedAt).not.toBeNull();
+  });
+  it("delete a category: ok, invalidates; its product goes with it", async () => {
+    const { categoryId, productId } = await seedProduct();
+    asAdmin();
+    expect(await deleteCategoryAction(prev, form({ id: String(categoryId) }))).toEqual({});
+    expect(invalidateMenu).toHaveBeenCalledTimes(1);
+    expect((await testDb().select().from(s.products).where(eq(s.products.id, productId)))[0].deletedAt).not.toBeNull();
   });
 });

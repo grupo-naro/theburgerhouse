@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { quick, toState } from "@/lib/admin/action-helpers";
-import { saveCadet, setCadetActive } from "@/lib/cadets/admin";
+import { deleteCadet, saveCadet, setCadetActive } from "@/lib/cadets/admin";
 import { invalidateCadets } from "@/lib/cadets/cache";
 import { cadetFromForm } from "@/lib/cadets/form-data";
 import { authorizeManager, type ActionState } from "@/lib/menu/action-state";
@@ -25,5 +25,13 @@ export async function toggleCadetActiveAction(_prev: ActionState, fd: FormData):
     const id = parseId(fd);
     const value = parseBoolValue(fd);
     return id && value !== null ? setCadetActive(getDb(), id, value) : null;
+  }, invalidateCadets, "manager");
+}
+
+/** "Eliminar" a cadet (soft delete; refused with orders en camino or cash not handed in). */
+export async function deleteCadetAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return quick(() => {
+    const id = parseId(fd);
+    return id ? deleteCadet(getDb(), id) : null;
   }, invalidateCadets, "manager");
 }

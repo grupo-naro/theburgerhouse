@@ -55,14 +55,20 @@ export const addonStatus = pgEnum("addon_status", ["pendiente_pago", "confirmado
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
 // ---------------------------------------------------------------- menu
-export const categories = pgTable("categories", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  sort: integer("sort").notNull().default(0),
-  active: boolean("active").notNull().default(true),
-  imagePath: text("image_path"),
-});
+export const categories = pgTable(
+  "categories",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    sort: integer("sort").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    imagePath: text("image_path"),
+    /** Soft delete (admin "Eliminar"): set with active = false; every admin list ignores the row, history keeps it. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("categories_slug_unique").on(t.slug).where(sql`${t.deletedAt} IS NULL`)],
+);
 
 export const products = pgTable(
   "products",
@@ -89,9 +95,11 @@ export const products = pgTable(
     cost: integer("cost"),
     /** Beef patties in one unit (0-10): simple 1, doble 2, … up to 10; anything that is not a burger 0. Each sale snapshots it. */
     patties: smallint("patties").notNull().default(0),
+    /** Soft delete (admin "Eliminar"): set with active = false; every admin list ignores the row, history keeps it. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    unique("products_category_name_unique").on(t.categoryId, t.name),
+    uniqueIndex("products_category_name_unique").on(t.categoryId, t.name).where(sql`${t.deletedAt} IS NULL`),
     index("products_category_idx").on(t.categoryId),
     /** 1 product <-> 1 stock item. */
     uniqueIndex("products_stock_item_unique").on(t.stockItemId).where(sql`${t.stockItemId} IS NOT NULL`),
@@ -101,10 +109,16 @@ export const products = pgTable(
   ],
 );
 
-export const modifierGroups = pgTable("modifier_groups", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-});
+export const modifierGroups = pgTable(
+  "modifier_groups",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    /** Soft delete (admin "Eliminar"): set with active = false; every admin list ignores the row, history keeps it. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("modifier_groups_name_unique").on(t.name).where(sql`${t.deletedAt} IS NULL`)],
+);
 
 export const modifiers = pgTable(
   "modifiers",
@@ -122,9 +136,11 @@ export const modifiers = pgTable(
     kitchenLabel: text("kitchen_label").notNull(),
     active: boolean("active").notNull().default(true),
     sort: integer("sort").notNull().default(0),
+    /** Soft delete (admin "Eliminar"): set with active = false; every admin list ignores the row, history keeps it. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    unique("modifiers_group_name_unique").on(t.groupId, t.name),
+    uniqueIndex("modifiers_group_name_unique").on(t.groupId, t.name).where(sql`${t.deletedAt} IS NULL`),
     index("modifiers_group_idx").on(t.groupId),
     check("modifiers_remove_free", sql`${t.kind} <> 'remove' OR ${t.priceDelta} = 0`),
     check("modifiers_cost_nonneg", sql`${t.cost} IS NULL OR ${t.cost} >= 0`),
@@ -212,6 +228,8 @@ export const cadets = pgTable("cadets", {
   name: text("name").notNull(),
   phone: text("phone"),
   active: boolean("active").notNull().default(true),
+  /** Soft delete (admin "Eliminar"): set with active = false; every admin list ignores the row, history keeps it. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 // ---------------------------------------------------------------- orders
@@ -502,9 +520,11 @@ export const stockItems = pgTable(
     quantity: integer("quantity").notNull().default(0),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
+    /** Soft delete (admin "Eliminar"): set with active = false; every admin list ignores the row, history keeps it. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex("stock_items_name_unique").on(sql`lower(${t.name})`),
+    uniqueIndex("stock_items_name_unique").on(sql`lower(${t.name})`).where(sql`${t.deletedAt} IS NULL`),
     check("stock_items_min_qty_nonneg", sql`${t.minQty} >= 0`),
     check("stock_items_unit_whole", sql`${t.unit} <> 'u' OR ${t.minQty} % 1000 = 0`),
   ],

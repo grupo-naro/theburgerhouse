@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireSessionOrRedirect } from "@/lib/auth/guards";
@@ -14,6 +14,7 @@ export default async function NewProductPage({ searchParams }: PageProps<"/admin
   const categories = await getDb()
     .select({ id: s.categories.id, name: s.categories.name })
     .from(s.categories)
+    .where(isNull(s.categories.deletedAt))
     .orderBy(asc(s.categories.sort), asc(s.categories.id));
   // Untrusted query param: only preselect when it matches an existing category.
   const raw = typeof sp.categoria === "string" && /^\d+$/.test(sp.categoria) ? Number(sp.categoria) : null;

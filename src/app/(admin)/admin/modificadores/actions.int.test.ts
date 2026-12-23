@@ -12,6 +12,8 @@ vi.mock("@/lib/modifiers/admin", async (importOriginal) => {
     moveModifier: vi.fn(m.moveModifier),
     setModifierActive: vi.fn(m.setModifierActive),
     setProductModifierGroups: vi.fn(m.setProductModifierGroups),
+    deleteModifier: vi.fn(m.deleteModifier),
+    deleteModifierGroup: vi.fn(m.deleteModifierGroup),
   };
 });
 
@@ -28,6 +30,8 @@ import * as core from "@/lib/modifiers/admin";
 import { form, redirectOf } from "@/test-support/next-mocks";
 import { saveProductModifierGroupsAction } from "../menu/actions";
 import {
+  deleteModifierAction,
+  deleteModifierGroupAction,
   moveModifierAction,
   saveGroupProductsAction,
   saveModifierAction,
@@ -77,6 +81,8 @@ describe("authorization", () => {
       () => toggleModifierActiveAction(prev, form({ id: "1", value: "false" })),
       () => core.setModifierActive,
     ],
+    ["deleteModifierAction", () => deleteModifierAction(prev, form({ id: "1" })), () => core.deleteModifier],
+    ["deleteModifierGroupAction", () => deleteModifierGroupAction(prev, form({ id: "1" })), () => core.deleteModifierGroup],
     [
       "saveProductModifierGroupsAction",
       () => saveProductModifierGroupsAction(prev, form({ id: "1" })),

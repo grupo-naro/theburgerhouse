@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { withCostFor } from "@/lib/menu/cost-schema";
 import {
+  deleteCategory,
+  deleteProduct,
   moveCategory,
   moveProduct,
   saveCategory,
@@ -129,6 +131,22 @@ export async function toggleProductFeaturedAction(_prev: ActionState, fd: FormDa
     const id = parseId(fd);
     const value = parseBoolValue(fd);
     return id && value !== null ? setProductFeatured(getDb(), id, value) : null;
+  });
+}
+
+/** "Eliminar" a product (soft delete; refused while it is inside a combo). */
+export async function deleteProductAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return quick(() => {
+    const id = parseId(fd);
+    return id ? deleteProduct(getDb(), id) : null;
+  });
+}
+
+/** "Eliminar" a category and its products (soft delete). */
+export async function deleteCategoryAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return quick(() => {
+    const id = parseId(fd);
+    return id ? deleteCategory(getDb(), id) : null;
   });
 }
 

@@ -25,6 +25,7 @@ Staff actions on orders additionally apply the sector rule server side (a cashie
 | `src/app/(admin)/admin/promocion/actions.ts#savePromoAction` | admin | admin | Store promotion modal: image, title, on/off and schedule. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/cadetes/actions.ts#saveCadetAction` | staff | admin, encargado | Create/edit a cadet. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/cadetes/actions.ts#toggleCadetActiveAction` | staff | admin, encargado | Deactivate/reactivate a cadet. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/cadetes/actions.ts#deleteCadetAction` | staff | admin, encargado | Soft-delete a cadet (refused with orders en camino or cash owed). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/estaciones/actions.ts#createStationAction` | admin | admin | Creates a station and returns its token once. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/estaciones/actions.ts#rotateStationTokenAction` | admin | admin | Rotates a station token (returned once). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/estaciones/actions.ts#renameStationAction` | admin | admin | Renames a station. | `src/lib/security/authz.test.ts` |
@@ -37,12 +38,17 @@ Staff actions on orders additionally apply the sector rule server side (a cashie
 | `src/app/(admin)/admin/menu/actions.ts#toggleCategoryActiveAction` | staff | admin, encargado | Show/hide a category. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/menu/actions.ts#toggleProductActiveAction` | staff | admin, encargado | Show/hide a product. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/menu/actions.ts#toggleProductFeaturedAction` | staff | admin, encargado | Featured flag. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/menu/actions.ts#deleteProductAction` | staff | admin, encargado | Soft-delete a product (refused while inside a live combo). | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/menu/actions.ts#deleteCategoryAction` | staff | admin, encargado | Soft-delete a category and its products (refused if one is inside another combo). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/modificadores/actions.ts#saveModifierGroupAction` | staff | admin, encargado | Modifier group CRUD. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/modificadores/actions.ts#saveModifierAction` | staff | admin, encargado | Modifier CRUD. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/modificadores/actions.ts#saveGroupProductsAction` | staff | admin, encargado | Bulk: offer one modifier group on exactly the checked products. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/modificadores/actions.ts#moveModifierAction` | staff | admin, encargado | Reorder modifiers. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/modificadores/actions.ts#toggleModifierActiveAction` | staff | admin, encargado | Show/hide a modifier. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/modificadores/actions.ts#deleteModifierAction` | staff | admin, encargado | Soft-delete a modifier. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/modificadores/actions.ts#deleteModifierGroupAction` | staff | admin, encargado | Soft-delete a modifier group with its modifiers; unlinks it from every product. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/stock/actions.ts#createStockItemAction` | staff | admin, encargado | Create a stock item (kind and unit fixed). | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/stock/actions.ts#deleteStockItemAction` | staff | admin, encargado | Soft-delete a stock item (refused while an active product is linked; a paused one is unlinked). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/stock/actions.ts#updateStockItemAction` | staff | admin, encargado | Rename / minimum / (de)activate a stock item (may flip the stock pause of a linked drink). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/stock/actions.ts#setInitialStockAction` | staff | admin, encargado | Starting balance of an item, once. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/stock/actions.ts#registerIngresoAction` | staff | admin, encargado | Stock replenishment (idempotency key; same key with other data is refused); the unit price is admin-only (a non-admin sending one is refused). | `src/lib/security/authz.test.ts` |

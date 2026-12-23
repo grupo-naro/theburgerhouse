@@ -5,7 +5,8 @@ import { buttonClass } from "@/components/ui/button";
 import { OverflowMenu } from "@/components/ui/overflow-menu";
 import { formatARS } from "@/domain/money";
 import type { AdminModifierGroup } from "@/lib/modifiers/admin";
-import { moveModifierAction, toggleModifierActiveAction } from "../actions";
+import { DeleteButton } from "@/components/ui/delete-button";
+import { deleteModifierAction, moveModifierAction, toggleModifierActiveAction } from "../actions";
 import { KIND_LABEL } from "./kind-label";
 
 type Modifier = AdminModifierGroup["modifiers"][number];
@@ -59,6 +60,7 @@ export function OptionCard({ modifier: m, first, last }: { modifier: Modifier; f
           >
             Bajar
           </ActionButton>
+          <DeleteButton action={deleteModifierAction} fields={{ id: m.id }} name={m.name} />
         </OverflowMenu>
       </div>
     </li>

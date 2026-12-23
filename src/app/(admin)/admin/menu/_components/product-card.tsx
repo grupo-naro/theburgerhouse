@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { DeleteButton } from "@/components/ui/delete-button";
 import { ActionButton } from "@/components/ui/action-button";
 import { buttonClass } from "@/components/ui/button";
 import { OverflowMenu } from "@/components/ui/overflow-menu";
 import { formatARS } from "@/domain/money";
 import type { AdminProduct } from "@/lib/menu/admin-queries";
 import {
+  deleteProductAction,
   moveProductAction,
   toggleProductActiveAction,
   toggleProductFeaturedAction,
@@ -93,6 +95,7 @@ export function ProductCard({
           >
             Bajar
           </ActionButton>
+          <DeleteButton action={deleteProductAction} fields={{ id: product.id }} name={product.name} />
         </OverflowMenu>
       </div>
     </li>

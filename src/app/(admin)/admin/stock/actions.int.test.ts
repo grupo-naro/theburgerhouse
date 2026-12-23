@@ -18,6 +18,7 @@ import { form, redirectOf } from "@/test-support/next-mocks";
 import {
   closeStockDayAction,
   createStockItemAction,
+  deleteStockItemAction,
   editMovementAction,
   registerIngresoAction,
   setInitialStockAction,
@@ -48,6 +49,7 @@ describe("authorization", () => {
     ["closeStockDayAction", () => closeStockDayAction(prev, form({ q_1: "5", businessDate: "2026-10-19", idempotencyKey: key(2) }))],
     ["editMovementAction", () => editMovementAction(prev, form({ movementId: "1", qty: "5" }))],
     ["setPurchasePriceAction", () => setPurchasePriceAction(prev, form({ movementId: "1", unitPrice: "2.000" }))],
+    ["deleteStockItemAction", () => deleteStockItemAction(prev, form({ id: "1" }))],
   ];
 
   it.each(calls)("%s: cajera is refused and nothing is written", async (_n, run) => {
@@ -175,6 +177,15 @@ describe("encargado flow", () => {
     await redirectOf(updateStockItemAction(prev, form({ id: String(fx.coca), name: "Coca-Cola 500 ml", minQty: "6", active: "on" })));
     expect(await productFlags(fx.cocaProduct)).toEqual({ active: true, stockPaused: true });
     expect(invalidateMenu).toHaveBeenCalledTimes(2);
+  });
+
+  it("deleting: an active linked product is the error; an unlinked item goes back to the list", async () => {
+    as(fx.userId, "encargado");
+    expect(await deleteStockItemAction(prev, form({ id: String(fx.coca) }))).toEqual({
+      error: "Hay un producto que actualmente está vinculado a este stock: Coca-Cola",
+    });
+    expect(await redirectOf(deleteStockItemAction(prev, form({ id: String(fx.carne) })))).toBe("/admin/stock/articulos");
+    expect(await deleteStockItemAction(prev, form({ id: "x" }))).toMatchObject({ error: "Solicitud inválida." });
   });
 });
 

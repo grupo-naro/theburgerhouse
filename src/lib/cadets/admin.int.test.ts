@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
-import { getCadetForAdmin, listCadets, saveCadet, setCadetActive } from "./admin";
+import { CADET_ON_ROUTE, CADET_OWES, deleteCadet, getCadetForAdmin, listCadets, saveCadet, setCadetActive } from "./admin";
 
 const db = () => testDb();
 
@@ -14,7 +14,7 @@ async function cadet(name: string, extra: Record<string, unknown> = {}) {
 }
 
 let n = 0;
-async function orderFor(cadetId: number, status: (typeof s.orderStatus.enumValues)[number]) {
+async function orderFor(cadetId: number, status: (typeof s.orderStatus.enumValues)[number], paymentStatus: "pending" | "paid" = "pending") {
   n += 1;
   await db()
     .insert(s.orders)
@@ -26,6 +26,7 @@ async function orderFor(cadetId: number, status: (typeof s.orderStatus.enumValue
       fulfillment: "delivery",
       status,
       paymentMethod: "cash",
+      paymentStatus,
       customerName: "Cliente",
       subtotal: 100,
       total: 100,
@@ -108,5 +109,36 @@ describe("listCadets", () => {
     ]);
     await db().update(s.cadets).set({ active: false }).where(eq(s.cadets.id, b));
     expect((await listCadets(db())).find((r) => r.id === b)?.active).toBe(false);
+  });
+});
+
+describe("deleteCadet (soft delete)", () => {
+  it("a cadet with nothing pending is deleted: gone from the list, the row stays for history", async () => {
+    const id = await cadet("Juan");
+    await orderFor(id, "entregado", "paid");
+    expect(await deleteCadet(db(), id)).toEqual({ ok: true, data: null });
+    expect(await listCadets(db())).toEqual([]);
+    expect(await getCadetForAdmin(db(), id)).toBeNull();
+    const [row] = await db().select().from(s.cadets).where(eq(s.cadets.id, id));
+    expect(row.active).toBe(false);
+    expect(row.deletedAt).not.toBeNull();
+    // A stale page: reactivating, editing or deleting again.
+    expect(await setCadetActive(db(), id, true)).toMatchObject({ ok: false, error: "El cadete no existe" });
+    expect(await saveCadet(db(), { id, name: "Juan", phone: "", active: true })).toMatchObject({ ok: false, error: "El cadete no existe" });
+    expect(await deleteCadet(db(), id)).toMatchObject({ ok: false, error: "El cadete no existe" });
+  });
+
+  it("refused with orders en camino", async () => {
+    const id = await cadet("Ana");
+    await orderFor(id, "en_camino");
+    expect(await deleteCadet(db(), id)).toEqual({ ok: false, error: CADET_ON_ROUTE });
+    expect((await getCadetForAdmin(db(), id))?.active).toBe(true);
+  });
+
+  it("refused with cash not handed in (a delivered cash order still pending)", async () => {
+    const id = await cadet("Leo");
+    await orderFor(id, "entregado", "pending");
+    expect(await deleteCadet(db(), id)).toEqual({ ok: false, error: CADET_OWES });
+    expect(await getCadetForAdmin(db(), id)).not.toBeNull();
   });
 });

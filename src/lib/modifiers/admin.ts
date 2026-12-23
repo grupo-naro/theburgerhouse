@@ -1,5 +1,5 @@
 import { costColumn } from "@/lib/menu/cost-schema";
-import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { pesosToCents } from "@/domain/money";
@@ -8,7 +8,8 @@ import { groupInputSchema, modifierInputSchema } from "./schemas";
 
 /**
  * Admin modifiers core (groups, modifiers, product links). No next/* imports.
- * No hard deletes: modifiers are deactivated (groups have no active flag).
+ * No hard deletes: "Eliminar" is a soft delete (deleted_at; a modifier also goes inactive, a group also
+ * loses its product links), and every path here treats a deleted row as missing.
  * `product_modifier_groups` has no sort column, so the order of groups on the
  * product sheet is the group id order (documented ruling, no migration).
  */
@@ -31,7 +32,7 @@ export async function saveModifierGroup(db: Conn, input: unknown): Promise<Resul
       const rows = await db
         .update(s.modifierGroups)
         .set({ name: v.name })
-        .where(eq(s.modifierGroups.id, v.id))
+        .where(and(eq(s.modifierGroups.id, v.id), isNull(s.modifierGroups.deletedAt)))
         .returning({ id: s.modifierGroups.id });
       return rows.length ? ok({ id: v.id }) : fail("El grupo no existe");
     }
@@ -47,6 +48,8 @@ export async function saveModifierGroup(db: Conn, input: unknown): Promise<Resul
 }
 
 // ------------------------------------------------------------- modifiers
+const NO_GROUP = -1;
+
 export async function saveModifier(db: Conn, input: unknown): Promise<Result<{ id: number }>> {
   const parsed = modifierInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error.issues) };
@@ -64,14 +67,16 @@ export async function saveModifier(db: Conn, input: unknown): Promise<Result<{ i
     const [{ next }] = await tx
       .select({ next: sql<number>`coalesce(max(${s.modifiers.sort}), -1) + 1` })
       .from(s.modifiers)
-      .where(eq(s.modifiers.groupId, groupId));
+      .where(and(eq(s.modifiers.groupId, groupId), isNull(s.modifiers.deletedAt)));
     return Number(next);
   };
 
   try {
     const id = await asDb(db).transaction(async (tx) => {
+      const [group] = await tx.select({ id: s.modifierGroups.id }).from(s.modifierGroups).where(and(eq(s.modifierGroups.id, v.groupId), isNull(s.modifierGroups.deletedAt)));
+      if (!group) return NO_GROUP;
       if (v.id !== undefined) {
-        const [existing] = await tx.select().from(s.modifiers).where(eq(s.modifiers.id, v.id));
+        const [existing] = await tx.select().from(s.modifiers).where(and(eq(s.modifiers.id, v.id), isNull(s.modifiers.deletedAt)));
         if (!existing) return null;
         const moved = existing.groupId !== v.groupId;
         await tx
@@ -86,6 +91,7 @@ export async function saveModifier(db: Conn, input: unknown): Promise<Result<{ i
         .returning({ id: s.modifiers.id });
       return row.id;
     });
+    if (id === NO_GROUP) return { ok: false, fieldErrors: { groupId: "El grupo elegido no existe" } };
     return id === null ? fail("El modificador no existe") : ok({ id });
   } catch (e) {
     const code = pgError(e)?.code;
@@ -102,12 +108,12 @@ export async function saveModifier(db: Conn, input: unknown): Promise<Result<{ i
 export async function moveModifier(db: Conn, id: number, dir: Direction): Promise<Result<null>> {
   if (!Number.isInteger(id)) return fail("Modificador inválido");
   return asDb(db).transaction(async (tx) => {
-    const [mod] = await tx.select({ groupId: s.modifiers.groupId }).from(s.modifiers).where(eq(s.modifiers.id, id));
+    const [mod] = await tx.select({ groupId: s.modifiers.groupId }).from(s.modifiers).where(and(eq(s.modifiers.id, id), isNull(s.modifiers.deletedAt)));
     if (!mod) return fail("El modificador no existe");
     const siblings = await tx
       .select({ id: s.modifiers.id, sort: s.modifiers.sort })
       .from(s.modifiers)
-      .where(eq(s.modifiers.groupId, mod.groupId))
+      .where(and(eq(s.modifiers.groupId, mod.groupId), isNull(s.modifiers.deletedAt)))
       .orderBy(asc(s.modifiers.sort), asc(s.modifiers.id));
     await swapInScope(siblings, id, dir, (mid, sort) =>
       tx
@@ -124,7 +130,7 @@ export async function setModifierActive(db: Conn, id: number, active: boolean): 
   const rows = await db
     .update(s.modifiers)
     .set({ active })
-    .where(eq(s.modifiers.id, id))
+    .where(and(eq(s.modifiers.id, id), isNull(s.modifiers.deletedAt)))
     .returning({ id: s.modifiers.id });
   return rows.length ? ok(null) : fail("El modificador no existe");
 }
@@ -143,13 +149,16 @@ export async function setProductModifierGroups(
   const ids = [...new Set(groupIds)];
   try {
     return await asDb(db).transaction(async (tx) => {
-      const [product] = await tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.id, productId));
+      const [product] = await tx
+        .select({ id: s.products.id })
+        .from(s.products)
+        .where(and(eq(s.products.id, productId), isNull(s.products.deletedAt)));
       if (!product) return fail("El producto no existe");
       if (ids.length > 0) {
         const found = await tx
           .select({ id: s.modifierGroups.id })
           .from(s.modifierGroups)
-          .where(inArray(s.modifierGroups.id, ids));
+          .where(and(inArray(s.modifierGroups.id, ids), isNull(s.modifierGroups.deletedAt)));
         if (found.length !== ids.length) return fail("Algún grupo elegido no existe");
       }
       await tx
@@ -175,11 +184,11 @@ export async function setProductModifierGroups(
 }
 
 // ----------------------------------------------------------------- reads
-/** Every group (id order) with all its modifiers, active or not, in display order. */
+/** Every group (id order) with all its modifiers, active or not (never deleted ones), in display order. */
 export async function listGroupsWithModifiers(db: Conn): Promise<AdminModifierGroup[]> {
   const [groups, mods] = await Promise.all([
-    db.select().from(s.modifierGroups).orderBy(asc(s.modifierGroups.id)),
-    db.select().from(s.modifiers).orderBy(asc(s.modifiers.sort), asc(s.modifiers.id)),
+    db.select().from(s.modifierGroups).where(isNull(s.modifierGroups.deletedAt)).orderBy(asc(s.modifierGroups.id)),
+    db.select().from(s.modifiers).where(isNull(s.modifiers.deletedAt)).orderBy(asc(s.modifiers.sort), asc(s.modifiers.id)),
   ]);
   return groups.map((g) => ({ ...g, modifiers: mods.filter((m) => m.groupId === g.id) }));
 }
@@ -194,12 +203,12 @@ export async function listProductGroupIds(db: Conn, productId: number): Promise<
 }
 
 export async function getGroupForAdmin(db: Conn, id: number) {
-  const [row] = await db.select().from(s.modifierGroups).where(eq(s.modifierGroups.id, id));
+  const [row] = await db.select().from(s.modifierGroups).where(and(eq(s.modifierGroups.id, id), isNull(s.modifierGroups.deletedAt)));
   return row ?? null;
 }
 
 export async function getModifierForAdmin(db: Conn, id: number): Promise<AdminModifier | null> {
-  const [row] = await db.select().from(s.modifiers).where(eq(s.modifiers.id, id));
+  const [row] = await db.select().from(s.modifiers).where(and(eq(s.modifiers.id, id), isNull(s.modifiers.deletedAt)));
   return row ?? null;
 }
 
@@ -216,10 +225,15 @@ export type GroupProductsView = {
 /** Every product (active or not), by category in menu order, flagged with whether it offers `groupId`. */
 export async function listProductsForGroup(db: Conn, groupId: number): Promise<GroupProductsView> {
   const [cats, prods, links] = await Promise.all([
-    db.select({ id: s.categories.id, name: s.categories.name }).from(s.categories).orderBy(asc(s.categories.sort), asc(s.categories.id)),
+    db
+      .select({ id: s.categories.id, name: s.categories.name })
+      .from(s.categories)
+      .where(isNull(s.categories.deletedAt))
+      .orderBy(asc(s.categories.sort), asc(s.categories.id)),
     db
       .select({ id: s.products.id, name: s.products.name, active: s.products.active, categoryId: s.products.categoryId })
       .from(s.products)
+      .where(isNull(s.products.deletedAt))
       .orderBy(asc(s.products.sort), asc(s.products.id)),
     db.select({ productId: s.productModifierGroups.productId }).from(s.productModifierGroups).where(eq(s.productModifierGroups.groupId, groupId)),
   ]);
@@ -238,10 +252,15 @@ export async function setGroupProducts(db: Conn, groupId: number, productIds: nu
   const wanted = [...new Set(productIds)];
   try {
     return await asDb(db).transaction(async (tx) => {
-      const [group] = await tx.select({ id: s.modifierGroups.id }).from(s.modifierGroups).where(eq(s.modifierGroups.id, groupId));
+      const [group] = await tx.select({ id: s.modifierGroups.id }).from(s.modifierGroups).where(and(eq(s.modifierGroups.id, groupId), isNull(s.modifierGroups.deletedAt)));
       if (!group) return fail("Grupo inexistente");
       const existing = wanted.length
-        ? (await tx.select({ id: s.products.id }).from(s.products).where(inArray(s.products.id, wanted))).map((r) => r.id)
+        ? (
+            await tx
+              .select({ id: s.products.id })
+              .from(s.products)
+              .where(and(inArray(s.products.id, wanted), isNull(s.products.deletedAt)))
+          ).map((r) => r.id)
         : [];
       await tx
         .delete(s.productModifierGroups)
@@ -264,3 +283,39 @@ export async function setGroupProducts(db: Conn, groupId: number, productIds: nu
   }
 }
 
+
+// ---------------------------------------------------------------- delete
+/** Soft-deletes a modifier: gone from the panel and (inactive) from every product sheet; order history keeps its snapshot. */
+export async function deleteModifier(db: Conn, id: number): Promise<Result<null>> {
+  if (!Number.isInteger(id) || id <= 0) return fail("Modificador inválido");
+  const rows = await db
+    .update(s.modifiers)
+    .set({ active: false, deletedAt: sql`now()` })
+    .where(and(eq(s.modifiers.id, id), isNull(s.modifiers.deletedAt)))
+    .returning({ id: s.modifiers.id });
+  return rows.length ? ok(null) : fail("El modificador no existe");
+}
+
+/** Soft-deletes a group with its modifiers and stops offering it on every product. */
+export async function deleteModifierGroup(db: Conn, id: number): Promise<Result<null>> {
+  if (!Number.isInteger(id) || id <= 0) return fail("Grupo inexistente");
+  try {
+    return await asDb(db).transaction(async (tx) => {
+      const [group] = await tx
+        .update(s.modifierGroups)
+        .set({ deletedAt: sql`now()` })
+        .where(and(eq(s.modifierGroups.id, id), isNull(s.modifierGroups.deletedAt)))
+        .returning({ id: s.modifierGroups.id });
+      if (!group) return fail("Grupo inexistente");
+      await tx
+        .update(s.modifiers)
+        .set({ active: false, deletedAt: sql`now()` })
+        .where(and(eq(s.modifiers.groupId, id), isNull(s.modifiers.deletedAt)));
+      await tx.delete(s.productModifierGroups).where(eq(s.productModifierGroups.groupId, id));
+      return ok(null);
+    });
+  } catch {
+    console.error("[modifiers] deleteModifierGroup failed");
+    return fail("No se pudo eliminar. Intentá de nuevo.");
+  }
+}

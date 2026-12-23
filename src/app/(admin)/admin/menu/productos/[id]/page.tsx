@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
@@ -26,12 +26,14 @@ export default async function EditProductPage({ params }: PageProps<"/admin/menu
   const categories = await db
     .select({ id: s.categories.id, name: s.categories.name })
     .from(s.categories)
+    .where(isNull(s.categories.deletedAt))
     .orderBy(asc(s.categories.sort), asc(s.categories.id));
   const [drinks, groups, linkedIds] = await Promise.all([
     listLinkableDrinks(db, product.id),
     db
       .select({ id: s.modifierGroups.id, name: s.modifierGroups.name })
       .from(s.modifierGroups)
+      .where(isNull(s.modifierGroups.deletedAt))
       .orderBy(asc(s.modifierGroups.id)),
     listProductGroupIds(db, product.id),
   ]);
@@ -39,7 +41,11 @@ export default async function EditProductPage({ params }: PageProps<"/admin/menu
   const [comboItems, combos, allProducts, [inside]] = await Promise.all([
     getComboItems(db, product.id),
     comboIds(db),
-    db.select({ id: s.products.id, name: s.products.name, price: s.products.price }).from(s.products).orderBy(asc(s.products.name)),
+    db
+      .select({ id: s.products.id, name: s.products.name, price: s.products.price })
+      .from(s.products)
+      .where(isNull(s.products.deletedAt))
+      .orderBy(asc(s.products.name)),
     db.select({ id: s.comboItems.comboId }).from(s.comboItems).where(eq(s.comboItems.productId, product.id)).limit(1),
   ]);
   const insideCombo = inside !== undefined;

@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireSessionOrRedirect } from "@/lib/auth/guards";
@@ -12,6 +12,7 @@ export default async function NewModifierPage({ searchParams }: PageProps<"/admi
   const groups = await getDb()
     .select({ id: s.modifierGroups.id, name: s.modifierGroups.name })
     .from(s.modifierGroups)
+    .where(isNull(s.modifierGroups.deletedAt))
     .orderBy(asc(s.modifierGroups.id));
   // Untrusted query param: only preselect when it matches an existing group.
   const raw = typeof sp.grupo === "string" && /^\d+$/.test(sp.grupo) ? Number(sp.grupo) : null;

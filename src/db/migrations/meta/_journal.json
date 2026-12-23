@@ -169,6 +169,13 @@
       "when": 1798043854129,
       "tag": "0023_patties_up_to_10",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798045835934,
+      "tag": "0024_soft_delete",
+      "breakpoints": true
     }
   ]
 }

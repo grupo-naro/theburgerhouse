@@ -4,7 +4,11 @@ import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { saveCategory, saveProduct } from "@/lib/menu/admin";
+import { loadMenu } from "@/lib/menu/public";
 import {
+  deleteModifier,
+  deleteModifierGroup,
+  getGroupForAdmin,
   getModifierForAdmin,
   listGroupsWithModifiers,
   listProductGroupIds,
@@ -300,5 +304,56 @@ describe("bulk group assignment", () => {
     expect((await setGroupProducts(db(), f.g, [f.b, 99999])).ok).toBe(true);
     expect(await linked(f.g)).toEqual([f.b]);
     expect(await setGroupProducts(db(), 99999, [f.a])).toEqual({ ok: false, error: "Grupo inexistente" });
+  });
+});
+
+describe("eliminar (soft delete)", () => {
+  it("a deleted modifier leaves the panel and the product sheet; its name is free in the group; a stale page cannot touch it", async () => {
+    const g = await group("Agregados");
+    const cheddar = await mod(g, "Cheddar");
+    await mod(g, "Bacon");
+    const p = await product();
+    await setProductModifierGroups(db(), p, [g]);
+    expect(await deleteModifier(db(), cheddar)).toEqual({ ok: true, data: null });
+    expect((await listGroupsWithModifiers(db()))[0].modifiers.map((m) => m.name)).toEqual(["Bacon"]);
+    expect(await getModifierForAdmin(db(), cheddar)).toBeNull();
+    expect(JSON.stringify(await loadMenu(db()))).not.toContain("Cheddar");
+    const gone = { ok: false, error: "El modificador no existe" };
+    expect(await setModifierActive(db(), cheddar, true)).toMatchObject(gone);
+    expect(await moveModifier(db(), cheddar, "up")).toMatchObject(gone);
+    expect(await saveModifier(db(), { id: cheddar, groupId: g, name: "Cheddar", kind: "add", priceArs: 0, active: true })).toMatchObject(gone);
+    expect(await deleteModifier(db(), cheddar)).toMatchObject(gone);
+    expect(await mod(g, "Cheddar")).not.toBe(cheddar);
+  });
+
+  it("a deleted group takes its modifiers with it, no product offers it any more, and its name is free", async () => {
+    const g = await group("Papas");
+    const m = await mod(g, "Agregar papas");
+    const p = await product("Nuggets");
+    await setProductModifierGroups(db(), p, [g]);
+    expect(await deleteModifierGroup(db(), g)).toEqual({ ok: true, data: null });
+    expect(await listGroupsWithModifiers(db())).toEqual([]);
+    expect(await getGroupForAdmin(db(), g)).toBeNull();
+    expect(await listProductGroupIds(db(), p)).toEqual([]);
+    expect((await db().select().from(s.modifiers).where(eq(s.modifiers.id, m)))[0]).toMatchObject({ active: false });
+    expect(JSON.stringify(await loadMenu(db()))).not.toContain("Agregar papas");
+    // A stale page: linking it, offering it in bulk, adding a modifier to it or renaming it.
+    expect(await setProductModifierGroups(db(), p, [g])).toMatchObject({ ok: false, error: "Algún grupo elegido no existe" });
+    expect(await setGroupProducts(db(), g, [p])).toMatchObject({ ok: false, error: "Grupo inexistente" });
+    expect(await saveModifier(db(), { groupId: g, name: "X", kind: "add", priceArs: 0, active: true })).toMatchObject({
+      ok: false,
+      fieldErrors: { groupId: "El grupo elegido no existe" },
+    });
+    expect(await saveModifierGroup(db(), { id: g, name: "Papas 2" })).toMatchObject({ ok: false, error: "El grupo no existe" });
+    expect(await deleteModifierGroup(db(), g)).toMatchObject({ ok: false, error: "Grupo inexistente" });
+    expect(await group("Papas")).not.toBe(g);
+  });
+
+  it("the bulk product list ignores deleted products", async () => {
+    const g = await group("Salsas");
+    const p = await product("Borrable");
+    const { deleteProduct } = await import("@/lib/menu/admin");
+    await deleteProduct(db(), p);
+    expect((await listProductsForGroup(db(), g)).flatMap((c) => c.products.map((x) => x.id))).not.toContain(p);
   });
 });

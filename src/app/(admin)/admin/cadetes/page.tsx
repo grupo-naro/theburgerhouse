@@ -7,7 +7,8 @@ import { getDb } from "@/db/client";
 import { requireSessionOrRedirect } from "@/lib/auth/guards";
 import { listCadets } from "@/lib/cadets/admin";
 import { CadetCard } from "./_components/cadet-card";
-import { toggleCadetActiveAction } from "./actions";
+import { DeleteButton } from "@/components/ui/delete-button";
+import { deleteCadetAction, toggleCadetActiveAction } from "./actions";
 
 export const metadata = { title: "Cadetes · Administración" };
 
@@ -86,6 +87,7 @@ export default async function AdminCadetsPage() {
                         <Link href={`/admin/cadetes/${c.id}`} className={buttonClass("ghost", "sm")}>
                           Editar
                         </Link>
+                        <DeleteButton action={deleteCadetAction} fields={{ id: c.id }} name={c.name} />
                       </div>
                     </td>
                   </tr>

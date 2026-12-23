@@ -1,5 +1,6 @@
 import { costColumn } from "@/lib/menu/cost-schema";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { pesosToCents } from "@/domain/money";
@@ -9,8 +10,9 @@ import { categoryInputSchema, productInputSchema } from "./schemas";
 
 /**
  * Admin menu core (categories + products). No next/* imports: callers pass the
- * db (or a transaction) and plain inputs. There are NO hard deletes: items are
- * deactivated so order history and the ledger stay intact.
+ * db (or a transaction) and plain inputs. There are NO hard deletes: "Eliminar" is a soft delete
+ * (deleted_at + active = false) so order history and the ledger stay intact; every path here
+ * treats a deleted row as missing.
  */
 
 export type Result<T> =
@@ -49,6 +51,7 @@ export function pgError(e: unknown): { code?: string; constraint?: string } | nu
 export const UNEXPECTED = "No se pudo guardar. Intentá de nuevo.";
 export const OUT_OF_STOCK_REACTIVATE = "Sin stock: reponé primero";
 const STOCK_LINK_INDEX = "products_stock_item_unique";
+const NO_CATEGORY = "La categoría elegida no existe";
 
 type StockLink = { ok: true; stockItemId: number | null; paused: boolean } | { ok: false; error: string };
 
@@ -90,7 +93,7 @@ export async function saveCategory(db: Conn, input: unknown, deps: MenuDeps = {}
   try {
     const { id, oldImage } = await asDb(db).transaction(async (tx) => {
       if (v.id !== undefined) {
-        const [existing] = await tx.select().from(s.categories).where(eq(s.categories.id, v.id));
+        const [existing] = await tx.select().from(s.categories).where(and(eq(s.categories.id, v.id), isNull(s.categories.deletedAt)));
         if (!existing) return { id: null, oldImage: null };
         await tx
           .update(s.categories)
@@ -100,7 +103,8 @@ export async function saveCategory(db: Conn, input: unknown, deps: MenuDeps = {}
       }
       const [{ next }] = await tx
         .select({ next: sql<number>`coalesce(max(${s.categories.sort}), -1) + 1` })
-        .from(s.categories);
+        .from(s.categories)
+        .where(isNull(s.categories.deletedAt));
       const [row] = await tx
         .insert(s.categories)
         .values({ name: v.name, slug: v.slug, imagePath: v.imagePath, active: v.active, sort: Number(next) })
@@ -141,14 +145,19 @@ export async function saveProduct(db: Conn, input: unknown, deps: MenuDeps = {})
     const [{ next }] = await tx
       .select({ next: sql<number>`coalesce(max(${s.products.sort}), -1) + 1` })
       .from(s.products)
-      .where(eq(s.products.categoryId, categoryId));
+      .where(and(eq(s.products.categoryId, categoryId), isNull(s.products.deletedAt)));
     return Number(next);
   };
 
   try {
     const saved = await asDb(db).transaction(async (tx) => {
+      const [category] = await tx
+        .select({ id: s.categories.id })
+        .from(s.categories)
+        .where(and(eq(s.categories.id, v.categoryId), isNull(s.categories.deletedAt)));
+      if (!category) return { id: null, oldImage: null, error: NO_CATEGORY };
       if (v.id !== undefined) {
-        const [existing] = await tx.select().from(s.products).where(eq(s.products.id, v.id));
+        const [existing] = await tx.select().from(s.products).where(and(eq(s.products.id, v.id), isNull(s.products.deletedAt)));
         if (!existing) return { id: null, oldImage: null, error: null };
         // undefined = leave the link as it is (callers that do not manage stock); null = unlink.
         const link = await resolveStockLink(tx, v.stockItemId === undefined ? existing.stockItemId : v.stockItemId, existing.stockItemId, v.id);
@@ -178,6 +187,7 @@ export async function saveProduct(db: Conn, input: unknown, deps: MenuDeps = {})
       if (common.length > 0) await tx.insert(s.productModifierGroups).values(common.map((groupId) => ({ productId: row.id, groupId })));
       return { id: row.id, oldImage: null, error: null };
     });
+    if (saved.error === NO_CATEGORY) return { ok: false, fieldErrors: { categoryId: NO_CATEGORY } };
     if (saved.error) {
       return saved.error === OUT_OF_STOCK_REACTIVATE ? fail(saved.error) : { ok: false, fieldErrors: { stockItemId: saved.error } };
     }
@@ -194,7 +204,7 @@ export async function saveProduct(db: Conn, input: unknown, deps: MenuDeps = {})
       return { ok: false, fieldErrors: { name: "Ya existe un producto con ese nombre en la categoría" } };
     }
     if (code === "23503") {
-      return { ok: false, fieldErrors: { categoryId: "La categoría elegida no existe" } };
+      return { ok: false, fieldErrors: { categoryId: NO_CATEGORY } };
     }
     console.error("[menu] saveProduct failed");
     return fail(UNEXPECTED);
@@ -234,6 +244,7 @@ export async function moveCategory(db: Conn, id: number, dir: Direction): Promis
     const siblings = await tx
       .select({ id: s.categories.id, sort: s.categories.sort })
       .from(s.categories)
+      .where(isNull(s.categories.deletedAt))
       .orderBy(asc(s.categories.sort), asc(s.categories.id));
     if (!siblings.some((x) => x.id === id)) return fail("La categoría no existe");
     await swapInScope(siblings, id, dir, (cid, sort) =>
@@ -246,12 +257,15 @@ export async function moveCategory(db: Conn, id: number, dir: Direction): Promis
 export async function moveProduct(db: Conn, id: number, dir: Direction): Promise<Result<null>> {
   if (!Number.isInteger(id)) return fail("Producto inválido");
   return asDb(db).transaction(async (tx) => {
-    const [product] = await tx.select({ categoryId: s.products.categoryId }).from(s.products).where(eq(s.products.id, id));
+    const [product] = await tx
+      .select({ categoryId: s.products.categoryId })
+      .from(s.products)
+      .where(and(eq(s.products.id, id), isNull(s.products.deletedAt)));
     if (!product) return fail("El producto no existe");
     const siblings = await tx
       .select({ id: s.products.id, sort: s.products.sort })
       .from(s.products)
-      .where(eq(s.products.categoryId, product.categoryId))
+      .where(and(eq(s.products.categoryId, product.categoryId), isNull(s.products.deletedAt)))
       .orderBy(asc(s.products.sort), asc(s.products.id));
     await swapInScope(siblings, id, dir, (pid, sort) =>
       tx
@@ -274,7 +288,11 @@ async function setFlag(
 export async function setCategoryActive(db: Conn, id: number, active: boolean): Promise<Result<null>> {
   if (!Number.isInteger(id)) return fail("Categoría inválida");
   return setFlag(
-    db.update(s.categories).set({ active }).where(eq(s.categories.id, id)).returning({ id: s.categories.id }),
+    db
+      .update(s.categories)
+      .set({ active })
+      .where(and(eq(s.categories.id, id), isNull(s.categories.deletedAt)))
+      .returning({ id: s.categories.id }),
     "La categoría no existe",
   );
 }
@@ -291,7 +309,11 @@ export async function setProductActive(db: Conn, id: number, active: boolean): P
     if (row?.stockPaused && row.itemActive && (row.quantity ?? 0) <= 0) return fail(OUT_OF_STOCK_REACTIVATE);
   }
   return setFlag(
-    db.update(s.products).set({ active }).where(eq(s.products.id, id)).returning({ id: s.products.id }),
+    db
+      .update(s.products)
+      .set({ active })
+      .where(and(eq(s.products.id, id), isNull(s.products.deletedAt)))
+      .returning({ id: s.products.id }),
     "El producto no existe",
   );
 }
@@ -299,7 +321,11 @@ export async function setProductActive(db: Conn, id: number, active: boolean): P
 export async function setProductFeatured(db: Conn, id: number, featured: boolean): Promise<Result<null>> {
   if (!Number.isInteger(id)) return fail("Producto inválido");
   return setFlag(
-    db.update(s.products).set({ featured }).where(eq(s.products.id, id)).returning({ id: s.products.id }),
+    db
+      .update(s.products)
+      .set({ featured })
+      .where(and(eq(s.products.id, id), isNull(s.products.deletedAt)))
+      .returning({ id: s.products.id }),
     "El producto no existe",
   );
 }
@@ -309,7 +335,12 @@ export { slugify } from "./slug";
 
 /** Groups that EVERY other product of the category offers (none when the category has no other product). */
 export async function commonGroupIdsForCategory(db: Conn, categoryId: number, excludeProductId?: number): Promise<number[]> {
-  const others = (await db.select({ id: s.products.id }).from(s.products).where(eq(s.products.categoryId, categoryId)))
+  const others = (
+    await db
+      .select({ id: s.products.id })
+      .from(s.products)
+      .where(and(eq(s.products.categoryId, categoryId), isNull(s.products.deletedAt)))
+  )
     .map((r) => r.id)
     .filter((id) => id !== excludeProductId);
   if (others.length === 0) return [];
@@ -320,4 +351,85 @@ export async function commonGroupIdsForCategory(db: Conn, categoryId: number, ex
   const count = new Map<number, number>();
   for (const r of rows) count.set(r.groupId, (count.get(r.groupId) ?? 0) + 1);
   return [...count].filter(([, n]) => n === others.length).map(([g]) => g).sort((a, b) => a - b);
+}
+
+// ---------------------------------------------------------------- delete
+/** Soft delete of products: hidden everywhere (active = false), unlinked from stock, history intact. */
+const DELETED_PRODUCT = { active: false, featured: false, suggest: false, stockItemId: null, stockPaused: false } as const;
+
+export const inComboMessage = (combo: string, product?: string) =>
+  `${product ? `"${product}" está` : "Está"} dentro del combo ${combo}: sacalo del combo primero`;
+
+/** A live combo, other than the ones in `ids` (deleted together), that contains one of `ids`. */
+async function comboHolding(tx: DbTransaction, ids: number[]): Promise<{ product: string; combo: string } | null> {
+  if (ids.length === 0) return null;
+  const combo = alias(s.products, "combo");
+  const [row] = await tx
+    .select({ product: s.products.name, combo: combo.name })
+    .from(s.comboItems)
+    .innerJoin(combo, eq(combo.id, s.comboItems.comboId))
+    .innerJoin(s.products, eq(s.products.id, s.comboItems.productId))
+    .where(and(inArray(s.comboItems.productId, ids), notInArray(s.comboItems.comboId, ids), isNull(combo.deletedAt)))
+    .orderBy(asc(combo.name))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function deleteProduct(db: Conn, id: number): Promise<Result<null>> {
+  if (!Number.isInteger(id) || id <= 0) return fail("Producto inválido");
+  try {
+    return await asDb(db).transaction(async (tx) => {
+      const [product] = await tx
+        .select({ id: s.products.id })
+        .from(s.products)
+        .where(and(eq(s.products.id, id), isNull(s.products.deletedAt)))
+        .for("update");
+      if (!product) return fail("El producto no existe");
+      const held = await comboHolding(tx, [id]);
+      if (held) return fail(inComboMessage(held.combo));
+      await tx.update(s.products).set({ ...DELETED_PRODUCT, deletedAt: sql`now()` }).where(eq(s.products.id, id));
+      return ok(null);
+    });
+  } catch {
+    console.error("[menu] deleteProduct failed");
+    return fail("No se pudo eliminar. Intentá de nuevo.");
+  }
+}
+
+/** How many (live) products a category deletion takes with it: the confirmation says so. */
+export async function countCategoryProducts(db: Conn, id: number): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(s.products)
+    .where(and(eq(s.products.categoryId, id), isNull(s.products.deletedAt)));
+  return Number(n);
+}
+
+/** Deletes the category AND its products (refused, with nothing deleted, when one of them is inside another combo). */
+export async function deleteCategory(db: Conn, id: number): Promise<Result<{ products: number }>> {
+  if (!Number.isInteger(id) || id <= 0) return fail("Categoría inválida");
+  try {
+    return await asDb(db).transaction(async (tx) => {
+      const [category] = await tx
+        .select({ id: s.categories.id })
+        .from(s.categories)
+        .where(and(eq(s.categories.id, id), isNull(s.categories.deletedAt)))
+        .for("update");
+      if (!category) return fail("La categoría no existe");
+      const products = await tx
+        .select({ id: s.products.id })
+        .from(s.products)
+        .where(and(eq(s.products.categoryId, id), isNull(s.products.deletedAt)))
+        .for("update");
+      const ids = products.map((p) => p.id);
+      const held = await comboHolding(tx, ids);
+      if (held) return fail(inComboMessage(held.combo, held.product));
+      if (ids.length > 0) await tx.update(s.products).set({ ...DELETED_PRODUCT, deletedAt: sql`now()` }).where(inArray(s.products.id, ids));
+      await tx.update(s.categories).set({ active: false, deletedAt: sql`now()` }).where(eq(s.categories.id, id));
+      return ok({ products: ids.length });
+    });
+  } catch {
+    console.error("[menu] deleteCategory failed");
+    return fail("No se pudo eliminar. Intentá de nuevo.");
+  }
 }

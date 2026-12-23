@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { UNEXPECTED, type Result } from "./admin";
@@ -44,10 +44,10 @@ export async function setComboItems(db: Conn, comboId: number, items: ComboItemI
   if (ids.includes(comboId)) return fail("Un combo no puede incluirse a sí mismo");
   try {
     return await (db as Db).transaction(async (tx) => {
-      const [combo] = await tx.select({ id: s.products.id }).from(s.products).where(eq(s.products.id, comboId));
+      const [combo] = await tx.select({ id: s.products.id }).from(s.products).where(and(eq(s.products.id, comboId), isNull(s.products.deletedAt)));
       if (!combo) return fail("El producto no existe");
       if (ids.length > 0) {
-        const found = await tx.select({ id: s.products.id }).from(s.products).where(inArray(s.products.id, ids));
+        const found = await tx.select({ id: s.products.id }).from(s.products).where(and(inArray(s.products.id, ids), isNull(s.products.deletedAt)));
         if (found.length !== ids.length) return fail("Algún producto elegido no existe");
         // No nesting, in both directions.
         const [nested] = await tx.select({ id: s.comboItems.comboId }).from(s.comboItems).where(inArray(s.comboItems.comboId, ids)).limit(1);

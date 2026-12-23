@@ -5,7 +5,7 @@ vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/cadets/cache", () => ({ invalidateCadets: vi.fn() }));
 vi.mock("@/lib/cadets/admin", async (importOriginal) => {
   const m = await importOriginal<typeof import("@/lib/cadets/admin")>();
-  return { ...m, saveCadet: vi.fn(m.saveCadet), setCadetActive: vi.fn(m.setCadetActive) };
+  return { ...m, saveCadet: vi.fn(m.saveCadet), setCadetActive: vi.fn(m.setCadetActive), deleteCadet: vi.fn(m.deleteCadet) };
 });
 
 import { closeDb } from "@/db/client";
@@ -16,7 +16,7 @@ import { assertRole, AuthError, type AuthSession } from "@/lib/auth/roles";
 import * as core from "@/lib/cadets/admin";
 import { invalidateCadets } from "@/lib/cadets/cache";
 import { form, redirectOf } from "@/test-support/next-mocks";
-import { saveCadetAction, toggleCadetActiveAction } from "./actions";
+import { deleteCadetAction, saveCadetAction, toggleCadetActiveAction } from "./actions";
 
 const session = (role: "admin" | "cajera"): AuthSession => ({
   user: { id: 1, name: "U", username: "u", role },
@@ -43,6 +43,7 @@ describe("authorization", () => {
       () => toggleCadetActiveAction(prev, form({ id: "1", value: "false" })),
       () => core.setCadetActive,
     ],
+    ["deleteCadetAction", () => deleteCadetAction(prev, form({ id: "1" })), () => core.deleteCadet],
   ];
   it.each(calls)("%s: cajera gets an error and the core is never called", async (_n, run, spy) => {
     asCajera();

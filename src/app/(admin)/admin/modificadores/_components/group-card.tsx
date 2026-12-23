@@ -5,7 +5,8 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatARS } from "@/domain/money";
 import type { AdminModifierGroup } from "@/lib/modifiers/admin";
-import { moveModifierAction, toggleModifierActiveAction } from "../actions";
+import { DeleteButton } from "@/components/ui/delete-button";
+import { deleteModifierAction, deleteModifierGroupAction, moveModifierAction, toggleModifierActiveAction } from "../actions";
 import { KIND_LABEL } from "./kind-label";
 import { OptionCard } from "./option-card";
 
@@ -24,6 +25,16 @@ export function GroupCard({ group }: { group: AdminModifierGroup }) {
           <Link href={`/admin/modificadores/nuevo?grupo=${group.id}`} className={buttonClass("primary", "sm")}>
             Nuevo modificador
           </Link>
+          <DeleteButton
+            action={deleteModifierGroupAction}
+            fields={{ id: group.id }}
+            name={`el grupo ${group.name}`}
+            warning={
+              modifiers.length === 0
+                ? "Ningún producto lo va a ofrecer más."
+                : `También se ${modifiers.length === 1 ? "elimina su modificador" : `eliminan sus ${modifiers.length} modificadores`} y ningún producto lo va a ofrecer más.`
+            }
+          />
         </div>
       </div>
       {modifiers.length > 0 ? (
@@ -37,7 +48,7 @@ export function GroupCard({ group }: { group: AdminModifierGroup }) {
         <p className="text-sm text-ink-muted">Este grupo todavía no tiene modificadores.</p>
       ) : (
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[66rem] table-fixed text-left text-sm">
+          <table className="w-full min-w-[72rem] table-fixed text-left text-sm">
             <caption className="sr-only">Modificadores de {group.name}</caption>
             <thead className="text-xs text-ink-muted uppercase">
               <tr>
@@ -56,7 +67,7 @@ export function GroupCard({ group }: { group: AdminModifierGroup }) {
                 <th scope="col" className={`${th} w-24`}>
                   Estado
                 </th>
-                <th scope="col" className="pb-1 font-semibold w-[19rem]">
+                <th scope="col" className="pb-1 font-semibold w-[25rem]">
                   Acciones
                 </th>
               </tr>
@@ -103,6 +114,7 @@ export function GroupCard({ group }: { group: AdminModifierGroup }) {
                       <Link href={`/admin/modificadores/${m.id}`} className={buttonClass("ghost", "sm")}>
                         Editar
                       </Link>
+                      <DeleteButton action={deleteModifierAction} fields={{ id: m.id }} name={m.name} />
                     </div>
                   </td>
                 </tr>

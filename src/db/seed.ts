@@ -130,7 +130,7 @@ export async function seed(db: Db): Promise<void> {
     await tx
       .insert(s.categories)
       .values(CATEGORIES.map((name, i) => ({ name, slug: slugify(name), sort: i })))
-      .onConflictDoNothing({ target: s.categories.slug });
+      .onConflictDoNothing({ target: s.categories.slug, where: isNull(s.categories.deletedAt) });
     const cats = await tx.select().from(s.categories);
     const catId = new Map(cats.map((c) => [c.name, c.id]));
 
@@ -148,7 +148,7 @@ export async function seed(db: Db): Promise<void> {
           sort: i,
         })),
       )
-      .onConflictDoNothing({ target: [s.products.categoryId, s.products.name] });
+      .onConflictDoNothing({ target: [s.products.categoryId, s.products.name], where: isNull(s.products.deletedAt) });
     // Older demo databases (before costs existed): fill only the costs still missing, never an admin-entered one.
     await tx
       .update(s.products)
@@ -172,7 +172,7 @@ export async function seed(db: Db): Promise<void> {
     await tx
       .insert(s.modifierGroups)
       .values(Object.keys(MODIFIER_GROUPS).map((name) => ({ name })))
-      .onConflictDoNothing({ target: s.modifierGroups.name });
+      .onConflictDoNothing({ target: s.modifierGroups.name, where: isNull(s.modifierGroups.deletedAt) });
     const groups = await tx.select().from(s.modifierGroups);
     const groupId = new Map(groups.map((g) => [g.name, g.id]));
 
@@ -190,7 +190,7 @@ export async function seed(db: Db): Promise<void> {
     await tx
       .insert(s.modifiers)
       .values(modifierRows)
-      .onConflictDoNothing({ target: [s.modifiers.groupId, s.modifiers.name] });
+      .onConflictDoNothing({ target: [s.modifiers.groupId, s.modifiers.name], where: isNull(s.modifiers.deletedAt) });
     await tx
       .update(s.modifiers)
       .set({ cost: sql`(round(${s.modifiers.priceDelta} * 0.4 / 100) * 100)::int` })

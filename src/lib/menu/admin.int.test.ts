@@ -3,7 +3,13 @@ import { asc, eq } from "drizzle-orm";
 import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
+import { listMenuForAdmin, getProductForAdmin } from "./admin-queries";
+import { setComboItems } from "./combos";
+import { loadMenu } from "./public";
 import {
+  countCategoryProducts,
+  deleteCategory,
+  deleteProduct,
   moveCategory,
   moveProduct,
   saveCategory,
@@ -390,5 +396,104 @@ describe("new product inherits the category's common groups", () => {
   it("new product in an empty category gets no group (and does not fail)", async () => {
     const p = await prod(await cat("Vacía G"), "Solo");
     expect(await groupsOf(p)).toEqual([]);
+  });
+});
+
+describe("eliminar (soft delete)", () => {
+  const listed = async () => (await listMenuForAdmin(db())).flatMap((c) => [c.name, ...c.products.map((p) => p.name)]);
+
+  it("a deleted product leaves the panel and the store, its row stays (history), and its name is free again", async () => {
+    const c = await cat("Gaseosas");
+    const coca = await prod(c, "Coca-Cola", { featured: true });
+    expect(await deleteProduct(db(), coca)).toEqual({ ok: true, data: null });
+    expect(await productRow(coca)).toMatchObject({ active: false, featured: false });
+    expect((await productRow(coca)).deletedAt).not.toBeNull();
+    expect(await listed()).toEqual(["Gaseosas"]);
+    expect(await getProductForAdmin(db(), coca)).toBeNull();
+    expect(JSON.stringify(await loadMenu(db()))).not.toContain("Coca-Cola");
+    expect(await prod(c, "Coca-Cola")).not.toBe(coca); // re-created
+  });
+
+  it("a stale page cannot touch a deleted product: edit, toggles, move and a second delete say it does not exist", async () => {
+    const c = await cat("Gaseosas");
+    const coca = await prod(c, "Coca-Cola");
+    await deleteProduct(db(), coca);
+    const gone = { ok: false, error: "El producto no existe" };
+    expect(await saveProduct(db(), { id: coca, categoryId: c, name: "Coca-Cola", priceArs: 1, active: true, featured: false })).toMatchObject(gone);
+    expect(await setProductActive(db(), coca, true)).toMatchObject(gone);
+    expect(await setProductFeatured(db(), coca, true)).toMatchObject(gone);
+    expect(await moveProduct(db(), coca, "up")).toMatchObject(gone);
+    expect(await deleteProduct(db(), coca)).toMatchObject(gone);
+    expect(await productRow(coca)).toMatchObject({ active: false });
+  });
+
+  it("deleting a product unlinks its drink, so the drink can be linked to another product", async () => {
+    const [item] = await db().insert(s.stockItems).values({ name: "Coca", kind: "bebida", unit: "u", quantity: 5000 }).returning();
+    const c = await cat("Gaseosas");
+    const coca = await prod(c, "Coca-Cola", { stockItemId: item.id });
+    await deleteProduct(db(), coca);
+    expect(await productRow(coca)).toMatchObject({ stockItemId: null });
+    await prod(c, "Coca-Cola 2", { stockItemId: item.id });
+  });
+
+  it("a product inside a live combo cannot be deleted; once the combo is deleted it can", async () => {
+    const c = await cat("Combos");
+    const burger = await prod(c, "Simple");
+    const combo = await prod(c, "Combo 2 simples");
+    expect(await setComboItems(db(), combo, [{ productId: burger, quantity: 2 }])).toMatchObject({ ok: true });
+    expect(await deleteProduct(db(), burger)).toEqual({ ok: false, error: "Está dentro del combo Combo 2 simples: sacalo del combo primero" });
+    expect((await productRow(burger)).deletedAt).toBeNull();
+    expect(await deleteProduct(db(), combo)).toMatchObject({ ok: true });
+    expect(await deleteProduct(db(), burger)).toMatchObject({ ok: true });
+  });
+
+  it("deleting a category takes its products with it; the count is known beforehand; the name/slug is free again", async () => {
+    const c = await cat("Tapeo");
+    const a = await prod(c, "Nuggets");
+    const b = await prod(c, "Papas");
+    const other = await cat("Bebidas");
+    const keep = await prod(other, "Agua");
+    await deleteProduct(db(), b);
+    expect(await countCategoryProducts(db(), c)).toBe(1); // only the live ones
+    expect(await deleteCategory(db(), c)).toEqual({ ok: true, data: { products: 1 } });
+    expect((await productRow(a)).deletedAt).not.toBeNull();
+    expect((await productRow(keep)).deletedAt).toBeNull();
+    expect(await listed()).toEqual(["Bebidas", "Agua"]);
+    expect(await setCategoryActive(db(), c, true)).toMatchObject({ ok: false, error: "La categoría no existe" });
+    expect(await saveProduct(db(), { categoryId: c, name: "X", priceArs: 1, active: true, featured: false })).toMatchObject({
+      ok: false,
+      fieldErrors: { categoryId: "La categoría elegida no existe" },
+    });
+    expect(await cat("Tapeo")).not.toBe(c);
+  });
+
+  it("a category whose product is inside a combo of ANOTHER category is refused, nothing deleted", async () => {
+    const burgers = await cat("Hamburguesas");
+    const simple = await prod(burgers, "Simple");
+    const combos = await cat("Combos");
+    const combo = await prod(combos, "Combo simple");
+    await setComboItems(db(), combo, [{ productId: simple, quantity: 1 }]);
+    expect(await deleteCategory(db(), burgers)).toEqual({
+      ok: false,
+      error: '"Simple" está dentro del combo Combo simple: sacalo del combo primero',
+    });
+    expect((await categoryRow(burgers)).deletedAt).toBeNull();
+    expect((await productRow(simple)).deletedAt).toBeNull();
+    // A combo in the SAME category goes with it.
+    const solo = await cat("Solo");
+    const p = await prod(solo, "P");
+    const comboSame = await prod(solo, "Combo P");
+    await setComboItems(db(), comboSame, [{ productId: p, quantity: 2 }]);
+    expect(await deleteCategory(db(), solo)).toEqual({ ok: true, data: { products: 2 } });
+  });
+
+  it("new sort positions ignore deleted rows", async () => {
+    const c = await cat("A");
+    const d = await cat("B");
+    await deleteCategory(db(), d);
+    expect((await categoryRow(await cat("C"))).sort).toBe(1);
+    const p1 = await prod(c, "P1");
+    await deleteProduct(db(), p1);
+    expect((await productRow(await prod(c, "P2"))).sort).toBe(0);
   });
 });

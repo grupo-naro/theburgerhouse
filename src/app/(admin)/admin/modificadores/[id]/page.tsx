@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, isNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
@@ -21,6 +21,7 @@ export default async function EditModifierPage({ params }: PageProps<"/admin/mod
   const groups = await db
     .select({ id: s.modifierGroups.id, name: s.modifierGroups.name })
     .from(s.modifierGroups)
+    .where(isNull(s.modifierGroups.deletedAt))
     .orderBy(asc(s.modifierGroups.id));
   // A label equal to the derived one is shown as "auto" (blank) so renaming keeps it in sync.
   const derived = normalizeKitchenLabel(modifier.name, modifier.kind);

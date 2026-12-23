@@ -13,7 +13,7 @@ import { revalidateAdminShell, revalidateStockPages } from "@/lib/stock/cache";
 import { longDay } from "@/lib/stock/closing-dates";
 import { closeStockDay } from "@/lib/stock/closings";
 import { formFieldErrors, isUnit, parseOptionalQuantity, type StockActionState } from "@/lib/stock/form";
-import { createStockItem, updateStockItem } from "@/lib/stock/items";
+import { createStockItem, deleteStockItem, updateStockItem } from "@/lib/stock/items";
 import { editMovement, registerIngreso, setIngresoPrice, setInitialStock } from "@/lib/stock/movements";
 import { formatQuantity, parseQuantity, type Unit } from "@/lib/stock/quantity";
 import { STOCK_MESSAGES, type StockFailure } from "@/lib/stock/schemas";
@@ -92,6 +92,23 @@ export async function updateStockItemAction(_prev: StockActionState, fd: FormDat
     const result = await updateStockItem(getDb(), { itemId, name: text(fd, "name"), minQty: min.milli, active: fd.has("active") });
     if (!result.ok) return failureState(result, fd);
     // Deactivating / reactivating a drink lifts / re-applies its stock pause.
+    await refreshAfterWrite([itemId]);
+    return {};
+  });
+  if (!state.error) redirect("/admin/stock/articulos");
+  return state;
+}
+
+/** "Eliminar" a stock item (soft delete; refused while an active product is linked to it). */
+export async function deleteStockItemAction(_prev: StockActionState, fd: FormData): Promise<StockActionState> {
+  const auth = await authorizeManager();
+  if ("state" in auth) return auth.state;
+  const itemId = parseId(fd);
+  if (!itemId) return invalid(fd);
+  const state = await guarded(async () => {
+    const result = await deleteStockItem(getDb(), itemId);
+    if (!result.ok) return { error: result.message };
+    // A paused drink may have been unlinked: the menu and the stock pages change.
     await refreshAfterWrite([itemId]);
     return {};
   });

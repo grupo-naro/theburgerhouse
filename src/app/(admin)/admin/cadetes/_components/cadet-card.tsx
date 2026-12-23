@@ -3,7 +3,8 @@ import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import type { listCadets } from "@/lib/cadets/admin";
-import { toggleCadetActiveAction } from "../actions";
+import { DeleteButton } from "@/components/ui/delete-button";
+import { deleteCadetAction, toggleCadetActiveAction } from "../actions";
 
 type AdminCadet = Awaited<ReturnType<typeof listCadets>>[number];
 
@@ -36,6 +37,7 @@ export function CadetCard({ cadet: c }: { cadet: AdminCadet }) {
           Editar
         </Link>
       </div>
+      <DeleteButton action={deleteCadetAction} fields={{ id: c.id }} name={c.name} size="md" fullWidth />
     </li>
   );
 }

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { DeleteButton } from "@/components/ui/delete-button";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { formatARS } from "@/domain/money";
 import type { AdminProduct } from "@/lib/menu/admin-queries";
-import { moveProductAction, toggleProductActiveAction, toggleProductFeaturedAction } from "../actions";
+import { deleteProductAction, moveProductAction, toggleProductActiveAction, toggleProductFeaturedAction } from "../actions";
 import { Thumb } from "./thumb";
 
 export function ProductRow({ product, first, last }: { product: AdminProduct; first: boolean; last: boolean }) {
@@ -63,6 +64,7 @@ export function ProductRow({ product, first, last }: { product: AdminProduct; fi
           <Link href={`/admin/menu/productos/${product.id}`} className={buttonClass("ghost", "sm")}>
             Editar
           </Link>
+          <DeleteButton action={deleteProductAction} fields={{ id: product.id }} name={product.name} />
         </div>
       </td>
     </tr>

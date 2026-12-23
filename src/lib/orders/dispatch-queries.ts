@@ -1,4 +1,4 @@
-import { and, asc, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import type { Fulfillment, OrderStatus } from "@/domain/order-status";
@@ -209,6 +209,7 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
     : await db
         .select({ id: s.cadets.id, name: s.cadets.name, phone: s.cadets.phone, active: s.cadets.active })
         .from(s.cadets)
+        .where(isNull(s.cadets.deletedAt))
         .orderBy(asc(s.cadets.name), asc(s.cadets.id));
   const owedRows = noCadets
     ? []

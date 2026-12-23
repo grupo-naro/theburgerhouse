@@ -7,7 +7,15 @@ import { authorizeManager, type ActionState } from "@/lib/menu/action-state";
 import { invalidateMenu } from "@/lib/menu/cache";
 import { parseBoolValue, parseDirection, parseId, rawValues } from "@/lib/menu/form-data";
 import type { Result } from "@/lib/menu/admin";
-import { moveModifier, saveModifier, saveModifierGroup, setGroupProducts, setModifierActive } from "@/lib/modifiers/admin";
+import {
+  deleteModifier,
+  deleteModifierGroup,
+  moveModifier,
+  saveModifier,
+  saveModifierGroup,
+  setGroupProducts,
+  setModifierActive,
+} from "@/lib/modifiers/admin";
 import { groupFromForm, modifierFromForm, productIdsFromForm } from "@/lib/modifiers/form-data";
 
 /**
@@ -71,6 +79,22 @@ export async function toggleModifierActiveAction(_prev: ActionState, fd: FormDat
 }
 
 /** "Productos que lo ofrecen": offers one group on exactly the checked products. */
+/** "Eliminar" a modifier (soft delete). */
+export async function deleteModifierAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return quick(() => {
+    const id = parseId(fd);
+    return id ? deleteModifier(getDb(), id) : null;
+  });
+}
+
+/** "Eliminar" a group: its modifiers go with it and no product offers it any more (soft delete). */
+export async function deleteModifierGroupAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return quick(() => {
+    const id = parseId(fd);
+    return id ? deleteModifierGroup(getDb(), id) : null;
+  });
+}
+
 export async function saveGroupProductsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const auth = await authorizeManager();
   if ("state" in auth) return auth.state;

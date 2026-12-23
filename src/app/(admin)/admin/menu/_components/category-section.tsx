@@ -5,7 +5,8 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { AdminMenuCategory } from "@/lib/menu/admin-queries";
 import { OverflowMenu } from "@/components/ui/overflow-menu";
-import { moveCategoryAction, toggleCategoryActiveAction } from "../actions";
+import { DeleteButton } from "@/components/ui/delete-button";
+import { deleteCategoryAction, moveCategoryAction, toggleCategoryActiveAction } from "../actions";
 import { ProductCard } from "./product-card";
 import { ProductRow } from "./product-row";
 import { Thumb } from "./thumb";
@@ -22,6 +23,11 @@ export function CategorySection({
   last: boolean;
 }) {
   const { products } = category;
+  const deleteWarning =
+    products.length === 0 ? undefined : `También se ${products.length === 1 ? "elimina su producto" : `eliminan sus ${products.length} productos`}.`;
+  const deleteButton = (
+    <DeleteButton action={deleteCategoryAction} fields={{ id: category.id }} name={`la categoría ${category.name}`} warning={deleteWarning} />
+  );
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -69,6 +75,7 @@ export function CategorySection({
             >
               {category.active ? "Desactivar" : "Activar"}
             </ActionButton>
+            {deleteButton}
           </OverflowMenu>
         </div>
         <div className="ml-auto hidden flex-wrap items-start gap-1 md:flex">
@@ -107,6 +114,7 @@ export function CategorySection({
           >
             Nuevo producto
           </Link>
+          {deleteButton}
         </div>
       </div>
       {products.length === 0 ? (
@@ -130,7 +138,7 @@ export function CategorySection({
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[60rem] table-fixed text-left text-sm">
+            <table className="w-full min-w-[66rem] table-fixed text-left text-sm">
               <caption className="sr-only">
                 Productos de {category.name}
               </caption>
@@ -151,7 +159,7 @@ export function CategorySection({
                   <th scope="col" className={`${th} text-center w-24`}>
                     Destacado
                   </th>
-                  <th scope="col" className="pb-1 font-semibold w-[26rem]">
+                  <th scope="col" className="pb-1 font-semibold w-[32rem]">
                     Acciones
                   </th>
                 </tr>

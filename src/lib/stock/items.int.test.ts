@@ -3,9 +3,10 @@ import { eq } from "drizzle-orm";
 import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
-import { createStockItem, updateStockItem } from "./items";
-import { setInitialStock } from "./movements";
-import { productFlags, seedStock, type StockFx } from "./test-fixtures";
+import { createStockItem, deleteStockItem, updateStockItem } from "./items";
+import { listLinkableDrinks, listStockItems } from "./queries";
+import { registerIngreso, setInitialStock } from "./movements";
+import { key, productFlags, seedStock, type StockFx } from "./test-fixtures";
 
 const db = () => testDb();
 let fx: StockFx;
@@ -55,5 +56,45 @@ describe("updateStockItem", () => {
     expect(await productFlags(fx.cocaProduct)).toEqual({ active: true, stockPaused: false });
     await updateStockItem(db(), { itemId: fx.coca, name: "Coca-Cola 500 ml", minQty: 6000, active: true });
     expect(await productFlags(fx.cocaProduct)).toEqual({ active: true, stockPaused: true });
+  });
+});
+
+describe("deleteStockItem (soft delete)", () => {
+  const item = async (id: number) => (await db().select().from(s.stockItems).where(eq(s.stockItems.id, id)))[0];
+
+  it("refused while an ACTIVE product is linked, naming the product; nothing changes", async () => {
+    const r = await deleteStockItem(db(), fx.coca);
+    expect(r).toEqual({ ok: false, code: "CONFLICT", message: "Hay un producto que actualmente está vinculado a este stock: Coca-Cola" });
+    expect((await item(fx.coca)).deletedAt).toBeNull();
+    expect((await db().select().from(s.products).where(eq(s.products.id, fx.cocaProduct)))[0].stockItemId).toBe(fx.coca);
+  });
+
+  it("a PAUSED linked product is unlinked and the item deleted", async () => {
+    await db().update(s.products).set({ active: false, stockPaused: true }).where(eq(s.products.id, fx.cocaProduct));
+    expect(await deleteStockItem(db(), fx.coca)).toEqual({ ok: true, data: undefined });
+    const [p] = await db().select().from(s.products).where(eq(s.products.id, fx.cocaProduct));
+    expect(p).toMatchObject({ stockItemId: null, stockPaused: false, active: false });
+    expect(await item(fx.coca)).toMatchObject({ active: false });
+    expect((await item(fx.coca)).deletedAt).not.toBeNull();
+  });
+
+  it("an unlinked item is deleted: gone from the lists, its name is free, stale writes are refused, history stays", async () => {
+    await setInitialStock(db(), { itemId: fx.carne, userId: fx.userId, milli: 5000 });
+    expect(await deleteStockItem(db(), fx.carne)).toEqual({ ok: true, data: undefined });
+    expect((await listStockItems(db())).map((i) => i.id)).not.toContain(fx.carne);
+    expect((await db().select().from(s.stockMovements).where(eq(s.stockMovements.itemId, fx.carne))).length).toBe(1);
+    expect(await updateStockItem(db(), { itemId: fx.carne, name: "Carne picada", minQty: 0, active: true })).toMatchObject({
+      ok: false,
+      code: "NOT_FOUND",
+    });
+    expect(await registerIngreso(db(), { itemId: fx.carne, userId: fx.userId, milli: 1000, idempotencyKey: key(1) })).toMatchObject({ ok: false });
+    expect(await deleteStockItem(db(), fx.carne)).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    expect(await createStockItem(db(), { name: "carne picada", kind: "materia_prima", unit: "kg", minQty: 0 })).toMatchObject({ ok: true });
+  });
+
+  it("a deleted drink is not offered to link", async () => {
+    await db().update(s.products).set({ stockItemId: null }).where(eq(s.products.id, fx.cocaProduct));
+    await deleteStockItem(db(), fx.coca);
+    expect((await listLinkableDrinks(db())).map((d) => d.id)).not.toContain(fx.coca);
   });
 });

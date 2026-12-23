@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
@@ -23,7 +23,7 @@ export type StockItemRow = {
   createdAt: Date;
 };
 
-/** Every item (active and not), drinks first, then by name. */
+/** Every item (active and not; never deleted ones), drinks first, then by name. */
 export async function listStockItems(db: Conn): Promise<StockItemRow[]> {
   const rows = await db
     .select({
@@ -39,6 +39,7 @@ export async function listStockItems(db: Conn): Promise<StockItemRow[]> {
     })
     .from(s.stockItems)
     .leftJoin(s.products, eq(s.products.stockItemId, s.stockItems.id))
+    .where(isNull(s.stockItems.deletedAt))
     .groupBy(s.stockItems.id)
     .orderBy(asc(s.stockItems.kind), asc(sql`lower(${s.stockItems.name})`), asc(s.stockItems.id));
   return rows.map((r) => ({ ...r, status: stockStatus(r.quantity, r.minQty) }));

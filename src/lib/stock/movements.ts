@@ -31,7 +31,8 @@ import {
  */
 
 export type StockContext = { now?: Date };
-export type LockedStockItem = { id: number; name: string; kind: Kind; unit: Unit; quantity: number; active: boolean };
+/** `deleted`: soft-deleted ("Eliminar"); such an item is also inactive, so every movement path already refuses it. */
+export type LockedStockItem = { id: number; name: string; kind: Kind; unit: Unit; quantity: number; active: boolean; deleted: boolean };
 export type MovementKind = (typeof s.stockMovementKind.enumValues)[number];
 
 const KEY_INDEX = "stock_movements_idempotency_key_unique";
@@ -62,6 +63,7 @@ export async function lockStockItems(tx: DbTransaction, ids: number[]): Promise<
       unit: s.stockItems.unit,
       quantity: s.stockItems.quantity,
       active: s.stockItems.active,
+      deleted: sql<boolean>`${s.stockItems.deletedAt} is not null`,
     })
     .from(s.stockItems)
     .where(inArray(s.stockItems.id, unique))
