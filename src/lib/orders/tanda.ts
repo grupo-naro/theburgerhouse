@@ -21,6 +21,8 @@ export const TANDA_INVALID_MESSAGE = "La tanda debe ser un número entero del 1 
 
 /** Statuses where the tanda can be edited, and the only ones the summary counts (after approval, before leaving). */
 const EDITABLE_STATUSES: OrderStatus[] = ["en_preparacion", "listo_despacho"];
+/** The number can still be corrected once out (an order changed trip); only the two above count in the summary. */
+const SETTABLE_STATUSES: OrderStatus[] = [...EDITABLE_STATUSES, "en_camino"];
 
 export type ParsedTanda = { ok: true; tanda: number | null } | { ok: false; message: string };
 
@@ -59,7 +61,7 @@ export type SetOrderTandaData = { orderId: number; tanda: number | null };
 const label = (t: number | null) => (t === null ? "ninguna" : String(t));
 
 /**
- * Sets/changes/clears the tanda of a delivery order in en_preparacion or listo_despacho. Locks the order row
+ * Sets/changes/clears the tanda of a delivery order in en_preparacion, listo_despacho or en_camino. Locks the order row
  * (concurrent edits serialize: the last one wins and each leaves its own event), applies the sector rule, writes
  * an order event (from = to = current status, note "Tanda: 2 (antes: 1)") and queues the realtime "updated".
  * Setting the value it already has is a successful no-op (no event, no notification).
@@ -81,8 +83,8 @@ export async function setOrderTanda(db: Db, input: SetOrderTandaInput): Promise<
       const sectorOk = decideTask(sector, "logistics", current.fulfillment);
       if (!sectorOk.ok) return failure("WRONG_SECTOR", sectorOk.message);
       if (current.fulfillment !== "delivery") return failure("VALIDATION", "Solo los pedidos de delivery tienen tanda.");
-      if (!EDITABLE_STATUSES.includes(current.status)) {
-        return failure("INVALID_STATE", "La tanda solo se puede cambiar mientras el pedido está en preparación o listo para despacho.");
+      if (!SETTABLE_STATUSES.includes(current.status)) {
+        return failure("INVALID_STATE", "La tanda solo se puede cambiar mientras el pedido está en preparación, listo para despacho o en camino.");
       }
       if (current.tanda === parsed.tanda) return { ok: true, data: { orderId, tanda: parsed.tanda } };
 

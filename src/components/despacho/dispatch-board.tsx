@@ -383,7 +383,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
         <Lane id="enroute" title="En camino" count={board.enRoute.length} tone="violet" empty="No hay cadetes en la calle.">
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {board.enRoute.map((g) => (
-              <EnRouteCard key={g.cadet.id} group={g} phone={phones.get(g.cadet.id) ?? null} now={now} caps={caps} />
+              <EnRouteCard key={g.cadet.id} group={g} phone={phones.get(g.cadet.id) ?? null} now={now} caps={caps} cadets={board.cadets} />
             ))}
           </div>
         </Lane>

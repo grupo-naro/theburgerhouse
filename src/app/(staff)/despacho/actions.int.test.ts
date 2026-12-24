@@ -30,6 +30,8 @@ import { seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import {
   assignCadetAction,
   cancelOrderAction,
+  changeCadetAction,
+  undoAssignmentAction,
   markDeliveredAction,
   markPickupAction,
   markReadyAction,
@@ -61,6 +63,43 @@ beforeEach(async () => {
 });
 afterAll(closeDb);
 
+
+describe("correcting an assignment (Cambiar cadete / Volver a Listos)", () => {
+  async function onRoute(cadetId: number) {
+    const o = await preparingWebOrder(fx, { fulfillment: "delivery" });
+    await dispatch.markReady(testDb(), { sector: null, orderId: o.id, userId: fx.userId });
+    await dispatch.assignCadet(testDb(), { sector: null, orderIds: [o.id], cadetId, userId: fx.userId });
+    return o;
+  }
+
+  it("only the roles that assign may do it; the cajera and the kitchen are refused before anything changes", async () => {
+    const pedro = await makeCadet("Pedro");
+    const juan = await makeCadet("Juan");
+    const o = await onRoute(pedro.id);
+    for (const role of ["cajera", "cocina"] as Role[]) {
+      as(role);
+      expect(await changeCadetAction({ orderIds: [o.id], cadetId: juan.id })).toMatchObject({ ok: false, code: "FORBIDDEN" });
+      expect(await undoAssignmentAction({ orderIds: [o.id] })).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    }
+    expect((await row(o.id)).cadetId).toBe(pedro.id);
+
+    as("encargada_delivery");
+    expect(await changeCadetAction({ orderIds: [o.id], cadetId: juan.id })).toMatchObject({ ok: true, data: { cadet: { id: juan.id } } });
+    expect((await row(o.id)).cadetId).toBe(juan.id);
+    expect(vi.mocked(requireRole).mock.calls.at(-1)).toEqual(["encargada_delivery", "admin", "encargado"]);
+
+    as("admin");
+    expect(await undoAssignmentAction({ orderIds: [o.id] })).toMatchObject({ ok: true, data: { returned: [o.id] } });
+    expect(await row(o.id)).toMatchObject({ status: "listo_despacho", cadetId: null });
+    expect((await events(o.id)).at(-1)!.userId).toBe(fx.userId);
+  });
+
+  it("a malformed payload is refused", async () => {
+    as("admin");
+    expect(await changeCadetAction({ orderIds: [], cadetId: 1 })).toMatchObject({ ok: false });
+    expect(await undoAssignmentAction({ orderIds: "1" })).toMatchObject({ ok: false });
+  });
+});
 
 describe("authorization", () => {
   const calls: [string, (id: number) => Promise<unknown>, () => unknown][] = [
@@ -268,11 +307,13 @@ describe("module shape", () => {
       "assignCadetAction",
       "assignTandaAction",
       "cancelOrderAction",
+      "changeCadetAction",
       "markDeliveredAction",
       "markPickupAction",
       "markReadyAction",
       "returnToDispatchAction",
       "setTandaAction",
+      "undoAssignmentAction",
     ]);
   });
 });

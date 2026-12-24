@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import * as s from "../src/db/schema";
 import { formatARS } from "../src/domain/money";
 import { orderById, toStore } from "./helpers/caja";
@@ -241,4 +241,45 @@ test("delivery cards show the customer's name in En preparación, Listos and En 
   await assignInDb([o.id], cadet.id);
   await expect(routeOrder(page, o.number).getByTestId("customer-name")).toHaveText(o.name);
   await shot(page, "despacho-nombre-en-camino");
+});
+
+test("correcting an assignment: a whole tanda changes cadet, one order goes back to Listos, another changes cadet", async ({ page }) => {
+  const pedro = await ensureCadet(`Pedro ${tag()}`);
+  const juan = await ensureCadet(`Juan ${tag()}`);
+  const a = await placeReady({ fulfillment: "delivery", paymentMethod: "cash" });
+  const b = await placeReady({ fulfillment: "delivery", paymentMethod: "cash" });
+  await db().update(s.orders).set({ tanda: 3 }).where(inArray(s.orders.id, [a.id, b.id]));
+  await assignInDb([a.id, b.id], pedro.id);
+  await openDespacho(page);
+
+  // The whole tanda 3 passes from Pedro to Juan, cash included.
+  const tanda = cadetGroup(page, pedro.id).locator('[data-testid="route-tanda"][data-tanda="3"]');
+  await expect(tanda.getByTestId("route-order")).toHaveCount(2);
+  await tanda.getByRole("button", { name: "Cambiar cadete de la tanda 3" }).click();
+  const dialog = page.getByTestId("change-cadet-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("radio", { name: pedro.name })).toHaveCount(0); // the one who already has it is not offered
+  await dialog.getByRole("radio", { name: juan.name }).check();
+  await shot(page, "despacho-cambiar-cadete");
+  await dialog.getByRole("button", { name: `Pasar a ${juan.name}` }).click();
+  await expect(cadetGroup(page, pedro.id)).toHaveCount(0);
+  await expect(cadetGroup(page, juan.id).getByTestId("route-order")).toHaveCount(2);
+  await expect(cadetGroup(page, juan.id).getByTestId("cash-pending")).toHaveText(formatARS(toStore(a) + toStore(b)));
+
+  // One order goes back to Listos (not a failed delivery): no reason asked.
+  await routeOrder(page, a.number).getByRole("button", { name: `Volver a Listos el pedido #${a.number}` }).click();
+  const undo = page.getByTestId("undo-dialog");
+  await expect(undo).toContainText("Queda sin cadete");
+  await undo.getByRole("button", { name: "Volver a Listos" }).click();
+  await expect(lane(page, "ready-delivery").locator(`[data-order-number="${a.number}"]`)).toBeVisible();
+  await expect(routeOrder(page, a.number)).toHaveCount(0);
+  const [event] = await db().select().from(s.orderEvents).where(eq(s.orderEvents.orderId, a.id)).orderBy(desc(s.orderEvents.id)).limit(1);
+  expect(event).toMatchObject({ fromStatus: "en_camino", toStatus: "listo_despacho", note: "Volvió a Listos (corrección de asignación)" });
+
+  // A single order changes cadet: back to Pedro.
+  await routeOrder(page, b.number).getByRole("button", { name: `Cambiar cadete del pedido #${b.number}` }).click();
+  await page.getByTestId("change-cadet-dialog").getByRole("radio", { name: pedro.name }).check();
+  await page.getByTestId("change-cadet-dialog").getByRole("button", { name: `Pasar a ${pedro.name}` }).click();
+  await expect(cadetGroup(page, pedro.id).getByTestId("route-order")).toHaveCount(1);
+  await expect(cadetGroup(page, juan.id)).toHaveCount(0);
 });

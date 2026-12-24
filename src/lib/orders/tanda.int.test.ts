@@ -90,7 +90,7 @@ describe("setOrderTanda: refusals", () => {
     expect(await tandaOf(o.id)).toBeNull();
   });
 
-  it.each(["en_camino", "entregado", "cancelado"] as const)("refuses %s", async (status) => {
+  it.each(["entregado", "cancelado"] as const)("refuses %s", async (status) => {
     const o = await readyDelivery();
     await setTanda(o.id, 4);
     await db().update(s.orders).set({ status }).where(eq(s.orders.id, o.id));
@@ -120,7 +120,6 @@ describe("tanda survives status changes", () => {
     await setTanda(o.id, 6);
     const cadet = await makeCadet("Nahuel");
     expect((await assignCadet(db(), { sector: null, orderIds: [o.id], cadetId: cadet.id, userId: fx.userId })).ok).toBe(true);
-    expect(await setTanda(o.id, 7)).toMatchObject({ ok: false, code: "INVALID_STATE" });
     expect((await returnToDispatch(db(), { sector: null, orderId: o.id, userId: fx.userId, reason: "No estaba" })).ok).toBe(true);
     expect(await tandaOf(o.id)).toBe(6);
     expect(await setTanda(o.id, 7)).toMatchObject({ ok: true });

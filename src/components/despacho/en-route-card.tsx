@@ -6,13 +6,18 @@ import { markDeliveredAction, returnToDispatchAction } from "@/app/(staff)/despa
 import { PhoneIcon, PinIcon } from "@/components/menu/icons";
 import { formatARS } from "@/domain/money";
 import type { Capabilities } from "@/lib/despacho/roles";
-import type { DispatchOrder, EnRouteGroup } from "@/lib/orders/dispatch-queries";
+import { routeTandas, tandaLabel } from "@/lib/despacho/route-tandas";
+import type { DispatchCadet, DispatchOrder, EnRouteGroup } from "@/lib/orders/dispatch-queries";
+import { AssignmentFix } from "./assignment-fix";
 import { AgeBadge, BigButton, CardError, CustomerName, OrderNumber, PaymentBadge, Total } from "./card-parts";
 import { NotifyCustomerLink } from "./notify-customer-link";
 import { ReturnDialog } from "./return-dialog";
+import { TandaField } from "./tanda-field";
 import { useCardAction } from "./use-card-action";
 
-function RouteOrder({ order, now, canControl }: { order: DispatchOrder; now: number; canControl: boolean }) {
+type RouteOrderProps = { order: DispatchOrder; now: number; canControl: boolean; canAssign: boolean; others: DispatchCadet[] };
+
+function RouteOrder({ order, now, canControl, canAssign, others }: RouteOrderProps) {
   const { exec, busy, error, clearError } = useCardAction();
   const [returning, setReturning] = useState(false);
   return (
@@ -36,6 +41,12 @@ function RouteOrder({ order, now, canControl }: { order: DispatchOrder; now: num
         <PaymentBadge order={order} />
         <AgeBadge order={order} lane="enRoute" now={now} align="items-start" />
       </div>
+      {canAssign && (
+        <div className="mt-2 space-y-2">
+          <TandaField orderId={order.id} number={order.number} tanda={order.tanda} canEdit />
+          <AssignmentFix orderIds={[order.id]} what={`el pedido #${order.number}`} of={`del pedido #${order.number}`} cadets={others} />
+        </div>
+      )}
       {canControl && (
         <div className="mt-3">
           {error && !returning && <CardError>{error}</CardError>}
@@ -80,10 +91,13 @@ function RouteOrder({ order, now, canControl }: { order: DispatchOrder; now: num
 }
 
 /** One cadet out on the street: who, how much cash they carry and their orders. */
-export function EnRouteCard({ group, phone, now, caps }: { group: EnRouteGroup; phone: string | null; now: number; caps: Capabilities }) {
+type Props = { group: EnRouteGroup; phone: string | null; now: number; caps: Capabilities; /** Active cadets (for Cambiar cadete). */ cadets: DispatchCadet[] };
+
+export function EnRouteCard({ group, phone, now, caps, cadets }: Props) {
   const { cadet, orders, cashPending, cashToStore } = group;
   const oldest = orders.reduce((a, b) => (Date.parse(b.statusSince) < Date.parse(a.statusSince) ? b : a), orders[0]);
   const hasCash = cashPending > 0;
+  const others = cadets.filter((c) => c.id !== cadet.id);
   return (
     <section
       data-testid="cadet-group"
@@ -126,8 +140,31 @@ export function EnRouteCard({ group, phone, now, caps }: { group: EnRouteGroup; 
       </div>
 
       <ul className="mt-3 space-y-3" aria-label={`Pedidos de ${cadet.name}`}>
-        {orders.map((o) => (
-          <RouteOrder key={o.id} order={o} now={now} canControl={caps.canControlDelivery} />
+        {routeTandas(orders).map(({ tanda, orders: list }) => (
+          <li key={tanda ?? "none"} data-testid="route-tanda" data-tanda={tanda ?? "none"} className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-display text-lg font-extrabold text-violet-800">
+                {tanda === null ? "Sin tanda" : `Tanda ${tanda}`}
+                <span className="ml-2 text-sm font-bold text-ink-muted">
+                  {list.length} {list.length === 1 ? "pedido" : "pedidos"}
+                </span>
+              </h4>
+              {caps.canAssign && (tanda !== null || list.length > 1) && (
+                <AssignmentFix
+                  orderIds={list.map((o) => o.id)}
+                  what={tandaLabel(tanda)}
+                  of={`de ${tandaLabel(tanda)}`}
+                  cadets={others}
+                  size="group"
+                />
+              )}
+            </div>
+            <ul className="space-y-3">
+              {list.map((o) => (
+                <RouteOrder key={o.id} order={o} now={now} canControl={caps.canControlDelivery} canAssign={caps.canAssign} others={others} />
+              ))}
+            </ul>
+          </li>
         ))}
       </ul>
 

@@ -22,6 +22,7 @@ import { MAX_ASSIGN_ORDERS } from "@/lib/orders/dispatch-schemas";
 import { actorRefusal, actorSectorFor, type Sector } from "@/lib/orders/sector";
 import { parseTanda, setOrderTanda, type SetOrderTandaData } from "@/lib/orders/tanda";
 import { assignTanda, parseAssignTandaForm, type AssignTandaData } from "@/lib/orders/assign-tanda";
+import { changeCadet, undoAssignment, type ChangeCadetData, type UndoAssignmentData } from "@/lib/orders/reassign";
 
 /**
  * Dispatch Server Actions: thin wrappers. They are PUBLIC endpoints, so each one:
@@ -162,6 +163,28 @@ export async function assignCadetAction(input: unknown): Promise<ActionResult<As
   return run(() =>
     assignCadet(getDb(), { sector, orderIds: parsed.data.orderIds, cadetId: parsed.data.cadetId, userId: session.user.id }),
   );
+}
+
+const undoSchema = z.object({ orderIds: z.array(orderId).min(1).max(MAX_ASSIGN_ORDERS) });
+
+/** Moves en-camino orders (a whole tanda or one order) to another cadet. Same roles as assigning. */
+export async function changeCadetAction(input: unknown): Promise<ActionResult<ChangeCadetData>> {
+  const auth = await authorize(ASSIGN_ROLES);
+  if ("result" in auth) return auth.result;
+  const parsed = assignSchema.safeParse(input);
+  if (!parsed.success) return invalid();
+  const { session, sector } = auth;
+  return run(() => changeCadet(getDb(), { sector, orderIds: parsed.data.orderIds, cadetId: parsed.data.cadetId, userId: session.user.id }));
+}
+
+/** Sends en-camino orders back to Listos without a cadet: an assignment correction, not a failed delivery. Same roles as assigning. */
+export async function undoAssignmentAction(input: unknown): Promise<ActionResult<UndoAssignmentData>> {
+  const auth = await authorize(ASSIGN_ROLES);
+  if ("result" in auth) return auth.result;
+  const parsed = undoSchema.safeParse(input);
+  if (!parsed.success) return invalid();
+  const { session, sector } = auth;
+  return run(() => undoAssignment(getDb(), { sector, orderIds: parsed.data.orderIds, userId: session.user.id }));
 }
 
 /**

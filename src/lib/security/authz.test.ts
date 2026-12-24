@@ -149,6 +149,7 @@ describe("sector rule: staff only act in the sector of their station (before any
         "assignCadetAction",
         "assignTandaAction",
         "cancelOrderAction",
+        "changeCadetAction",
         "markDeliveredAction",
         "markPickupAction",
         "markReadyAction",
@@ -157,6 +158,7 @@ describe("sector rule: staff only act in the sector of their station (before any
         "returnToDispatchAction",
         "setTandaAction",
         "settleCadetAction",
+        "undoAssignmentAction",
       ].sort(),
     );
   });
