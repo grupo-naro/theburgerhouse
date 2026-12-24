@@ -88,6 +88,17 @@ describe("listPendingApproval", () => {
     expect(dto.items[1]).toMatchObject({ name: "Melt simple", quantity: 1, modifiers: [] });
   });
 
+  it("each line carries its menu category (live), so the staff cards can group under it", async () => {
+    await placeWebOrder(fx, { fulfillment: "takeaway", units: [{ productId: fx.melt, modifierIds: [], note: "" }] });
+    const [cat] = await db()
+      .select({ id: s.categories.id, name: s.categories.name, sort: s.categories.sort })
+      .from(s.products)
+      .innerJoin(s.categories, eq(s.categories.id, s.products.categoryId))
+      .where(eq(s.products.id, fx.melt));
+    const [dto] = await listPendingApproval(db());
+    expect(dto.items[0].category).toEqual(cat);
+  });
+
   it("never reports negative waiting minutes", async () => {
     await placeWebOrder(fx);
     const [dto] = await listPendingApproval(db(), { now: new Date("2000-01-01T00:00:00Z") });

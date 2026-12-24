@@ -7,6 +7,7 @@ import { feeCashLabel } from "@/lib/despacho/cash";
 import { originLabel } from "@/lib/despacho/origin";
 import { orderUrgency, type UrgencyLane } from "@/lib/despacho/urgency";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
+import { CategoryGroups } from "@/components/orders/category-groups";
 
 /** Order number, the main handle staff use to talk about an order. */
 export function OrderNumber({ number, className = "text-4xl" }: { number: number; className?: string }) {
@@ -100,8 +101,10 @@ function modTone(label: string): string {
 /** Compact product list: "2× Ranchita simple" plus the kitchen-label chips of each line. */
 export function ItemsSummary({ items }: { items: DispatchOrder["items"] }) {
   return (
-    <ul aria-label="Productos" className="space-y-1.5">
-      {items.map((g, i) => (
+    <CategoryGroups
+      items={items}
+      listClassName="space-y-1.5"
+      renderLine={(g, i) => (
         <li key={i} data-testid="order-line" className="text-base leading-snug">
           <span className="font-bold text-ink">
             <span className="mr-1 inline-block min-w-7 rounded-md bg-ink px-1 text-center font-display text-sm text-white tabular-nums">
@@ -128,8 +131,8 @@ export function ItemsSummary({ items }: { items: DispatchOrder["items"] }) {
           })}
           {g.note && <span className="ml-1.5 text-sm font-semibold text-ink-muted">· Nota: {g.note}</span>}
         </li>
-      ))}
-    </ul>
+      )}
+    />
   );
 }
 

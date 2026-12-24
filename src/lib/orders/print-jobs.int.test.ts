@@ -41,6 +41,19 @@ describe("loadPrintableOrder / enqueueAddonPrintJobs", () => {
     expect(only!.items).toMatchObject([{ name: "Melt simple", note: "extra", addonSeq: 3 }]);
   });
 
+  it("loadPrintableOrder carries each unit's menu category (read live); a unit whose product is gone has none", async () => {
+    const { o } = await orderWithAddon("takeaway");
+    const [cat] = await db()
+      .select({ id: s.categories.id, name: s.categories.name, sort: s.categories.sort })
+      .from(s.products)
+      .innerJoin(s.categories, eq(s.categories.id, s.products.categoryId))
+      .where(eq(s.products.id, fx.melt));
+    await db().insert(s.orderItems).values({ orderId: o.id, productId: null, nameSnapshot: "Producto viejo", unitPriceSnapshot: 1 });
+    const full = await db().transaction((tx) => loadPrintableOrder(tx, o.id));
+    expect(full!.items.find((i) => i.name === "Melt simple")!.category).toEqual(cat);
+    expect(full!.items.find((i) => i.name === "Producto viejo")!.category).toBeNull();
+  });
+
   it("enqueueAddonPrintJobs crea un job additional con los ítems del adicional", async () => {
     const { o, addon } = await orderWithAddon("takeaway", 2);
     const before = await jobsOf(o.id);

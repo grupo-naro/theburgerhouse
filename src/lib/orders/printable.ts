@@ -1,8 +1,9 @@
+import type { ItemCategory } from "@/domain/category-groups";
 import type { PrintableItem, PrintableModifier, PrintableOrder } from "@/domain/print-document";
 
 /**
- * Pure mapper: DB SNAPSHOT columns -> the domain `PrintableOrder`. Never reads live catalog data,
- * so a ticket always reflects what the customer ordered. No next/* and no DB access here.
+ * Pure mapper: DB SNAPSHOT columns -> the domain `PrintableOrder`, so a ticket always reflects what the customer
+ * ordered. The one live catalog value is the menu category, used only to group the comanda. No next/* and no DB access here.
  */
 
 export type PrintableOrderRow = Omit<PrintableOrder, "items" | "customerName"> & {
@@ -16,6 +17,8 @@ export type PrintableItemRow = {
   addonSeq: number | null;
   /** order_items.combo_snapshot (jsonb): a combo's contents at sale time, or null. */
   comboSnapshot?: unknown;
+  /** The product's menu category now (left join; null = the product is gone). */
+  category?: ItemCategory | null;
 };
 
 /** Only well-formed `[{ name, quantity }]` snapshots reach the tickets; anything else prints as a plain item. */
@@ -53,6 +56,7 @@ export function orderToPrintable(
       unitPrice: i.unitPriceSnapshot,
       note: i.notes,
       addonSeq: i.addonSeq,
+      ...(i.category !== undefined ? { category: i.category } : {}),
       ...(comboItemsOf(i.comboSnapshot) ? { comboItems: comboItemsOf(i.comboSnapshot) } : {}),
       modifiers: (byItem.get(i.id) ?? [])
         .slice()

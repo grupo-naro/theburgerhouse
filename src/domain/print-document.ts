@@ -1,4 +1,5 @@
 import { cashDue, cashToStore } from "@/domain/cash-due";
+import { groupByCategory, type ItemCategory } from "@/domain/category-groups";
 import { formatARS } from "@/domain/money";
 
 export type PrintBlock =
@@ -24,6 +25,8 @@ export type PrintableItem = {
   addonSeq: number | null;
   /** A combo's contents at sale time (absent = plain product). */
   comboItems?: { name: string; quantity: number }[];
+  /** Menu category, read live: the comanda groups the units under it (absent/null = untitled, last). */
+  category?: ItemCategory | null;
 };
 export type PrintableOrder = {
   number: number;
@@ -95,7 +98,12 @@ function addonSuffix(item: PrintableItem): string {
  * comandas) each add-on unit is tagged "(ADICIONAL n)" so a re-sent comanda does not make the kitchen cook it twice.
  */
 function kitchenItemBlocks(order: PrintableOrder, opts: { markAddons: boolean }): PrintBlock[] {
-  return order.items.flatMap((item, i): PrintBlock[] => [
+  // Grouped under the category title (as the kitchen read it in the old system), numbered in the printed order.
+  const groups = groupByCategory(order.items);
+  const ordered = groups.flatMap((g) => g.items);
+  const firstOf = new Map(groups.flatMap((g) => (g.category ? [[g.items[0], g.category.name] as const] : [])));
+  return ordered.flatMap((item, i): PrintBlock[] => [
+    ...(firstOf.has(item) ? [text(firstOf.get(item)!.toUpperCase(), { bold: true, size: 1, align: "left" })] : []),
     text(`${i + 1}) ${item.name.toUpperCase()}${opts.markAddons ? addonSuffix(item) : ""}`, { bold: true, size: 1, align: "left" }),
     // A combo: what to prepare (ASCII hyphen: the printer code pages have no middle dot).
     ...(item.comboItems ?? []).map((c) => text(`   - ${c.quantity}x ${c.name.toUpperCase()}`, { bold: true, size: 1, align: "left" })),

@@ -145,9 +145,15 @@ export async function hydrate(db: Db, rows: OrderRow[], now: Date): Promise<Caja
       unitPrice: s.orderItems.unitPriceSnapshot,
       note: s.orderItems.notes,
       addonSeq: s.orderAddons.seq,
+      categoryId: s.categories.id,
+      categoryName: s.categories.name,
+      categorySort: s.categories.sort,
     })
     .from(s.orderItems)
     .leftJoin(s.orderAddons, eq(s.orderAddons.id, s.orderItems.addonId))
+    // The menu category (live): the staff cards group the lines under it.
+    .leftJoin(s.products, eq(s.products.id, s.orderItems.productId))
+    .leftJoin(s.categories, eq(s.categories.id, s.products.categoryId))
     .where(inArray(s.orderItems.orderId, ids))
     .orderBy(asc(s.orderItems.id));
   const mods = units.length
@@ -180,6 +186,7 @@ export async function hydrate(db: Db, rows: OrderRow[], now: Date): Promise<Caja
       unitPrice: u.unitPrice,
       note: u.note,
       addonSeq: u.addonSeq ?? null,
+      category: u.categoryId === null || u.categoryName === null || u.categorySort === null ? null : { id: u.categoryId, name: u.categoryName, sort: u.categorySort },
       modifiers: modsByItem.get(u.id) ?? [],
     });
     unitsByOrder.set(u.orderId, list);

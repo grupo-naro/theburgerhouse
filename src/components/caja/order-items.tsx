@@ -1,4 +1,5 @@
 import { formatARS } from "@/domain/money";
+import { CategoryGroups } from "@/components/orders/category-groups";
 import type { CajaOrder } from "@/lib/orders/caja-queries";
 
 type Group = CajaOrder["items"][number];
@@ -24,8 +25,11 @@ function ModChip({ label }: { label: string }) {
 
 export function OrderItems({ items }: { items: Group[] }) {
   return (
-    <ul className="divide-y divide-line" aria-label="Productos">
-      {items.map((g, i) => (
+    <CategoryGroups
+      items={items}
+      className="space-y-3"
+      listClassName="divide-y divide-line"
+      renderLine={(g, i) => (
         <li key={i} data-testid="order-line" className="py-2.5 first:pt-0 last:pb-0">
           <div className="flex items-baseline justify-between gap-3">
             <p className="min-w-0 text-lg leading-snug font-bold text-ink">
@@ -52,7 +56,7 @@ export function OrderItems({ items }: { items: Group[] }) {
             </p>
           )}
         </li>
-      ))}
-    </ul>
+      )}
+    />
   );
 }

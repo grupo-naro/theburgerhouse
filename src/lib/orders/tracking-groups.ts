@@ -1,4 +1,5 @@
 import { unitTotal } from "@/domain/pricing";
+import type { ItemCategory } from "@/domain/category-groups";
 
 /** Pure grouping of order unit rows (snapshot columns only) into the customer-facing lines. */
 
@@ -14,6 +15,8 @@ export type SnapshotItem = {
   addonSeq?: number | null;
   /** Staff views: the order_items id of this unit (lets an editor address one unit). Omitted = not tracked. */
   id?: number;
+  /** Staff views: the product's menu category now (cards group under it; null = product gone). Omitted = not tracked. */
+  category?: ItemCategory | null;
 };
 
 export type TrackingGroup = {
@@ -28,6 +31,8 @@ export type TrackingGroup = {
   addonSeq?: number | null;
   /** Staff views only: the order_items ids of the units in this line (one per unit). Absent when ids are not tracked. */
   itemIds?: number[];
+  /** Staff views only: the menu category of the line (see SnapshotItem.category). */
+  category?: ItemCategory | null;
 };
 
 const modKey = (m: SnapshotModifier) => (m.modifierId != null ? `#${m.modifierId}` : `n:${m.name}`);
@@ -63,6 +68,7 @@ export function groupTrackingItems(items: SnapshotItem[]): { groups: TrackingGro
       lineTotal: total,
       ...(i.addonSeq !== undefined ? { addonSeq: i.addonSeq } : {}),
       ...(i.id !== undefined ? { itemIds: [i.id] } : {}),
+      ...(i.category !== undefined ? { category: i.category } : {}),
     });
   }
   const groups = [...byKey.values()];

@@ -464,3 +464,19 @@ test.describe("delivery por tarea — cajera", () => {
   });
 
 });
+
+test.describe("categoría arriba de cada producto", () => {
+  test("the approval card and the dispatch card list the products under their menu category", async ({ page }) => {
+    const category = "Hamburguesa simple + papa chica"; // Ranchita and Melt (seed)
+    const pending = await placeRetiroOrder({ paymentMethod: "cash" });
+    const approved = await placeApproved({ fulfillment: "takeaway", paymentMethod: "cash" });
+    await openRetiro(page);
+
+    for (const card of [orderCard(page, pending.number), dcard(page, approved.number)]) {
+      const group = card.getByTestId("category-group");
+      await expect(group).toHaveCount(1);
+      await expect(group.getByTestId("category-heading")).toHaveText(category);
+      await expect(group.getByTestId("order-line").first()).toContainText(/Ranchita simple|Melt simple/);
+    }
+  });
+});

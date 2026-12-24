@@ -75,6 +75,40 @@ describe("renderAdditionalTicket", () => {
 });
 
 describe("renderKitchenTicket", () => {
+  it("groups the units under their category (menu order), the title bold, numbering in the printed order", () => {
+    const triples = { id: 7, name: "Hamburguesas triples +1 papa chica", sort: 2 };
+    const bebidas = { id: 3, name: "Bebidas", sort: 5 };
+    const doc = renderKitchenTicket(
+      makeOrder({
+        items: [
+          { name: "Coca-Cola 500", unitPrice: 1, note: null, modifiers: [], addonSeq: null, category: bebidas },
+          { name: "Bacon triple", unitPrice: 1, note: null, modifiers: [{ name: "Cambiar papas grande", kitchenLabel: "+ cambiar papas grande", kind: "add", priceDelta: 1 }], addonSeq: null, category: triples },
+          { name: "Sin rubro", unitPrice: 1, note: null, modifiers: [], addonSeq: null, category: null },
+        ],
+      }),
+    );
+    const texts = textsOf(doc);
+    const from = texts.indexOf("HAMBURGUESAS TRIPLES +1 PAPA CHICA");
+    expect(texts.slice(from, from + 6)).toEqual([
+      "HAMBURGUESAS TRIPLES +1 PAPA CHICA",
+      "1) BACON TRIPLE",
+      "   + CAMBIAR PAPAS GRANDE",
+      "BEBIDAS",
+      "2) COCA-COLA 500",
+      "3) SIN RUBRO",
+    ]);
+    expect(textBlock(doc, "BEBIDAS")).toEqual({ type: "text", text: "BEBIDAS", bold: true, size: 1, align: "left" });
+  });
+
+  it("the add-on comanda groups its units the same way", () => {
+    const doc = renderAdditionalTicket(
+      makeOrder({ items: [{ name: "Papas", unitPrice: 1, note: null, modifiers: [], addonSeq: 1, category: { id: 4, name: "Acompañamientos", sort: 3 } }] }),
+      { seq: 1 },
+    );
+    const texts = textsOf(doc);
+    expect(texts.indexOf("ACOMPAÑAMIENTOS")).toBe(texts.indexOf("1) PAPAS") - 1);
+  });
+
   it("lists one numbered entry per unit", () => {
     const texts = textsOf(renderKitchenTicket(makeOrder()));
     expect(texts).toContain("1) BURGER CLÁSICA");

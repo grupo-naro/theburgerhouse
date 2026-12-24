@@ -28,9 +28,15 @@ export async function loadPrintableOrder(
       notes: s.orderItems.notes,
       comboSnapshot: s.orderItems.comboSnapshot,
       addonSeq: s.orderAddons.seq,
+      categoryId: s.categories.id,
+      categoryName: s.categories.name,
+      categorySort: s.categories.sort,
     })
     .from(s.orderItems)
     .leftJoin(s.orderAddons, eq(s.orderAddons.id, s.orderItems.addonId))
+    // The menu category (live): only to group the comanda under its title.
+    .leftJoin(s.products, eq(s.products.id, s.orderItems.productId))
+    .leftJoin(s.categories, eq(s.categories.id, s.products.categoryId))
     .where(and(eq(s.orderItems.orderId, orderId), opts.addonId === undefined ? undefined : eq(s.orderItems.addonId, opts.addonId)))
     .orderBy(asc(s.orderItems.id));
   const modifiers = items.length
@@ -40,7 +46,14 @@ export async function loadPrintableOrder(
         .where(inArray(s.orderItemModifiers.orderItemId, items.map((i) => i.id)))
         .orderBy(asc(s.orderItemModifiers.id))
     : [];
-  return orderToPrintable(order, items, modifiers);
+  return orderToPrintable(
+    order,
+    items.map(({ categoryId, categoryName, categorySort, ...i }) => ({
+      ...i,
+      category: categoryId === null || categoryName === null || categorySort === null ? null : { id: categoryId, name: categoryName, sort: categorySort },
+    })),
+    modifiers,
+  );
 }
 
 /**
