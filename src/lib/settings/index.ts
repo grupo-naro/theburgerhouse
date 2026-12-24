@@ -15,8 +15,8 @@ import { DEFAULT_CLOSED_MESSAGE } from "./closed-message";
  *  delivery_fee -> deliveryFee (0, centavos)          accepting_orders -> acceptingOrders (true)
  *  opening_hours_text -> openingHoursText ("")
  *  business_day_cutoff -> businessDayCutoff ("06:00", HH:MM Buenos Aires: orders numbering and business date roll here)
- *  base_prep_minutes -> basePrepMinutes (25, integer 5-180)
- *  delivery_travel_minutes -> deliveryTravelMinutes (15, integer 0-120)
+ *  estimate_takeaway_low / _high -> estimateTakeawayLow / High (40 / 50) \ the wait the customer is told, set by hand
+ *  estimate_delivery_low / _high -> estimateDeliveryLow / High (55 / 65)  / (integers 5-240, low < high; never computed)
  *  instagram -> instagram ("", the bare handle: shown in the store footer)
  *  closed_message -> closedMessage (DEFAULT_CLOSED_MESSAGE; blank falls back to it): what the store shows while orders are paused
  */
@@ -36,10 +36,12 @@ export type Settings = {
   openingHoursText: string;
   /** "HH:MM" (America/Argentina/Buenos_Aires): the business day and the order numbering roll over at this time. */
   businessDayCutoff: string;
-  /** Minutes, 5-180: base preparation time used for the customer wait estimate. */
-  basePrepMinutes: number;
-  /** Minutes, 0-120: extra travel margin added to delivery orders. */
-  deliveryTravelMinutes: number;
+  /** Minutes the customer is told for a pickup order, set by hand in Ajustes (5-240, low < high). */
+  estimateTakeawayLow: number;
+  estimateTakeawayHigh: number;
+  /** Minutes the customer is told for a delivery order, set by hand in Ajustes (5-240, low < high). */
+  estimateDeliveryLow: number;
+  estimateDeliveryHigh: number;
   /** Shown to customers while orders are paused (never blank: a blank one falls back to the default). */
   closedMessage: string;
   /** Instagram user (no @), or "". */
@@ -57,8 +59,10 @@ export const DEFAULT_SETTINGS: Settings = {
   acceptingOrders: true,
   openingHoursText: "",
   businessDayCutoff: DEFAULT_BUSINESS_DAY_CUTOFF,
-  basePrepMinutes: 25,
-  deliveryTravelMinutes: 15,
+  estimateTakeawayLow: 40,
+  estimateTakeawayHigh: 50,
+  estimateDeliveryLow: 55,
+  estimateDeliveryHigh: 65,
   closedMessage: DEFAULT_CLOSED_MESSAGE,
   instagram: "",
 };
@@ -75,8 +79,10 @@ export const SETTING_KEYS = {
   acceptingOrders: "accepting_orders",
   openingHoursText: "opening_hours_text",
   businessDayCutoff: "business_day_cutoff",
-  basePrepMinutes: "base_prep_minutes",
-  deliveryTravelMinutes: "delivery_travel_minutes",
+  estimateTakeawayLow: "estimate_takeaway_low",
+  estimateTakeawayHigh: "estimate_takeaway_high",
+  estimateDeliveryLow: "estimate_delivery_low",
+  estimateDeliveryHigh: "estimate_delivery_high",
   closedMessage: "closed_message",
   instagram: "instagram",
 } as const satisfies Record<keyof Settings, string>;
@@ -86,10 +92,12 @@ type Conn = Db | DbTransaction;
 const asString = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallback);
 const asCents = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : fallback;
-const asMinutes = (min: number, max: number) => (v: unknown, fallback: number) =>
-  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : fallback;
-const asPrep = asMinutes(5, 180);
-const asTravel = asMinutes(0, 120);
+export const ESTIMATE_MIN = 5;
+export const ESTIMATE_MAX = 240;
+const isEstimateMinutes = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= ESTIMATE_MIN && v <= ESTIMATE_MAX;
+/** A stored range is used only whole and right side up; otherwise that range falls back to its default, as a pair. */
+const asRange = (low: unknown, high: unknown, fallback: [number, number]): [number, number] =>
+  isEstimateMinutes(low) && isEstimateMinutes(high) && low < high ? [low, high] : fallback;
 const asCutoff = (v: unknown, fallback: string) => (typeof v === "string" && cutoffMinutes(v) !== null ? v : fallback);
 const asText = (v: unknown, fallback: string) => (typeof v === "string" && v.trim() !== "" ? v.trim() : fallback);
 const asBool = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
@@ -99,7 +107,13 @@ export function parseSettings(rows: { key: string; value: unknown }[]): Settings
   const raw = new Map(rows.map((r) => [r.key, r.value]));
   const d = DEFAULT_SETTINGS;
   const k = SETTING_KEYS;
+  const [estimateTakeawayLow, estimateTakeawayHigh] = asRange(raw.get(k.estimateTakeawayLow), raw.get(k.estimateTakeawayHigh), [d.estimateTakeawayLow, d.estimateTakeawayHigh]);
+  const [estimateDeliveryLow, estimateDeliveryHigh] = asRange(raw.get(k.estimateDeliveryLow), raw.get(k.estimateDeliveryHigh), [d.estimateDeliveryLow, d.estimateDeliveryHigh]);
   return {
+    estimateTakeawayLow,
+    estimateTakeawayHigh,
+    estimateDeliveryLow,
+    estimateDeliveryHigh,
     storeName: asString(raw.get(k.storeName), d.storeName),
     storeAddress: asString(raw.get(k.storeAddress), d.storeAddress),
     storePhone: asString(raw.get(k.storePhone), d.storePhone),
@@ -110,8 +124,6 @@ export function parseSettings(rows: { key: string; value: unknown }[]): Settings
     acceptingOrders: asBool(raw.get(k.acceptingOrders), d.acceptingOrders),
     openingHoursText: asString(raw.get(k.openingHoursText), d.openingHoursText),
     businessDayCutoff: asCutoff(raw.get(k.businessDayCutoff), d.businessDayCutoff),
-    basePrepMinutes: asPrep(raw.get(k.basePrepMinutes), d.basePrepMinutes),
-    deliveryTravelMinutes: asTravel(raw.get(k.deliveryTravelMinutes), d.deliveryTravelMinutes),
     closedMessage: asText(raw.get(k.closedMessage), d.closedMessage),
     instagram: asString(raw.get(k.instagram), d.instagram),
   };

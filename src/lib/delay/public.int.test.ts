@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { closeDb } from "@/db/client";
+import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import { activateDelay } from "./notices";
@@ -15,19 +16,29 @@ beforeEach(async () => {
 afterAll(closeDb);
 
 describe("getPublicDelay", () => {
-  it("with no data gives the base ranges and is not delayed", async () => {
+  it("with nothing set in Ajustes gives the default ranges and is not delayed", async () => {
     expect(await getPublicDelay(db())).toEqual({
-      takeaway: { low: 20, high: 30 },
-      delivery: { low: 35, high: 45 },
+      takeaway: { low: 40, high: 50 },
+      delivery: { low: 55, high: 65 },
       delayed: false,
     });
+  });
+
+  it("gives exactly the ranges typed in Ajustes, whatever the kitchen is doing", async () => {
+    await db().insert(s.settings).values([
+      { key: "estimate_takeaway_low", value: 55 },
+      { key: "estimate_takeaway_high", value: 65 },
+      { key: "estimate_delivery_low", value: 55 },
+      { key: "estimate_delivery_high", value: 65 },
+    ]);
+    expect(await getPublicDelay(db())).toEqual({ takeaway: { low: 55, high: 65 }, delivery: { low: 55, high: 65 }, delayed: false });
   });
 
   it("an active manual delay raises both ranges and flags delayed", async () => {
     await activateDelay(db(), fx.userId, { extraMinutes: 15, reason: "Se rompió la plancha" });
     expect(await getPublicDelay(db())).toEqual({
-      takeaway: { low: 35, high: 45 },
-      delivery: { low: 50, high: 60 },
+      takeaway: { low: 55, high: 65 },
+      delivery: { low: 70, high: 80 },
       delayed: true,
     });
   });

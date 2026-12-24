@@ -637,7 +637,8 @@ export const stockMovementEdits = pgTable(
  *  - accepting_orders boolean (false shows the "local cerrado" banner)
  *  - (removed) kds_warn_minutes / kds_late_minutes: the old kitchen screen is gone; rows may remain in old databases but are unused
  *  - business_day_cutoff string "HH:MM" (Buenos Aires; numbering and business_date roll here, default 06:00)
- *  - base_prep_minutes integer 5-180 (default 25); delivery_travel_minutes integer 0-120 (default 15)
+ *  - estimate_takeaway_low/high, estimate_delivery_low/high integers 5-240 (defaults 40/50, 55/65): the wait the customer is told, typed by hand
+ *  - (removed) base_prep_minutes / delivery_travel_minutes: the computed estimate is gone; rows may remain but are unused
  *  - analytics_pin_hash string (scrypt hash of the analytics PIN; never parsed into Settings, never sent to a client)
  */
 export const settings = pgTable("settings", {

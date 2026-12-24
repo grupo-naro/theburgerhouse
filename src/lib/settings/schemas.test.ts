@@ -11,18 +11,25 @@ const base = {
   acceptingOrders: true,
   openingHoursText: "",
   businessDayCutoff: "06:00",
-  basePrepMinutes: 25,
-  deliveryTravelMinutes: 15,
+  estimateTakeawayLow: 40,
+  estimateTakeawayHigh: 50,
+  estimateDeliveryLow: 55,
+  estimateDeliveryHigh: 65,
   closedMessage: "",
   instagram: "",
 };
 
 describe("minutes", () => {
-  it("enforces ranges", () => {
-    expect(settingsInputSchema.safeParse({ ...base, basePrepMinutes: 4 }).success).toBe(false);
-    expect(settingsInputSchema.safeParse({ ...base, basePrepMinutes: 181 }).success).toBe(false);
-    expect(settingsInputSchema.safeParse({ ...base, deliveryTravelMinutes: 121 }).success).toBe(false);
-    expect(settingsInputSchema.safeParse({ ...base, deliveryTravelMinutes: 0, basePrepMinutes: 5 }).success).toBe(true);
+  it("whole minutes from 5 to 240", () => {
+    expect(settingsInputSchema.safeParse({ ...base, estimateTakeawayLow: 4 }).success).toBe(false);
+    expect(settingsInputSchema.safeParse({ ...base, estimateDeliveryHigh: 241 }).success).toBe(false);
+    expect(settingsInputSchema.safeParse({ ...base, estimateTakeawayLow: 40.5 }).success).toBe(false);
+    expect(settingsInputSchema.safeParse({ ...base, estimateTakeawayLow: 5, estimateDeliveryHigh: 240 }).success).toBe(true);
+  });
+  it("'hasta' must be greater than 'desde', with the error on 'hasta'", () => {
+    const r = settingsInputSchema.safeParse({ ...base, estimateDeliveryLow: 65, estimateDeliveryHigh: 65 });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => [i.path.join("."), i.message])).toEqual([["estimateDeliveryHigh", "Tiene que ser mayor que el «desde»"]]);
   });
 });
 

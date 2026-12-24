@@ -17,8 +17,10 @@ const input = (over: Record<string, unknown> = {}) => ({
   acceptingOrders: true,
   openingHoursText: "Lun a Dom 20 a 00",
   businessDayCutoff: "06:00",
-  basePrepMinutes: 30,
-  deliveryTravelMinutes: 20,
+  estimateTakeawayLow: 55,
+  estimateTakeawayHigh: 65,
+  estimateDeliveryLow: 55,
+  estimateDeliveryHigh: 65,
   closedMessage: "Hoy no abrimos. ¡Te esperamos mañana!",
   instagram: "@theburgerhouse_828",
   ...over,
@@ -61,8 +63,10 @@ describe("saveSettings", () => {
       acceptingOrders: true,
       openingHoursText: "Lun a Dom 20 a 00",
       businessDayCutoff: "06:00",
-      basePrepMinutes: 30,
-      deliveryTravelMinutes: 20,
+      estimateTakeawayLow: 55,
+      estimateTakeawayHigh: 65,
+      estimateDeliveryLow: 55,
+      estimateDeliveryHigh: 65,
       closedMessage: "Hoy no abrimos. ¡Te esperamos mañana!",
       instagram: "theburgerhouse_828",
     });
@@ -86,7 +90,7 @@ describe("saveSettings", () => {
     await saveSettings(db(), input({ acceptingOrders: false, bankAlias: "" }));
     const got = await getSettings(db());
     expect(got).toMatchObject({ acceptingOrders: false, bankAlias: "" });
-    expect(await db().select().from(s.settings)).toHaveLength(13);
+    expect(await db().select().from(s.settings)).toHaveLength(15);
   });
   it("rejects an invalid CBU / alias with field errors and writes nothing", async () => {
     const r = await saveSettings(db(), input({ bankCbu: "123", bankAlias: "no valido" }));
@@ -97,9 +101,9 @@ describe("saveSettings", () => {
     expect(await db().select().from(s.settings)).toHaveLength(0);
   });
   it("rejects out-of-range minutes with field errors", async () => {
-    expect(await saveSettings(db(), input({ basePrepMinutes: 4, deliveryTravelMinutes: 121 }))).toMatchObject({
+    expect(await saveSettings(db(), input({ estimateTakeawayLow: 4, estimateDeliveryHigh: 241 }))).toMatchObject({
       ok: false,
-      fieldErrors: { basePrepMinutes: expect.any(String), deliveryTravelMinutes: expect.any(String) },
+      fieldErrors: { estimateTakeawayLow: expect.any(String), estimateDeliveryHigh: expect.any(String) },
     });
   });
 });

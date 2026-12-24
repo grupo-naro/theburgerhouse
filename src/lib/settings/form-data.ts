@@ -21,7 +21,9 @@ export function settingsFromForm(fd: FormData) {
     closedMessage: text(fd, "closedMessage"),
     instagram: text(fd, "instagram"),
     businessDayCutoff: text(fd, "businessDayCutoff"),
-    basePrepMinutes: num(fd, "basePrepMinutes"),
-    deliveryTravelMinutes: num(fd, "deliveryTravelMinutes"),
+    estimateTakeawayLow: num(fd, "estimateTakeawayLow"),
+    estimateTakeawayHigh: num(fd, "estimateTakeawayHigh"),
+    estimateDeliveryLow: num(fd, "estimateDeliveryLow"),
+    estimateDeliveryHigh: num(fd, "estimateDeliveryHigh"),
   };
 }

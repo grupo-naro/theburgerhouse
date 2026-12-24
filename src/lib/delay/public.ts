@@ -1,12 +1,11 @@
 import type { Db } from "@/db/client";
 import { getSettings } from "@/lib/settings";
-import { computeEstimate } from "./estimate";
+import { estimateFor } from "./estimate";
 import { getActiveDelay } from "./notices";
-import { loadEstimateInputs } from "./queries";
 
 /**
- * What customers may know about the wait: two ranges and whether it is longer than usual.
- * Explicit allow-list: no reason, no ids, no staff names.
+ * What customers may know about the wait: the two ranges set by hand in Ajustes (plus an active Demora) and whether
+ * it is longer than usual. Explicit allow-list: no reason, no ids, no staff names.
  */
 export type PublicDelay = {
   takeaway: { low: number; high: number };
@@ -14,19 +13,14 @@ export type PublicDelay = {
   delayed: boolean;
 };
 
-export async function getPublicDelay(db: Db, now: Date = new Date()): Promise<PublicDelay> {
-  const [inputs, settings, active] = await Promise.all([loadEstimateInputs(db, now), getSettings(db), getActiveDelay(db)]);
-  const base = {
-    ...inputs,
-    baseMinutes: settings.basePrepMinutes,
-    travelMinutes: settings.deliveryTravelMinutes,
-    manualExtraMinutes: active?.extraMinutes ?? 0,
-  };
-  const takeaway = computeEstimate({ ...base, fulfillment: "takeaway" });
-  const delivery = computeEstimate({ ...base, fulfillment: "delivery" });
+export async function getPublicDelay(db: Db): Promise<PublicDelay> {
+  const [settings, active] = await Promise.all([getSettings(db), getActiveDelay(db)]);
+  const extra = active?.extraMinutes ?? 0;
+  const takeaway = estimateFor({ low: settings.estimateTakeawayLow, high: settings.estimateTakeawayHigh }, extra);
+  const delivery = estimateFor({ low: settings.estimateDeliveryLow, high: settings.estimateDeliveryHigh }, extra);
   return {
     takeaway: { low: takeaway.low, high: takeaway.high },
     delivery: { low: delivery.low, high: delivery.high },
-    delayed: takeaway.delayed || delivery.delayed,
+    delayed: takeaway.delayed,
   };
 }

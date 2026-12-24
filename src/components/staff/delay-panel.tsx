@@ -4,13 +4,13 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { activateDelayAction, deactivateDelayAction } from "@/app/(staff)/demora/actions";
 import { ModalDialog } from "@/components/despacho/modal-dialog";
-import type { Estimate } from "@/lib/delay/estimate";
+import type { Range } from "@/lib/delay/estimate";
 import type { DelayPanelData } from "./delay-panel-data";
 
 const MINUTES = [5, 10, 15, 20, 30, 45, 60] as const;
 const MAX_REASON = 120;
 
-const range = (e: Estimate) => `${e.low}–${e.high} min`;
+const range = (e: Range) => `${e.low}–${e.high} min`;
 const when = (iso: string) =>
   new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(iso));
 
@@ -26,7 +26,7 @@ export function DelayPanel({ data }: { data: DelayPanelData }) {
   const [busy, startTransition] = useTransition();
   const router = useRouter();
   const titleId = useId();
-  const { active, auto } = data;
+  const { active, configured } = data;
 
   const close = () => {
     setOpen(false);
@@ -78,9 +78,9 @@ export function DelayPanel({ data }: { data: DelayPanelData }) {
               Avisar una demora
             </h2>
 
-            <p data-testid="delay-auto" className="rounded-xl bg-brand-50 px-4 py-3 text-base text-ink">
-              Estimación automática ahora ({auto.inPreparation} en preparación): retiro <strong>{range(auto.takeaway)}</strong>, delivery{" "}
-              <strong>{range(auto.delivery)}</strong>.
+            <p data-testid="delay-configured" className="rounded-xl bg-brand-50 px-4 py-3 text-base text-ink">
+              Tiempo cargado en Ajustes: retiro <strong>{range(configured.takeaway)}</strong>, delivery <strong>{range(configured.delivery)}</strong>. La demora
+              se suma a los dos.
             </p>
 
             {active && (

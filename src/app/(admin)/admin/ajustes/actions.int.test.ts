@@ -45,8 +45,10 @@ const valid = (over: Record<string, string> = {}) =>
     acceptingOrders: "on",
     openingHoursText: "Lun a Dom",
     businessDayCutoff: "06:00",
-    basePrepMinutes: "30",
-    deliveryTravelMinutes: "20",
+    estimateTakeawayLow: "55",
+    estimateTakeawayHigh: "65",
+    estimateDeliveryLow: "55",
+    estimateDeliveryHigh: "65",
     ...over,
   });
 

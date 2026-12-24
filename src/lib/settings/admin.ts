@@ -32,8 +32,10 @@ export async function saveSettings(db: Conn, input: unknown): Promise<Result<nul
     acceptingOrders: v.acceptingOrders,
     openingHoursText: v.openingHoursText,
     businessDayCutoff: v.businessDayCutoff,
-    basePrepMinutes: v.basePrepMinutes,
-    deliveryTravelMinutes: v.deliveryTravelMinutes,
+    estimateTakeawayLow: v.estimateTakeawayLow,
+    estimateTakeawayHigh: v.estimateTakeawayHigh,
+    estimateDeliveryLow: v.estimateDeliveryLow,
+    estimateDeliveryHigh: v.estimateDeliveryHigh,
     closedMessage: v.closedMessage,
     instagram: v.instagram,
   };

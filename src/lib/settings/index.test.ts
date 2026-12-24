@@ -15,8 +15,10 @@ describe("parseSettings", () => {
       acceptingOrders: true,
       openingHoursText: "",
       businessDayCutoff: "06:00",
-      basePrepMinutes: 25,
-      deliveryTravelMinutes: 15,
+      estimateTakeawayLow: 40,
+      estimateTakeawayHigh: 50,
+      estimateDeliveryLow: 55,
+      estimateDeliveryHigh: 65,
       closedMessage: "Por el momento no estamos tomando pedidos.",
       instagram: "",
     });
@@ -52,14 +54,25 @@ describe("parseSettings", () => {
       expect(parseSettings([{ key: "delivery_fee", value: v }]).deliveryFee).toBe(0);
     }
   });
-  it("falls back to the default for garbage minutes", () => {
-    for (const v of ["abc", -1, 9999, 1.5, null]) {
-      expect(parseSettings([{ key: "base_prep_minutes", value: v }]).basePrepMinutes).toBe(25);
-      expect(parseSettings([{ key: "delivery_travel_minutes", value: v }]).deliveryTravelMinutes).toBe(15);
+  it("reads the estimate ranges set by hand", () => {
+    const s = parseSettings([
+      { key: "estimate_takeaway_low", value: 55 },
+      { key: "estimate_takeaway_high", value: 65 },
+      { key: "estimate_delivery_low", value: 70 },
+      { key: "estimate_delivery_high", value: 85 },
+    ]);
+    expect([s.estimateTakeawayLow, s.estimateTakeawayHigh, s.estimateDeliveryLow, s.estimateDeliveryHigh]).toEqual([55, 65, 70, 85]);
+  });
+  it("a garbage or upside-down range falls back to that range's default, as a pair", () => {
+    for (const v of ["abc", 4, 241, 1.5, null]) {
+      const s = parseSettings([{ key: "estimate_takeaway_low", value: v }]);
+      expect([s.estimateTakeawayLow, s.estimateTakeawayHigh]).toEqual([40, 50]);
     }
-    expect(parseSettings([{ key: "base_prep_minutes", value: 4 }]).basePrepMinutes).toBe(25);
-    expect(parseSettings([{ key: "delivery_travel_minutes", value: 121 }]).deliveryTravelMinutes).toBe(15);
-    expect(parseSettings([{ key: "delivery_travel_minutes", value: 0 }]).deliveryTravelMinutes).toBe(0);
+    const flipped = parseSettings([
+      { key: "estimate_delivery_low", value: 90 },
+      { key: "estimate_delivery_high", value: 60 },
+    ]);
+    expect([flipped.estimateDeliveryLow, flipped.estimateDeliveryHigh]).toEqual([55, 65]);
   });
   it("reads the closed message; a blank or garbage one falls back to the default", () => {
     expect(parseSettings([{ key: "closed_message", value: "Hoy cerramos por inventario." }]).closedMessage).toBe(

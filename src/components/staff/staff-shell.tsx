@@ -22,7 +22,7 @@ import { loadShortages } from "./stock-alert-data";
 /** The chip is a convenience: if its data fails, the shell renders without it. */
 async function loadDelayChip() {
   try {
-    return await getDelayPanelData(getDb(), new Date());
+    return await getDelayPanelData(getDb());
   } catch {
     console.error("staff-shell: delay chip unavailable");
     return null;

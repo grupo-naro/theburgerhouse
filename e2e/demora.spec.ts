@@ -23,7 +23,7 @@ async function roundTrip(page: Page) {
 
   await chip.click();
   const dialog = page.getByTestId("delay-dialog");
-  await expect(dialog.getByTestId("delay-auto")).toContainText("Estimación automática");
+  await expect(dialog.getByTestId("delay-configured")).toContainText("Tiempo cargado en Ajustes: retiro 40–50 min, delivery 55–65 min");
   await expect(page.getByTestId("delay-activate")).toBeDisabled();
   await dialog.getByRole("button", { name: "+10", exact: true }).click();
   await dialog.getByLabel(/Motivo/).fill("Se pinchó el delivery");

@@ -21,6 +21,13 @@ const instagram = z
   )
   .pipe(z.string().regex(/^[A-Za-z0-9._]{0,30}$/, "Solo letras, números, punto y guion bajo (máximo 30)"));
 
+/** Minutes of the wait the customer is told (Ajustes). Bounds match ESTIMATE_MIN / ESTIMATE_MAX in ./index (not imported: that module reads the DB). */
+const estimateMinutes = z
+  .number("Ingresá los minutos")
+  .int("Ingresá minutos enteros")
+  .min(5, "Mínimo 5 minutos")
+  .max(240, "Máximo 240 minutos");
+
 export const settingsInputSchema = z.object({
   storeName: z.string().trim().min(1, "Ingresá el nombre del local").max(80, "Máximo 80 caracteres"),
   storeAddress: text(200),
@@ -44,16 +51,14 @@ export const settingsInputSchema = z.object({
     .string()
     .trim()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ingresá una hora entre 00:00 y 23:59 (ej. 06:00)"),
-  basePrepMinutes: z
-    .number("Ingresá el tiempo base de preparación")
-    .int("Ingresá minutos enteros")
-    .min(5, "Mínimo 5 minutos")
-    .max(180, "Máximo 180 minutos"),
-  deliveryTravelMinutes: z
-    .number("Ingresá el margen de viaje")
-    .int("Ingresá minutos enteros")
-    .min(0, "No puede ser negativo")
-    .max(120, "Máximo 120 minutos"),
+  estimateTakeawayLow: estimateMinutes,
+  estimateTakeawayHigh: estimateMinutes,
+  estimateDeliveryLow: estimateMinutes,
+  estimateDeliveryHigh: estimateMinutes,
+}).superRefine((v, ctx) => {
+  for (const [low, high] of [["estimateTakeawayLow", "estimateTakeawayHigh"], ["estimateDeliveryLow", "estimateDeliveryHigh"]] as const) {
+    if (v[high] <= v[low]) ctx.addIssue({ code: "custom", path: [high], message: "Tiene que ser mayor que el «desde»" });
+  }
 });
 
 export type SettingsInput = z.input<typeof settingsInputSchema>;

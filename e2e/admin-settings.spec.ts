@@ -138,3 +138,37 @@ test("@mobile settings page is usable on a phone", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ajustes", level: 1 })).toBeVisible();
   await shot(page, "admin-ajustes-mobile");
 });
+
+test("the wait the customer sees is typed by hand in Ajustes and shown exactly", async ({ page }) => {
+  const fill = async (v: [string, string, string, string]) => {
+    await page.getByLabel("Retiro: desde").fill(v[0]);
+    await page.getByLabel("Retiro: hasta").fill(v[1]);
+    await page.getByLabel("Delivery: desde").fill(v[2]);
+    await page.getByLabel("Delivery: hasta").fill(v[3]);
+    await page.getByRole("button", { name: "Guardar ajustes" }).click();
+  };
+  await page.goto("/admin/ajustes");
+  await expect(page.getByLabel("Tiempo base de preparación (min)")).toHaveCount(0); // nothing is computed anymore
+  await expect(page.getByLabel("Retiro: desde")).toHaveValue("40");
+  await expect(page.getByLabel("Delivery: hasta")).toHaveValue("65");
+  try {
+    // "hasta" not above "desde": inline error, nothing saved.
+    const before = await settingValue("estimate_takeaway_high");
+    await fill(["55", "55", "70", "80"]);
+    await expect(page.getByText("Tiene que ser mayor que el «desde»")).toBeVisible();
+    expect(await settingValue("estimate_takeaway_high")).toEqual(before);
+
+    await fill(["55", "65", "70", "80"]);
+    await expect(page.getByRole("status").filter({ hasText: "Ajustes guardados" })).toBeVisible();
+    expect(await settingValue("estimate_takeaway_low")).toBe(55);
+    expect(await settingValue("estimate_delivery_high")).toBe(80);
+    await shot(page, "ajustes-tiempo-estimado");
+
+    await page.goto("/");
+    await expect(page.getByTestId("estimate-notice")).toContainText("Retiro 55–65 min · Delivery 70–80 min");
+  } finally {
+    await page.goto("/admin/ajustes");
+    await fill(["40", "50", "55", "65"]);
+    await expect(page.getByRole("status").filter({ hasText: "Ajustes guardados" })).toBeVisible();
+  }
+});
