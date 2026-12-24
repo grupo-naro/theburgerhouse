@@ -34,6 +34,12 @@ import {
   setProductActive,
   withAdmin,
 } from "./helpers/store";
+import { catchWhatsapp } from "./helpers/checkout";
+
+// Placing an order opens the store's WhatsApp: keep the browser on the tracking page.
+test.beforeEach(async ({ context }) => {
+  await catchWhatsapp(context);
+});
 
 // Public storefront: no session.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -500,4 +506,41 @@ test("an empty cart goes back to the cart page, and the page is noindex", async 
   await expect(submitButton(page)).toBeVisible();
   await expect(page).toHaveTitle("Confirmar pedido — The Burger House 828");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+test("after confirming, the customer is sent to the store's WhatsApp with the whole order, once", async ({ page, context, baseURL }) => {
+  const asked = await catchWhatsapp(context); // registered last: it answers before the beforeEach one
+  const settings = await currentSettings();
+  const name = unique("Whats");
+  await gotoStore(page);
+  await addProduct(page, "Ranchita simple", ["Sin cheddar"]);
+  await orderBar(page).click();
+  await page.getByTestId("cart-continue").click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await fillDelivery(page, { address: "Av. Rivadavia 1234, 3B", crossStreets: "Mitre y Sarmiento", notes: "Timbre roto" });
+  await fillCustomer(page, name);
+  await choosePayment(page, "cash");
+  await submitButton(page).click();
+
+  await expect.poll(() => asked.length).toBe(1);
+  const [order] = await ordersOf(name);
+  const url = new URL(asked[0]);
+  expect(`${url.origin}${url.pathname}`).toBe(`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`);
+  const text = url.searchParams.get("text")!;
+  expect(text).toContain(`*Nombre:* ${name}`);
+  expect(text).toContain("*Entrega:* Delivery");
+  expect(text).toContain("*Dirección:* Av. Rivadavia 1234, 3B");
+  expect(text).toContain("*Entre calles:* Mitre y Sarmiento");
+  expect(text).toContain("*Indicaciones:* Timbre roto");
+  expect(text).toContain(`• 1x Ranchita simple (Sin cheddar) — ${formatARS(RANCHITA).replace(/\u00a0/g, " ")}`);
+  expect(text).toContain("*Pago:* Efectivo");
+  expect(text).toContain(`*Seguí tu pedido:* ${baseURL}/pedido/${order.publicToken}`);
+
+  // The browser is left on the tracking page; coming back to it does not open WhatsApp again.
+  await expect(page).toHaveURL(ORDER_URL);
+  await expect(page.getByTestId("tracking")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("tracking")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(asked).toHaveLength(1);
 });

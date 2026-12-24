@@ -23,9 +23,11 @@ import {
   type FieldKey,
 } from "@/lib/checkout/form";
 import { createKeyHolder, orderSignature } from "@/lib/checkout/idempotency";
+import { savePendingWhatsapp } from "@/lib/checkout/pending-whatsapp";
 import { checkoutPreview } from "@/lib/checkout/preview";
 import { failureMessage } from "@/lib/checkout/results";
 import { describeUnitIssues, unavailableLineIds } from "@/lib/checkout/unit-issues";
+import { checkoutWhatsappLink } from "@/lib/orders/checkout-whatsapp";
 
 const NETWORK_MESSAGE = "No pudimos conectarnos. Revisá tu conexión y probá de nuevo.";
 
@@ -147,6 +149,11 @@ export function useCheckout() {
       keyHolder.current?.clear();
       remember(sent);
       cart.clear();
+      // The store wants every web order in WhatsApp too: the tracking page opens it once (see OpenPendingWhatsapp).
+      const wa = result.whatsapp
+        ? checkoutWhatsappLink(result.whatsapp.store, result.whatsapp.message, `${window.location.origin}/pedido/${result.publicToken}`)
+        : null;
+      if (wa) savePendingWhatsapp(window.sessionStorage, result.publicToken, wa);
       router.replace(`/pedido/${result.publicToken}?nuevo=1`);
       return; // stays "in flight": the button remains disabled until the navigation
     }

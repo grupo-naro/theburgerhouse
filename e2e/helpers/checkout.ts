@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { CART_KEY } from "./store";
 
 export const CUSTOMER_KEY = "bh_customer_v1";
@@ -62,4 +62,17 @@ export const uniquePhone = (): string => `11 ${Math.floor(1000 + Math.random() *
 export async function storedKey(page: Page): Promise<string | null> {
   const raw = await page.evaluate((k) => sessionStorage.getItem(k), CHECKOUT_KEY);
   return raw ? (JSON.parse(raw) as { k: string }).k : null;
+}
+
+/**
+ * Placing an order opens the store's WhatsApp (wa.me). Aborting that navigation (ERR_ABORTED commits no error
+ * page) keeps the browser on the tracking page and never touches the network. Returns the wa.me URLs asked for.
+ */
+export async function catchWhatsapp(context: BrowserContext): Promise<string[]> {
+  const urls: string[] = [];
+  await context.route("https://wa.me/**", (r) => {
+    urls.push(r.request().url());
+    return r.abort("aborted");
+  });
+  return urls;
 }

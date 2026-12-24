@@ -5,6 +5,12 @@ import { choosePayment, fillCustomer, fillDelivery, noHorizontalOverflow, stored
 import { shot } from "./helpers/shots";
 import { addProduct, cartCount, gotoStore, orderBar } from "./helpers/store";
 import { currentStep, expectGreenContrast, expectWhatsappBelowTimeline, headline, openTracking, placeOrderInDb, steps } from "./helpers/tracking";
+import { catchWhatsapp } from "./helpers/checkout";
+
+// Placing an order opens the store's WhatsApp: keep the browser on the tracking page.
+test.beforeEach(async ({ context }) => {
+  await catchWhatsapp(context);
+});
 
 // Public page: no session.
 test.use({ storageState: { cookies: [], origins: [] } });

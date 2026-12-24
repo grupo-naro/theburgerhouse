@@ -11,8 +11,11 @@ import {
   type CreateOrderData,
   type CreateOrderFailure,
 } from "@/lib/orders/create-order";
+import { loadCheckoutMessage } from "@/lib/orders/checkout-message";
+import type { CheckoutMessage } from "@/lib/orders/checkout-whatsapp";
 import { canCreate, checkAttempt, recordCreation } from "@/lib/orders/order-rate-limit";
 import { createOrderSchema } from "@/lib/orders/schemas";
+import { getSettings } from "@/lib/settings";
 
 /**
  * Thin, public (no auth) wrapper around `createOrder`: client IP -> rate limits (BEFORE
@@ -21,8 +24,11 @@ import { createOrderSchema } from "@/lib/orders/schemas";
  * drink at zero (its stock pause flipped, `menuChanged`).
  */
 
+/** The WhatsApp the customer is sent to after placing the order: the store's number (blank = none) and the order's data. */
+export type CheckoutWhatsapp = { store: string; message: CheckoutMessage } | null;
+
 export type ActionResult =
-  | ({ ok: true } & CreateOrderData)
+  | ({ ok: true; whatsapp: CheckoutWhatsapp } & CreateOrderData)
   | (Omit<CreateOrderFailure, "code"> & { code: CreateOrderFailure["code"] | "RATE_LIMITED" | "INTERNAL" });
 
 const RATE_LIMITED: ActionResult = {
@@ -59,10 +65,21 @@ export async function createOrderAction(input: unknown): Promise<ActionResult> {
     if (quota && !result.data.duplicate) recordCreation(ip, quota.customer.whatsapp);
     const { menuChanged, ...data } = result.data;
     if (menuChanged) invalidateMenu();
-    return { ok: true, ...data };
+    return { ok: true, ...data, whatsapp: await checkoutWhatsapp(db, data.publicToken) };
   } catch (err) {
     // Fixed string + SQLSTATE only: never the message, SQL text, params or stack.
     console.error("[createOrderAction] unexpected error", pgErrorCode(err) ?? "unknown");
     return INTERNAL;
+  }
+}
+
+/** Never fails the order: without the message the customer just lands on the tracking page. */
+async function checkoutWhatsapp(db: ReturnType<typeof getDb>, token: string): Promise<CheckoutWhatsapp> {
+  try {
+    const [settings, message] = await Promise.all([getSettings(db), loadCheckoutMessage(db, token)]);
+    return message ? { store: settings.whatsapp, message } : null;
+  } catch (err) {
+    console.error("[createOrderAction] could not build the WhatsApp message", pgErrorCode(err) ?? "unknown");
+    return null;
   }
 }

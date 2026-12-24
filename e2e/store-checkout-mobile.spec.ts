@@ -13,6 +13,12 @@ import {
 } from "./helpers/checkout";
 import { shot, shotViewport } from "./helpers/shots";
 import { seedCart } from "./helpers/store";
+import { catchWhatsapp } from "./helpers/checkout";
+
+// Placing an order opens the store's WhatsApp: keep the browser on the tracking page.
+test.beforeEach(async ({ context }) => {
+  await catchWhatsapp(context);
+});
 
 // Public storefront: no session.
 test.use({ storageState: { cookies: [], origins: [] } });

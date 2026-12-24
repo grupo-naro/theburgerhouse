@@ -6,6 +6,12 @@ import { fillValidDelivery, gotoCheckout, submitButton, unique } from "./helpers
 import { chargeButton, counterOrderCount, linesOf, openPos, readySale, releaseCounterState, tileMain } from "./helpers/pos";
 import { seedCart } from "./helpers/store";
 import { authFile } from "./helpers/users";
+import { catchWhatsapp } from "./helpers/checkout";
+
+// Placing an order opens the store's WhatsApp: keep the browser on the tracking page.
+test.beforeEach(async ({ context }) => {
+  await catchWhatsapp(context);
+});
 
 /**
  * Drink stock at the point of sale: another customer took the last unit while this page was open

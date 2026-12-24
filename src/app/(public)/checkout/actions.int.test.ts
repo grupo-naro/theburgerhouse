@@ -50,6 +50,38 @@ beforeEach(async () => {
 });
 afterAll(closeDb);
 
+describe("createOrderAction: the WhatsApp to the store", () => {
+  it("returns the store's number and the SAVED order's data for the message", async () => {
+    await db().insert(s.settings).values({ key: "whatsapp", value: "+54 9 223 512-3456" });
+    const r = await createOrderAction(
+      payload({
+        fulfillment: "delivery",
+        delivery: { address: "Av. Rivadavia 1234", crossStreets: "Mitre y Sarmiento", notes: "Timbre roto" },
+        paymentMethod: "transfer",
+        units: [{ productId, modifierIds: [], note: "bien cocida" }],
+      }),
+    );
+    expect(r.ok && r.whatsapp).toEqual({
+      store: "+54 9 223 512-3456",
+      message: {
+        name: "Juana Pérez",
+        fulfillment: "delivery",
+        address: "Av. Rivadavia 1234",
+        crossStreets: "Mitre y Sarmiento",
+        notes: "Timbre roto",
+        lines: [{ quantity: 1, name: "Ranchita", modifiers: [], note: "bien cocida", lineTotal: 850000 }],
+        total: 850000,
+        paymentMethod: "transfer",
+      },
+    });
+  });
+
+  it("takeaway without a store number: empty number, no address", async () => {
+    const r = await createOrderAction(payload());
+    expect(r.ok && r.whatsapp).toMatchObject({ store: "", message: { fulfillment: "takeaway", address: null, crossStreets: null, notes: null } });
+  });
+});
+
 describe("createOrderAction", () => {
   it("creates an order without any auth/session and returns a serializable success", async () => {
     expect(jar.size).toBe(0);

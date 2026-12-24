@@ -13,6 +13,12 @@ import { openDetail, retireCadets, settlementLines, settlementsOf } from "./help
 import { shot } from "./helpers/shots";
 import { cartCount, cta, gotoStore, modifierRow, openSheet, orderBar, sheetOf } from "./helpers/store";
 import { currentStep, headline, openTracking } from "./helpers/tracking";
+import { catchWhatsapp } from "./helpers/checkout";
+
+// Placing an order opens the store's WhatsApp: keep the browser on the tracking page.
+test.beforeEach(async ({ context }) => {
+  await catchWhatsapp(context);
+});
 
 // A web delivery order is approved and printed at the Mostrador station by the cashier; the delivery manager (Delivery 1)
 // only sets the tanda, marks it ready and dispatches it. Delivery stations never print.
