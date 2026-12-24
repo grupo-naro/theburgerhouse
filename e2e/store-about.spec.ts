@@ -8,6 +8,8 @@ const TITLES = ["Las máquinas", "Los héroes", "Las admins"];
 
 async function aboutInView(page: Page) {
   await gotoStore(page);
+  // While the page still streams, React keeps a hidden copy of the boundary next to the shown one: wait it out.
+  await expect(page.locator('[id^="S:"]')).toHaveCount(0);
   const about = page.getByTestId("about-section");
   await about.scrollIntoViewIfNeeded();
   await expect(about).toBeVisible();
