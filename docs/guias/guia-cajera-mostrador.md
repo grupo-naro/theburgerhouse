@@ -12,7 +12,7 @@ Para quien trabaja en una PC de **Mostrador** (Mostrador 1 a 4). Las capturas us
      va a salir papel hasta que vuelva (ver "Si algo falla").
    - **"En vivo"**: la pantalla se actualiza sola. **"Reconectando…"** o **"Sin conexión"**: se cortó internet.
    - **Sonido**: tocá **Activar sonido** una vez por turno para que suene cuando entra un pedido web nuevo (el navegador lo exige).
-4. A la izquierda tenés **tres pantallas**: **Venta**, **Mostrador** y **Retiro en local**.
+4. A la izquierda tenés **tres pantallas**: **Venta**, **Mostrador** (los pedidos de la app) y **Llamadores** (las ventas de mostrador).
 
 ## 1. Venta en el mostrador (pantalla **Venta**)
 
@@ -35,13 +35,13 @@ Para quien trabaja en una PC de **Mostrador** (Mostrador 1 a 4). Las capturas us
    **Esperando la impresora…** esperá unos segundos; si dice **Falló la impresión**, revisá papel/cable y apretá **Reimprimir**.
    Para la próxima venta apretá **Nuevo pedido** (o Enter).
 
-> El **ticket de cocina** sale impreso en tu impresora, antes del ticket del cliente (número, MOSTRADOR/RETIRO, llamador, cada producto por unidad con sus cambios, la nota y la hora). **Vos marcás el pedido**: cuando la cocina avisa que está armado, apretá **Listo** en **Mostrador** o en **Retiro en local** (suena el aviso y el número pasa a "¡Listo!" en el **televisor del mostrador**, mirá la [Guía de cocina y del televisor](guia-cocina.md)), y **Entregado** cuando el cliente lo retira (el número sale del televisor). En el menú, **Pantalla** abre ese televisor en una pestaña nueva.
+> El **ticket de cocina** sale impreso en tu impresora, antes del ticket del cliente (número, MOSTRADOR/RETIRO, llamador, cada producto por unidad con sus cambios, la nota y la hora). **Vos marcás el pedido**: cuando la cocina avisa que está armado, apretá **Listo** en **Llamadores** (suena el aviso y el número pasa a "¡Listo!" en el **televisor del mostrador**, mirá la [Guía de cocina y del televisor](guia-cocina.md)), y **Entregado** cuando el cliente lo retira (el número sale del televisor). En el menú, **Pantalla** abre ese televisor en una pestaña nueva.
 
 Otros atajos: `Alt+L` limpiar el ticket, `Esc` cerrar.
 
-## 2. Seguir las ventas (pantalla **Mostrador**)
+## 2. Seguir las ventas (pantalla **Llamadores**)
 
-Tres columnas con las ventas de mostrador:
+Tres columnas con las ventas de mostrador (las que cobraste en **Venta**, con su llamador). Los pedidos de la app no aparecen acá: están en **Mostrador**.
 
 | Columna | Qué hacés |
 | --- | --- |
@@ -49,14 +49,14 @@ Tres columnas con las ventas de mostrador:
 | **Listos · Mostrador / Retiro** | Llamá al cliente por el llamador y tocá **Llamar / Para retirar**. |
 | **Para retirar** | Cuando el cliente retira, tocá **Entregado**. |
 
-![Mostrador](img/mostrador-pedidos.png)
+![Llamadores](img/mostrador-pedidos.png)
 
-## 3. Pedidos web de retiro (pantalla **Retiro en local**)
+## 3. Pedidos de la app (pantalla **Mostrador**)
 
 Acá llegan **solo** los pedidos web "Retiro en el local" (los de delivery van a la PC de Delivery). Al entrar uno suena el
 aviso (si activaste el sonido) y aparece un número rojo en el menú.
 
-![Retiro en local](img/retiro-en-local.png)
+![Mostrador](img/retiro-en-local.png)
 
 **Aprobar**
 
@@ -82,14 +82,14 @@ tocar **Entregado** aparece **"Cobrá $… antes de entregar"**: recibí la plat
 
 Si el cliente te escribe por WhatsApp para cambiar algo, **no cargues un pedido nuevo**: modificá el mismo. Así hay un solo número, un solo envío y la cocina ve todo. Lo que se puede hacer depende de en qué punto está el pedido.
 
-**Antes de aprobarlo** (pedidos web de **Retiro en local**, en la lista **Pendientes de aprobación**): tocá **Editar pedido** en la tarjeta.
+**Antes de aprobarlo** (pedidos de la app, en **Mostrador**, en la lista **Pendientes de aprobación**): tocá **Editar pedido** en la tarjeta.
 
 1. Para sacar algo, tocá **Quitar** al lado de esa unidad (si te arrepentís, **Deshacer**). Para sumar algo, elegilo abajo, en **Agregar**.
 2. Mirá el **Total nuevo** que aparece antes de guardar. El costo de envío no cambia.
 3. Tocá **Guardar cambios**. El pedido tiene que quedar con al menos un producto: si no se va a hacer nada, usá **Rechazar**.
 4. Si otra persona modificó el pedido mientras lo tenías abierto, al aprobar aparece **"El pedido cambió, revisalo antes de aprobar"**: la tarjeta se actualiza con los productos y el total nuevos (y en transferencia se destilda la verificación). Revisalo y volvé a aprobar.
 
-**Con el pedido ya aprobado (En preparación)**: ya no se puede sacar ni cambiar lo que estaba, **solo agregar**. En la tarjeta tocá **Agregar productos** (en **Retiro en local**, en la columna **En preparación** de la misma pantalla, o en **Mostrador** para las ventas de mostrador).
+**Con el pedido ya aprobado (En preparación)**: ya no se puede sacar ni cambiar lo que estaba, **solo agregar**. En la tarjeta tocá **Agregar productos** (en **Mostrador**, en la columna **En preparación** de la misma pantalla, o en **Llamadores** para las ventas de mostrador).
 
 1. Elegí lo que se suma y tocá **Agregar al pedido**. Antes de guardar, el cuadro te dice cómo se cobra (y, salvo en transferencia, el **Total del pedido** con el adicional incluido):
    - **Venta de mostrador**: **"Cobrá $… ahora"**. Cobrale la diferencia al cliente en ese momento. Va directo a la cocina.

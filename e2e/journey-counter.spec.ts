@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { formatARS } from "../src/domain/money";
 import { freshStationToken, resetStationAgentState } from "./helpers/agent";
-import { openRetiro, recentRow } from "./helpers/caja";
-import { cleanBoard, dcard, lane, openPedidos } from "./helpers/despacho";
+import { recentRow } from "./helpers/caja";
+import { cleanBoard, dcard, lane, openLlamadores } from "./helpers/despacho";
 import { cleanupAgents, GS_V_0, INIT_HEX, latin1, launchAgent, printedFiles, readPrinted, THANKS_TAIL_HEX } from "./helpers/journey";
 import {
   chargeButton,
@@ -42,14 +42,14 @@ test("J2 counter sale: POS, pager 7, real printing, dispatch pickup lane, pager 
   const total = cuarto + melt;
   const customer = `Mostrador ${Date.now().toString(36)}`;
 
-  // The same cashier works three screens: the POS (Venta), the counter orders (Mostrador) (app takeaway and Recientes included).
+  // The same cashier works the POS (Venta) and Llamadores (the counter sales in flight, and their Recientes).
   const dispatch = await page.context().newPage();
   const caja = await page.context().newPage();
   try {
     const agent = launchAgent(baseURL!, await freshStationToken(STATION));
     await agent.log.waitFor("Agente conectado");
-    await openRetiro(caja);
-    await openPedidos(dispatch);
+    await openLlamadores(caja);
+    await openLlamadores(dispatch);
     await openPos(page);
 
     await test.step("POS: a customized unit + a plain one, cash with change, pager 7", async () => {

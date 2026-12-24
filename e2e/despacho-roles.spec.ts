@@ -8,6 +8,7 @@ import {
   ensureCadet,
   lane,
   openDespacho,
+  openLlamadores,
   openPedidos,
   placeApproved,
   placeReady,
@@ -24,7 +25,7 @@ test.afterEach(runCleanups);
 test.describe("cajera", () => {
   test.use({ storageState: authFile("cajera") });
 
-  test("Mostrador shows counter orders and delivery orders only while in preparation (no Listo, no dispatch), and controls the counter flow", async ({ page }) => {
+  test("Mostrador shows app orders (delivery only while in preparation, no Listo, no dispatch); Llamadores has the counter sales and controls their flow", async ({ page }) => {
     const cadet = await ensureCadet(`Ruta ${tag()}`);
     const delivery = await placeReady({ paymentMethod: "cash" });
     const prepDelivery = await placeApproved({ paymentMethod: "cash" });
@@ -34,7 +35,7 @@ test.describe("cajera", () => {
     await openPedidos(page);
 
     await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Mostrador" })).toHaveAttribute("aria-current", "page");
-    await expect(dcard(page, pos.number)).toBeVisible();
+    await expect(dcard(page, pos.number)).toHaveCount(0); // counter sales live in Llamadores
     // A delivery order is on her board only while it is in preparation, tagged Delivery, with no Listo; once ready it
     // belongs to the delivery manager, and so do cadets, cash and the route.
     await expect(dcard(page, delivery.number)).toHaveCount(0);
@@ -54,7 +55,10 @@ test.describe("cajera", () => {
     await expect(page.getByTestId("render-link")).toHaveCount(0);
     await shot(page, "mostrador-pedidos-cajera");
 
-    // The counter flow works end to end.
+    // Llamadores: the counter sale, with no app order; its flow works end to end.
+    await openLlamadores(page);
+    await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Llamadores" })).toHaveAttribute("aria-current", "page");
+    await expect(dcard(page, prepDelivery.number)).toHaveCount(0);
     await dcard(page, pos.number).getByTestId("mark-ready").click();
     await dcard(page, pos.number).getByTestId("call-pickup").click();
     await dcard(page, pos.number).getByTestId("deliver").click();

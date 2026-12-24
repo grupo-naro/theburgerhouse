@@ -5,7 +5,7 @@ import { formatARS } from "../src/domain/money";
 import { WRONG_SECTOR_MESSAGE } from "../src/lib/orders/sector";
 import { eventsOf, failPrintJob, markJobsDone, openDelivery, openRetiro, orderById, orderCard, parkPendingOrders, placeDeliveryOrder, placeRetiroOrder, printJobsOf } from "./helpers/caja";
 import { db, findProduct, findStation } from "./helpers/db";
-import { cleanBoard, counterOrder, dcard, openPedidos, placeApproved, runCleanups } from "./helpers/despacho";
+import { cleanBoard, counterOrder, dcard, openLlamadores, openPedidos, placeApproved, runCleanups } from "./helpers/despacho";
 import { ADDED, addInEditor, additionalJobsOf, addonItemCount, addonsOf, confirmAddonInDb, editor, holdRefreshes, openRetiroPreparing, seedAddon } from "./helpers/editar";
 import { currentStep, openTracking } from "./helpers/tracking";
 import { authFile } from "./helpers/users";
@@ -249,7 +249,7 @@ test.describe("add-ons on an order in preparation", () => {
     const pos = await counterOrder();
     const added = await findProduct(ADDED);
     const before = await orderById(pos.orderId);
-    await openPedidos(page);
+    await openLlamadores(page);
     const card = dcard(page, pos.number);
     await card.getByTestId("add-products").click();
     await addInEditor(page);

@@ -11,16 +11,18 @@ import { listFailedPrintJobs, listPendingApproval, listRecentProcessed } from "@
 import { getDispatchBoard } from "@/lib/orders/dispatch-queries";
 import type { Sector } from "@/lib/orders/sector";
 
-type Config = { sector: Sector; path: string; title: string };
-const CONFIG: Record<"mostrador" | "delivery", Config> = {
-  // Unified counter screen: app takeaway orders (approval + in flight) together with the counter sales.
-  mostrador: { sector: "mostrador", path: "/mostrador/pedidos", title: "Mostrador" },
-  delivery: { sector: "delivery", path: "/delivery", title: "Gestión Delivery" },
+type Config = { sector: Sector; path: string; title: string; /** Which orders of the sector the screen shows (null = every channel). */ channel: "web" | "counter" | null };
+const CONFIG: Record<"mostrador" | "llamadores" | "delivery", Config> = {
+  // The app orders of the counter sector: approval + in flight (the counter sales live in Llamadores, so they never mix).
+  mostrador: { sector: "mostrador", path: "/mostrador/pedidos", title: "Mostrador", channel: "web" },
+  // The counter sales made in Venta (each with its pager), apart from the app orders.
+  llamadores: { sector: "mostrador", path: "/mostrador/llamadores", title: "Llamadores", channel: "counter" },
+  delivery: { sector: "delivery", path: "/delivery", title: "Gestión Delivery", channel: "web" },
 };
 
 /**
- * Server half of the order workspaces (/mostrador/pedidos and /delivery): guards by station kind, reads ONLY the
- * sector's web orders (sector filter in the queries), and hands them to the tabbed workspace.
+ * Server half of the order workspaces (/mostrador/pedidos, /mostrador/llamadores and /delivery): guards by station kind,
+ * reads ONLY the sector's orders of the screen's channel (filters in the queries), and hands them to the workspace.
  */
 export async function SectorWorkspacePage({
   which,
@@ -29,29 +31,30 @@ export async function SectorWorkspacePage({
   which: keyof typeof CONFIG;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { sector, path, title } = CONFIG[which];
+  const { sector, path, title, channel } = CONFIG[which];
+  /** Only Mostrador approves app orders (and owns their alert); Llamadores leaves that to the staff bar. */
+  const approves = which === "mostrador";
   const roles = sector === "delivery" ? (["encargada_delivery", "admin", "encargado"] as const) : (["cajera", "admin", "encargado"] as const);
   const { session } = await requireWorkspace(sector, [...roles], path);
   const sp = await searchParams;
 
   const db = getDb();
   const now = new Date();
-  const scope = { sector, channel: "web" } as const;
+  const scope = { sector, channel } as const;
   // The order editor picks products from the public menu (cached): edit / add buttons exist only in these workspaces.
   const [menu, pending, recent, board, failed] = await Promise.all([
     getMenu(),
-    // The delivery manager has no pending list: the cashier approves delivery orders too.
-    sector === "delivery" ? Promise.resolve([]) : listPendingApproval(db, { now, ...scope }),
-    // Recientes: mostrador sees every fulfillment (counter sales + takeaway + delivery); delivery only delivery orders.
-    listRecentProcessed(db, { limit: 30, now, sector }),
-    // Mostrador shows counter sales AND app takeaway orders (both channels of the sector); delivery only its web orders.
-    getDispatchBoard(db, sector === "mostrador" ? { now, sector } : { now, ...scope }),
-    // Delivery stations never print: no failed-print list on the delivery screen.
-    session.stationId === null || sector === "delivery" ? Promise.resolve([]) : listFailedPrintJobs(db, session.stationId, { sector: isManager(session.user.role) ? null : sector }),
+    // Only Mostrador approves: the cashier approves every app order, delivery included (the delivery manager has no list).
+    approves ? listPendingApproval(db, { now, sector, channel: "web" }) : Promise.resolve([]),
+    // Recientes: Mostrador sees the app orders of every fulfillment (takeaway + delivery); Llamadores the counter sales; delivery its orders.
+    listRecentProcessed(db, { limit: 30, now, ...scope }),
+    getDispatchBoard(db, { now, ...scope }),
+    // Failed tickets belong to the station: shown on Mostrador only. Delivery stations never print.
+    session.stationId === null || !approves ? Promise.resolve([]) : listFailedPrintJobs(db, session.stationId, { sector: isManager(session.user.role) ? null : sector }),
   ]);
 
   return (
-    <StaffShell session={session} ownsOrderAlert>
+    <StaffShell session={session} ownsOrderAlert={approves || sector === "delivery"}>
       <h1 className="sr-only">{title}</h1>
       <ToastProvider>
         <EditorMenuProvider menu={menu}>
@@ -67,6 +70,7 @@ export async function SectorWorkspacePage({
           hasStation={session.stationId !== null}
           title={title}
           path={path}
+          approves={approves}
         />
         </EditorMenuProvider>
       </ToastProvider>

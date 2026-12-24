@@ -31,6 +31,8 @@ type Props = {
   canReprint: boolean;
   /** New-order sound/title and the failed-print alert (the Delivery screen approves and prints nothing: false). */
   alerts: boolean;
+  /** Owns `document.title` (default true). False where the staff shell's alert already owns it (Llamadores): two owners rewrite each other forever. */
+  manageTitle?: boolean;
 };
 
 function NoStation({ next }: { next: string }) {
@@ -52,11 +54,11 @@ function NoStation({ next }: { next: string }) {
  * The Caja screen: live pending orders, the persistent failed-print alert and recent orders.
  * It does NOT open its own event stream: the staff shell's LiveRefresh re-renders the page.
  */
-export function CajaBoard({ pending, recent, failed, serverNow, hasStation, show, titleBase, between, stationNext = "/caja", canReprint, alerts }: Props) {
+export function CajaBoard({ pending, recent, failed, serverNow, hasStation, show, titleBase, between, stationNext = "/caja", canReprint, alerts, manageTitle = true }: Props) {
   const showPending = show?.pending ?? true;
   const showRecent = show?.recent ?? true;
   const now = useNow(serverNow);
-  const alert = useNewOrderAlert(alerts ? pending : [], titleBase);
+  const alert = useNewOrderAlert(alerts ? pending : [], titleBase, { manageTitle });
   // Orders another cashier handled first: kept on screen (frozen, with the reason) until dismissed.
   const [ghosts, setGhosts] = useState<ReadonlyMap<number, { order: CajaOrder; message: string }>>(new Map());
 

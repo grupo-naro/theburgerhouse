@@ -11,7 +11,7 @@ import {
   counterOrder,
   dcard,
   ensureCadet,
-  openPedidos,
+  openLlamadores,
   placeApproved,
   placeReady,
   routeOrder,
@@ -42,7 +42,7 @@ test.describe("cajera (mostrador)", () => {
 
   test("voids a counter sale with a reason: the card leaves, the pager is free, the event keeps the reason", async ({ page }) => {
     const pos = await counterOrder();
-    await openPedidos(page);
+    await openLlamadores(page); // counter sales live on Llamadores
     const dialog = await cancelFromCard(page, pos.number, "Error de carga");
     await shotViewport(page, "cancel-dialog-counter");
     // Backing out leaves the order alone.
@@ -65,7 +65,7 @@ test.describe("cajera (mostrador)", () => {
   test("cancels a counter order that is already waiting for pickup", async ({ page }) => {
     const pos = await counterOrder();
     await db().update(s.orders).set({ status: "para_retirar" }).where(eq(s.orders.id, pos.orderId));
-    await openPedidos(page);
+    await openLlamadores(page); // counter sales live on Llamadores
     await cancelFromCard(page, pos.number);
     await page.getByTestId("cancel-confirm").click();
     await expect(dcard(page, pos.number)).toHaveCount(0);

@@ -31,6 +31,13 @@ export async function openPedidos(page: Page): Promise<void> {
   await expect(page.getByRole("status").filter({ hasText: "En vivo" })).toBeVisible();
 }
 
+/** Llamadores: the counter sales (made in Venta, with a pager), apart from the app orders. */
+export async function openLlamadores(page: Page): Promise<void> {
+  await page.goto("/mostrador/llamadores");
+  await expect(page.getByTestId("dispatch-board")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "En vivo" })).toBeVisible();
+}
+
 const cleanups: Array<() => Promise<unknown>> = [];
 /** Registers something to undo after the test (wire it with `test.afterEach(runCleanups)`: it runs on failure too). */
 export const onCleanup = (fn: () => Promise<unknown>): void => void cleanups.push(fn);

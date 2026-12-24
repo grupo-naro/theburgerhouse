@@ -32,7 +32,7 @@ test.describe("cashier", () => {
     await page.goto("/mostrador/pedidos");
     await expect(page.getByRole("status").filter({ hasText: "En vivo" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Secciones" });
-    await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Pantalla"]);
+    await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Pantalla"]);
     await expect(nav.getByRole("link", { name: "Mostrador", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("station-name")).toHaveText("Estación: Mostrador 1");
 
@@ -316,7 +316,7 @@ test.describe("admin", () => {
   test("sees every workspace, both general views and Administración", async ({ page }) => {
     await page.goto("/caja");
     const nav = page.getByRole("navigation", { name: "Secciones" });
-    await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Gestión Delivery", "Rendición", "Pantalla", "Stock", "Vista general", "Tablero general", "Administración"]);
+    await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Gestión Delivery", "Rendición", "Pantalla", "Stock", "Vista general", "Tablero general", "Administración"]);
     await expect(nav.getByRole("link", { name: "Vista general" })).toHaveAttribute("aria-current", "page");
   });
 });

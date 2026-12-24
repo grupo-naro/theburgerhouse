@@ -5,7 +5,7 @@ import * as s from "../src/db/schema";
 import { approveOrder } from "../src/lib/orders/approve-order";
 import { beeps, countEventSources, orderById, placeCajaOrder, stubAudio } from "./helpers/caja";
 import { db, findStation, findUser } from "./helpers/db";
-import { cleanBoard, counterOrder, dcard, lane, nextPager, openPedidos, placeApproved, pingOrders, readyInDb } from "./helpers/despacho";
+import { cleanBoard, counterOrder, dcard, lane, nextPager, openLlamadores, placeApproved, pingOrders, readyInDb } from "./helpers/despacho";
 import { staffContext } from "./helpers/journey";
 import { chargeButton, latestCounterOrder, openPos, readySale, tileMain } from "./helpers/pos";
 import { authFile, USERS } from "./helpers/users";
@@ -65,7 +65,7 @@ for (const [width, height] of VIEWPORTS) {
       const cashier = await staffContext(browser, baseURL, "cajera");
       try {
         const pedidos = await cashier.newPage();
-        await openPedidos(pedidos);
+        await openLlamadores(pedidos); // counter sales are marked on Llamadores
         await openScreen(page);
         await expect(page.getByTestId("zone-preparing")).toContainText("En preparación");
         await expect(page.getByTestId("zone-ready")).toContainText("¡Listo! Retiralo en el mostrador");

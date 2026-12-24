@@ -4,10 +4,11 @@ import { activeNavHref, navLinksFor } from "./nav";
 const links = (...args: Parameters<typeof navLinksFor>) => navLinksFor(...args).map((l) => [l.href, l.label]);
 
 describe("navLinksFor (role x station kind)", () => {
-  it("cajera on a Mostrador station: Venta and Mostrador (app takeaway lives in Mostrador; nothing of delivery)", () => {
+  it("cajera on a Mostrador station: Venta, Mostrador (app orders) and Llamadores (counter sales); nothing of delivery", () => {
     expect(links("cajera", "mostrador")).toEqual([
       ["/mostrador", "Venta"],
       ["/mostrador/pedidos", "Mostrador"],
+      ["/mostrador/llamadores", "Llamadores"],
       ["/pantalla", "Pantalla"],
     ]);
   });
@@ -27,6 +28,7 @@ describe("navLinksFor (role x station kind)", () => {
     const expected = [
       ["/mostrador", "Venta"],
       ["/mostrador/pedidos", "Mostrador"],
+      ["/mostrador/llamadores", "Llamadores"],
       ["/delivery", "Gestión Delivery"],
       ["/delivery/rendicion", "Rendición"],
       ["/pantalla", "Pantalla"],
@@ -47,7 +49,7 @@ describe("navLinksFor (role x station kind)", () => {
     expect(expected.map((l) => l[1])).toEqual(expect.arrayContaining(["Venta", "Gestión Delivery", "Pantalla", "Administración"]));
   });
   it("staff without a station get the workspaces of their role (the pages send them to pick a station)", () => {
-    expect(links("cajera", null).map((l) => l[0])).toEqual(["/mostrador", "/mostrador/pedidos", "/pantalla"]);
+    expect(links("cajera", null).map((l) => l[0])).toEqual(["/mostrador", "/mostrador/pedidos", "/mostrador/llamadores", "/pantalla"]);
     expect(links("encargada_delivery", null).map((l) => l[0])).toEqual(["/delivery", "/delivery/rendicion", "/pantalla"]);
   });
   it("the counter screen link opens in a new tab and no link points at the old kitchen screen", () => {
@@ -72,6 +74,7 @@ describe("activeNavHref", () => {
   it("highlights the most specific section only", () => {
     expect(activeNavHref("/mostrador", all)).toBe("/mostrador");
     expect(activeNavHref("/mostrador/pedidos", all)).toBe("/mostrador/pedidos");
+    expect(activeNavHref("/mostrador/llamadores", all)).toBe("/mostrador/llamadores");
     expect(activeNavHref("/delivery", all)).toBe("/delivery");
     expect(activeNavHref("/delivery/rendicion", all)).toBe("/delivery/rendicion");
     expect(activeNavHref("/delivery/rendicion/x", all)).toBe("/delivery/rendicion");

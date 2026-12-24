@@ -22,6 +22,8 @@ type Props = {
   /** Base of the browser tab title and the workspace path (for the station link). */
   title: string;
   path: string;
+  /** Whether this screen approves app orders (owns the pending list, its alert and the failed tickets). Llamadores: false. */
+  approves?: boolean;
 };
 
 /** Orders waiting in each tab (what the badge shows). */
@@ -47,7 +49,7 @@ function tabCount(tab: TabId, sector: Sector, pending: CajaOrder[], board: Board
  * works (por aprobar, the lanes, recientes). It opens no event stream: the staff shell's LiveRefresh
  * re-renders the page with fresh data.
  */
-export function SectorWorkspace({ sector, role, initialTab, pending, recent, failed, board, serverNow, hasStation, title, path }: Props) {
+export function SectorWorkspace({ sector, role, initialTab, pending, recent, failed, board, serverNow, hasStation, title, path, approves = true }: Props) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const baseId = useId();
   const tabs = tabsFor(sector);
@@ -63,7 +65,9 @@ export function SectorWorkspace({ sector, role, initialTab, pending, recent, fai
         titleBase={title}
         stationNext={path}
         canReprint
-        alerts
+        show={{ pending: approves }}
+        alerts={approves}
+        manageTitle={approves}
         between={<DispatchBoard board={board} role={role} serverNow={serverNow} sector={sector} manageTitle={false} />}
       />
     );

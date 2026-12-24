@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FakeAgent, freshStationToken, resetStationAgentState } from "./helpers/agent";
-import { countEventSources, failPrintJob, openRetiro, recentRow } from "./helpers/caja";
+import { countEventSources, failPrintJob, recentRow } from "./helpers/caja";
+import { openLlamadores } from "./helpers/despacho";
 import { and, eq } from "drizzle-orm";
 import * as s from "../src/db/schema";
 import { db, findStation, findUser, setProductActiveInDb } from "./helpers/db";
@@ -43,7 +44,7 @@ test("cash sale: disabled reasons in sequence, change, charge, DB rows, two tick
   const total = ranchita + melt;
   const token = await freshStationToken(STATION);
   const caja = await context.newPage();
-  await openRetiro(caja);
+  await openLlamadores(caja); // a counter sale shows up live on Llamadores
   await openPos(page);
   const agent = await FakeAgent.connect(baseURL!, token);
   try {

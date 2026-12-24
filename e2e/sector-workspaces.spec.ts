@@ -5,7 +5,7 @@ import * as s from "../src/db/schema";
 import { noHorizontalOverflow } from "./helpers/checkout";
 import { audioContexts, beeps, countEventSources, openDelivery, openRetiro, orderById, orderCard, parkPendingOrders, placeDeliveryOrder, placeRetiroOrder, printJobsOf, stubAudio } from "./helpers/caja";
 import { db, findStation } from "./helpers/db";
-import { cleanBoard, dcard, lane, openPedidos, placeApproved, populateBoard, runCleanups, tag } from "./helpers/despacho";
+import { cleanBoard, dcard, lane, openLlamadores, openPedidos, placeApproved, populateBoard, runCleanups, tag } from "./helpers/despacho";
 import { staffContext } from "./helpers/journey";
 import { deliveredFor, ensureCadet, openList, retireCadets } from "./helpers/rendicion";
 import { shot, waitForStablePage } from "./helpers/shots";
@@ -106,22 +106,27 @@ test.describe("distribution by order type", () => {
     }
   });
 
-  test("the counter sector also owns counter sales: POS orders are on Mostrador and in the Retiro recents, never on Delivery; delivery orders in the kitchen are on both", async ({ browser, baseURL }) => {
+  test("the counter sector splits in two: app orders on Mostrador, counter sales (pagers) only on Llamadores, never on Delivery", async ({ browser, baseURL }) => {
     const data = await populateBoard(tag());
     const mostrador = await (await staffContext(browser, baseURL, "cajera")).newPage();
     const delivery = await (await staffContext(browser, baseURL, "encargada")).newPage();
+    const web = [data.prep[0], data.readyCounter[0], data.pickup[0]]; // delivery in the kitchen, app takeaway ready, app pickup
+    const pos = [data.prep[1], data.readyCounter[1], data.pickup[1]]; // counter sales in every counter lane
     try {
-      // Mostrador: the counter sales (POS) in every counter lane, plus the delivery orders in the kitchen (no ready ones).
+      // Mostrador: only the app orders (delivery only while in the kitchen); no counter sale.
       await openPedidos(mostrador);
-      for (const n of [data.prep[0], data.prep[1], data.readyCounter[1], data.pickup[1]]) await expect(dcard(mostrador, n)).toBeVisible();
+      for (const n of web) await expect(dcard(mostrador, n)).toBeVisible();
+      for (const n of pos) await expect(dcard(mostrador, n)).toHaveCount(0);
       for (const n of data.readyDelivery.map((o) => o.number)) await expect(dcard(mostrador, n)).toHaveCount(0);
       await expect(lane(mostrador, "ready-delivery")).toHaveCount(0);
       await expect(lane(mostrador, "enroute")).toHaveCount(0);
 
-      // Mostrador (unified): the web takeaway orders show up here too; delivery only while in the kitchen.
-      await openRetiro(mostrador);
-      for (const n of [data.prep[0], data.readyCounter[0], data.pickup[0]]) await expect(dcard(mostrador, n)).toBeVisible();
-      for (const n of data.readyDelivery.map((o) => o.number)) await expect(dcard(mostrador, n)).toHaveCount(0);
+      // Llamadores: only the counter sales, with their pager.
+      await openLlamadores(mostrador);
+      for (const n of pos) await expect(dcard(mostrador, n)).toBeVisible();
+      for (const n of web) await expect(dcard(mostrador, n)).toHaveCount(0);
+      await expect(dcard(mostrador, data.readyCounter[1]).getByTestId("pager-number")).toBeVisible();
+      await expect(lane(mostrador, "enroute")).toHaveCount(0);
 
       // Delivery: only delivery orders, and no counter lanes at all.
       await openDelivery(delivery, "preparing");
@@ -231,7 +236,7 @@ test.describe("old URLs, guards and stations", () => {
 
   test("every workspace page opens exactly one /api/events connection", async ({ browser, baseURL }) => {
     for (const [who, paths] of [
-      ["cajera", ["/mostrador/pedidos", "/mostrador"]],
+      ["cajera", ["/mostrador/pedidos", "/mostrador/llamadores", "/mostrador"]],
       ["encargada", ["/delivery", "/delivery?tab=enroute", "/delivery/rendicion"]],
     ] as const) {
       const ctx = await staffContext(browser, baseURL, who);
@@ -253,7 +258,7 @@ test.describe("old URLs, guards and stations", () => {
 });
 
 test.describe("layout of each workspace", () => {
-  test("Mostrador PC: unified Mostrador and Venta at 1280 / 1024 / 768 — no overflow, big targets, screenshots", async ({ browser, baseURL }) => {
+  test("Mostrador PC: Mostrador and Llamadores at 1280 / 1024 / 768 — no overflow, big targets, screenshots", async ({ browser, baseURL }) => {
     const data = await populateBoard(tag());
     await placeApproved({ fulfillment: "takeaway", paymentMethod: "cash" }); // a web takeaway order in the kitchen
     await placeRetiroOrder({ paymentMethod: "cash", unitNote: "Sin sal" });
@@ -272,7 +277,7 @@ test.describe("layout of each workspace", () => {
         await expect(page.getByTestId("lane-ready-delivery")).toHaveCount(0);
         await expect(page.getByTestId("lane-enroute")).toHaveCount(0);
         const nav = page.getByRole("navigation", { name: "Secciones" });
-        await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Pantalla"]);
+        await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Pantalla"]);
         for (const link of await nav.getByRole("link").all()) await expectTarget(link, "nav link");
         await expectTarget(page.getByTestId("approve"), "Aprobar");
         await expectTarget(page.getByTestId("reject"), "Rechazar");
@@ -281,13 +286,15 @@ test.describe("layout of each workspace", () => {
         await expectTarget(lane(page, "pickup").getByTestId("deliver"), "Entregado");
         await shot(page, `sector-retiro-${size.name}`);
 
-        await openPedidos(page);
-        expect(await noHorizontalOverflow(page), `mostrador overflow at ${size.name}`).toBe(true);
+        await openLlamadores(page);
+        expect(await noHorizontalOverflow(page), `llamadores overflow at ${size.name}`).toBe(true);
         await expect(page.getByTestId("counter-preparing")).toBeVisible();
         await expect(page.getByTestId("counter-enRoute")).toHaveCount(0);
+        await expect(page.getByTestId("pending-count")).toHaveCount(0); // nothing to approve here
         for (const n of [data.prep[1], ...data.pickup.slice(1)]) await expect(dcard(page, n)).toBeVisible();
         await expectTarget(page.getByTestId("mark-ready"), "Listo");
-        await shot(page, `sector-mostrador-${size.name}`);
+        await expectTarget(lane(page, "pickup").getByTestId("deliver"), "Entregado");
+        await shot(page, `sector-llamadores-${size.name}`);
       }
     } finally {
       await ctx.close();
@@ -372,6 +379,12 @@ test.describe("new web orders outside the workspace page", () => {
     await expect(page.getByTestId("shell-announcer")).toHaveText(new RegExp(`Nuevo pedido #(${t.number}|${d.number})`));
     await expect(page).toHaveTitle(/^\(2\) /);
     await expect.poll(() => beeps(page)).toBeGreaterThan(before);
+
+    // Llamadores is not where app orders are approved: the bar announces them (banner to Mostrador) and there is one sound toggle.
+    await page.goto("/mostrador/llamadores");
+    await expect(page.getByRole("status").filter({ hasText: "En vivo" })).toBeVisible();
+    await expect(page.getByTestId("pending-app-banner")).toContainText("2 pedidos de la app por aprobar");
+    await expect(page.getByTestId("sound-toggle")).toHaveCount(1);
 
     // Mostrador is the workspace page: it owns its own alert (never two) and shows no banner.
     await page.goto("/mostrador/pedidos");
