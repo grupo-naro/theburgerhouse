@@ -207,8 +207,16 @@ Administradores: por eso hay que usar PowerShell como Administrador para leer el
 
 1. `Admin → Estaciones` → botón **Rotar token** de esa estación → copiar el nuevo token. **El token anterior deja de
    funcionar al instante**: la impresión de esa estación queda en pausa hasta cargar el nuevo.
-2. En la PC, PowerShell como Administrador, en la carpeta del instalador, repetí el comando de instalación con
-   `-Force` (pide el token nuevo, lo verifica y reinicia el agente):
+2. **La forma fácil (sin PowerShell)**: hacé el paso 1 **desde la PC de la impresora de esa estación** (con el usuario
+   admin, en el navegador) y, en el panel del token nuevo, tocá **Configurar esta PC**. Se descarga
+   `configurar-<estación>.cmd`: abrilo con doble clic y tocá **Sí** cuando Windows pida permiso (si aparece «Windows
+   protegió su PC»: **Más información → Ejecutar de todas formas**). El archivo cambia **solo el token** en
+   `C:\BurgerHouseAgent\config.json` (impresora, ancho y código quedan igual), lo verifica con el servidor, reinicia
+   el agente, muestra **LISTO** y se borra solo. No toca nada si la PC no tiene el agente instalado o apunta a otro
+   servidor, y si el servidor rechaza el token deja la configuración como estaba.
+
+   **La forma completa**: en la PC, PowerShell como Administrador, en la carpeta del instalador, repetí el comando de
+   instalación con `-Force` (pide el token nuevo, lo verifica y reinicia el agente):
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -ServerUrl https://<tu-servidor> -PrinterName "<nombre de la impresora>" -PaperWidth 80 -CodePage cp858 -Force

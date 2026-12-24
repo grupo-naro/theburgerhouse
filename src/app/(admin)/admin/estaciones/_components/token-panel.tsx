@@ -2,13 +2,34 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { stationSetupFilename, stationSetupScript } from "@/lib/stations/setup-script";
 
 /**
  * One-time display of a plain station token. It only lives in the action state
  * (React memory): never in a URL, cookie or storage, and it is gone on reload.
  */
-export function TokenPanel({ token, title }: { token: string; title: string }) {
+export function TokenPanel({ token, title, setup }: { token: string; title: string; /** Offer «Configurar esta PC» for this station. */ setup?: { stationName: string } }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  const [downloaded, setDownloaded] = useState<"yes" | "no" | null>(null);
+
+  /** Builds the .cmd in the browser (the token never leaves this page) and downloads it. */
+  function downloadSetup() {
+    if (!setup) return;
+    try {
+      const body = stationSetupScript({ token, stationName: setup.stationName, serverUrl: window.location.origin });
+      const url = URL.createObjectURL(new Blob([body], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = stationSetupFilename(setup.stationName);
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setDownloaded("yes");
+    } catch {
+      setDownloaded("no");
+    }
+  }
 
   async function copy() {
     try {
@@ -39,7 +60,27 @@ export function TokenPanel({ token, title }: { token: string; title: string }) {
       {copied === "no" ? (
         <p className="text-sm text-ink-muted">No se pudo copiar automáticamente: seleccioná el texto y copialo a mano.</p>
       ) : null}
-      <p className="text-xs text-ink-muted">Pegalo en la configuración del Print Agent de esta estación.</p>
+      {setup ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+          <p className="text-sm font-semibold">¿Estás en la PC de la impresora de esta estación?</p>
+          <Button type="button" onClick={downloadSetup} className="self-start">
+            Configurar esta PC
+          </Button>
+          {downloaded === "yes" ? (
+            <p className="text-sm text-green-800">
+              Abrí el archivo descargado con doble clic y tocá <strong>Sí</strong> cuando Windows pida permiso. Si aparece
+              «Windows protegió su PC», tocá <strong>Más información → Ejecutar de todas formas</strong>. Carga el token,
+              reinicia la impresión y se borra solo.
+            </p>
+          ) : (
+            <p className="text-xs text-ink-muted">
+              Descarga un archivo que carga este token en el agente de impresión de esta PC: doble clic y listo, sin PowerShell.
+            </p>
+          )}
+          {downloaded === "no" ? <p className="text-sm text-state-error">No se pudo armar el archivo: copiá el token y cargalo a mano.</p> : null}
+        </div>
+      ) : null}
+      <p className="text-xs text-ink-muted">O pegalo en la configuración del Print Agent de esta estación.</p>
     </div>
   );
 }

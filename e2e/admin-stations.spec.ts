@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { hashStationToken } from "../src/lib/stations/token";
 import { findStation } from "./helpers/db";
@@ -53,6 +57,56 @@ test("create a station: one-time token panel, gone after reload; rotate gives a 
   const stored = (await findStation(name)).tokenHash;
   expect(stored).toBe(hashStationToken(second));
   expect(stored).not.toBe(hashStationToken(first));
+});
+
+test("after rotating, «Configurar esta PC» downloads the .cmd for that station with the new token", async ({ page, baseURL }) => {
+  const name = `Caja ${uid()}`;
+  await page.goto("/admin/estaciones");
+  await page.getByLabel("Nombre", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Crear estación" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Guardalo ahora" })).toBeVisible();
+  await page.reload();
+
+  const stationCard = card(page, name);
+  await stationCard.getByRole("button", { name: "Rotar token" }).click();
+  await expect(stationCard).toContainText("Configurar esta PC"); // the confirmation explains the easy way
+  await stationCard.getByRole("button", { name: "Confirmar rotación" }).click();
+  const token = await tokenInput(stationCard).inputValue();
+
+  const [download] = await Promise.all([page.waitForEvent("download"), stationCard.getByRole("button", { name: "Configurar esta PC" }).click()]);
+  expect(download.suggestedFilename()).toBe(`configurar-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.cmd`);
+  const file = readFileSync((await download.path())!, "utf8");
+  expect(file.startsWith("@echo off")).toBe(true);
+  expect(file).toContain(`$token = '${token}'`);
+  expect(file).toContain(`$station = '${name}'`);
+  expect(file).toContain(`$server = '${new URL(baseURL!).origin}'`);
+  await expect(stationCard).toContainText("doble clic");
+  await shot(page, "admin-estaciones-configurar");
+
+  // Windows: the downloaded file, run against the REAL bundled agent and this server, loads the token and checks it.
+  if (process.platform === "win32") {
+    const root = mkdtempSync(path.join(tmpdir(), "bh-configurar-"));
+    try {
+      const agentDir = path.join(root, "agent");
+      mkdirSync(agentDir);
+      copyFileSync(path.resolve("packages/print-agent/dist/print-agent.cjs"), path.join(agentDir, "print-agent.cjs"));
+      const before = { SERVER_URL: new URL(baseURL!).origin, STATION_TOKEN: `bhst_${"x".repeat(43)}`, PRINTER_BACKEND: "file", OUTPUT_DIR: path.join(root, "out"), DATA_DIR: path.join(root, "data") };
+      writeFileSync(path.join(agentDir, "config.json"), JSON.stringify(before));
+      const cmd = path.join(root, download.suggestedFilename());
+      copyFileSync((await download.path())!, cmd);
+      const r = spawnSync("cmd.exe", ["/d", "/c", cmd], {
+        encoding: "utf8",
+        timeout: 90_000,
+        env: { ...process.env, BH_TEST_DIR: agentDir, BH_TEST_NODE: process.execPath, BH_TEST_NO_ELEVATE: "1", BH_TEST_NO_PAUSE: "1", BH_TEST_SKIP_TASK: "1" },
+      });
+      expect(`${r.stdout}${r.stderr}`).toContain("LISTO");
+      expect(JSON.parse(readFileSync(path.join(agentDir, "config.json"), "utf8"))).toEqual({ ...before, STATION_TOKEN: token });
+      expect(existsSync(cmd)).toBe(false);
+      expect((await findStation(name)).lastSeenAt).not.toBeNull(); // the real `check` reached the server with the new token
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
 });
 
 test("generate the first token of a seeded station", async ({ page }) => {

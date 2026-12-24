@@ -42,6 +42,9 @@ Una imagen publicitaria (ej. "EDICIÓN ESPECIAL HALLOWEEN") que se abre como ven
   El tipo decide qué pedidos ve y dónde se imprime: no lo cambies a la ligera. Las estaciones no se eliminan; se pueden **Renombrar**.
 - **Generar token** (o **Rotar token**): el token se muestra **una sola vez** ("Guardalo ahora"). Copialo y cargalo en el instalador de la PC
   (`docs/ops/print-agent-install.md`). Rotar corta al instante el agente anterior. **No lo mandes por chat.**
+  Si estás en la PC de la impresora de esa estación, tocá **Configurar esta PC** en el mismo panel: se descarga un
+  archivo; abrilo con doble clic, tocá **Sí** cuando Windows pida permiso y esperá el **LISTO** (carga el token,
+  reinicia la impresión y se borra solo).
 - Cada estación muestra si el agente está conectado o **Nunca conectada**.
 
 ### Usuarios (`/admin/usuarios`)

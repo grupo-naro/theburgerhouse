@@ -106,7 +106,7 @@ export function StationCard({ station }: { station: StationCardData }) {
           <>
             <p className="text-sm">
               {station.hasToken
-                ? "El token actual deja de funcionar al instante: el Print Agent de esta estación se desconecta hasta cargar el nuevo."
+                ? "El token actual deja de funcionar al instante: el Print Agent de esta estación se desconecta hasta cargar el nuevo (en la PC de la impresora: «Configurar esta PC»)."
                 : "Se genera el primer token de esta estación."}
             </p>
             <Button type="submit" size="sm" variant="danger" disabled={pending}>
@@ -122,7 +122,7 @@ export function StationCard({ station }: { station: StationCardData }) {
           </Button>
         )}
       </form>
-      {state.token ? <TokenPanel token={state.token} title="Token nuevo" /> : null}
+      {state.token ? <TokenPanel token={state.token} title="Token nuevo" setup={{ stationName: station.name }} /> : null}
     </Card>
   );
 }
