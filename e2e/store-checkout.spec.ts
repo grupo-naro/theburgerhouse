@@ -537,10 +537,15 @@ test("after confirming, the customer is sent to the store's WhatsApp with the wh
   expect(text).toContain(`*Seguí tu pedido:* ${baseURL}/pedido/${order.publicToken}`);
 
   // The browser is left on the tracking page; coming back to it does not open WhatsApp again.
+  // (While the page streams in, the tracking briefly exists twice: wait for the streamed segments to settle, as openTracking does.)
+  const settled = async () => {
+    await expect(page.locator('[id^="S:"]')).toHaveCount(0);
+    await expect(page.getByTestId("tracking")).toBeVisible();
+  };
   await expect(page).toHaveURL(ORDER_URL);
-  await expect(page.getByTestId("tracking")).toBeVisible();
+  await settled();
   await page.reload();
-  await expect(page.getByTestId("tracking")).toBeVisible();
+  await settled();
   await page.waitForLoadState("networkidle");
   expect(asked).toHaveLength(1);
 });
