@@ -12,14 +12,14 @@ const ADMIN_LINKS: readonly AdminLink[] = [
   { href: "/admin/modificadores", label: "Modificadores" },
   { href: "/admin/cadetes", label: "Cadetes" },
   { href: "/admin/stock", label: "Stock" },
-  { href: "/admin/usuarios", label: "Usuarios", adminOnly: true },
+  { href: "/admin/usuarios", label: "Usuarios" },
   { href: "/admin/estaciones", label: "Estaciones", adminOnly: true },
   { href: "/admin/promocion", label: "Promoción", adminOnly: true },
   { href: "/admin/nosotros", label: "Nosotros", adminOnly: true },
-  { href: "/admin/ajustes", label: "Ajustes", adminOnly: true },
+  { href: "/admin/ajustes", label: "Ajustes" },
 ];
 
-/** The sections a role sees: the encargado manages menu, modifiers, cadets and stock; users, stations and settings are admin only. */
+/** The sections a role sees: the encargado manages menu, modifiers, cadets, stock, and (filtered to their part) users and settings; the rest is admin only. */
 export function adminLinksFor(role: Role): readonly { href: string; label: string }[] {
   return ADMIN_LINKS.filter((l) => !l.adminOnly || role === "admin").map(({ href, label }) => ({ href, label }));
 }

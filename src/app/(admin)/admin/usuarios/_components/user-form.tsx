@@ -5,13 +5,15 @@ import { useActionState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
+import type { Role } from "@/lib/auth/roles";
 import type { ActionState } from "@/lib/menu/action-state";
 import { saveUserAction } from "../actions";
 import { ROLE_LABEL, ROLES } from "./role-label";
 
 type Initial = { id?: number; name: string; username: string; role: (typeof ROLES)[number]; active: boolean };
 
-export function UserForm({ initial }: { initial: Initial }) {
+/** `roles`: the roles the logged-in user may assign (from `manageableRoles`; the server enforces it again). */
+export function UserForm({ initial, roles }: { initial: Initial; roles: readonly Role[] }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveUserAction, {});
   const fe = state.fieldErrors ?? {};
   const v = state.values;
@@ -45,7 +47,7 @@ export function UserForm({ initial }: { initial: Initial }) {
       </Field>
       <Field label="Rol" htmlFor="role" error={fe.role}>
         <Select id="role" name="role" defaultValue={v?.role ?? initial.role} error={fe.role}>
-          {ROLES.map((r) => (
+          {ROLES.filter((r) => roles.includes(r)).map((r) => (
             <option key={r} value={r}>
               {ROLE_LABEL[r]}
             </option>

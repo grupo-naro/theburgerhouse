@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { getDb } from "@/db/client";
 import { requireSessionOrRedirect } from "@/lib/auth/guards";
 import { listUsers } from "@/lib/users/admin";
+import { manageableRoles } from "@/lib/users/scope";
 import { revokeSessionsAction, toggleUserActiveAction } from "./actions";
 import { ROLE_LABEL } from "./_components/role-label";
 import { UserCard } from "./_components/user-card";
@@ -15,8 +16,10 @@ export const metadata = { title: "Usuarios · Administración" };
 const th = "p-3 font-semibold";
 
 export default async function AdminUsersPage() {
-  const session = await requireSessionOrRedirect(["admin"], "/admin/usuarios");
-  const users = await listUsers(getDb());
+  const session = await requireSessionOrRedirect(["admin", "encargado"], "/admin/usuarios");
+  const isAdmin = session.user.role === "admin";
+  // The admin sees everyone; the encargado only the floor staff (cajera, delivery, cocina).
+  const users = await listUsers(getDb(), new Date(), isAdmin ? undefined : manageableRoles(session.user.role));
   return (
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -26,8 +29,10 @@ export default async function AdminUsersPage() {
         </Link>
       </div>
       <p className="text-sm text-ink-muted">
-        Los usuarios no se borran: se desactivan, y eso cierra sus sesiones al instante. Siempre tiene que quedar un
-        administrador activo.
+        Los usuarios no se borran: se desactivan, y eso cierra sus sesiones al instante.{" "}
+        {isAdmin
+          ? "Siempre tiene que quedar un administrador activo."
+          : "Acá manejás cajeras, encargadas de delivery y cocina; los administradores y encargados los maneja el administrador."}
       </p>
       <ul aria-label="Usuarios" className="flex flex-col gap-3 md:hidden">
         {users.map((u) => (

@@ -3,7 +3,7 @@ import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { UNEXPECTED, zodFieldErrors, type Result } from "@/lib/menu/admin";
 import { SETTING_KEYS, type Settings } from "./index";
-import { settingsInputSchema } from "./schemas";
+import { estimatesInputSchema, settingsInputSchema } from "./schemas";
 
 /** Admin settings writes. No next/* imports. All values are upserted (one row per key). */
 
@@ -49,6 +49,27 @@ export async function saveSettings(db: Conn, input: unknown): Promise<Result<nul
     return { ok: true, data: null };
   } catch {
     console.error("[settings] saveSettings failed");
+    return { ok: false, error: UNEXPECTED };
+  }
+}
+
+/** The encargado's estimate card: writes ONLY the four estimate keys (any other field sent along is dropped by the schema). */
+export async function saveEstimates(db: Conn, input: unknown): Promise<Result<null>> {
+  const parsed = estimatesInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error.issues) };
+  const v = parsed.data;
+  try {
+    await asDb(db).transaction((tx) =>
+      upsert(tx, [
+        [SETTING_KEYS.estimateTakeawayLow, v.estimateTakeawayLow],
+        [SETTING_KEYS.estimateTakeawayHigh, v.estimateTakeawayHigh],
+        [SETTING_KEYS.estimateDeliveryLow, v.estimateDeliveryLow],
+        [SETTING_KEYS.estimateDeliveryHigh, v.estimateDeliveryHigh],
+      ]),
+    );
+    return { ok: true, data: null };
+  } catch {
+    console.error("[settings] saveEstimates failed");
     return { ok: false, error: UNEXPECTED };
   }
 }

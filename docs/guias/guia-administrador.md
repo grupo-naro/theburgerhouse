@@ -6,7 +6,7 @@ generales: **Vista general** (`/caja`) y **Tablero general** (`/despacho`). El a
 
 ## Menú de Administración
 
-**Menú · Modificadores · Cadetes · Stock · Usuarios · Estaciones · Promoción · Ajustes**. (El **encargado** ve Menú, Modificadores, Cadetes y Stock; no ve Usuarios, Estaciones, Promoción ni Ajustes.)
+**Menú · Modificadores · Cadetes · Stock · Usuarios · Estaciones · Promoción · Ajustes**. (El **encargado** ve Menú, Modificadores, Cadetes y Stock, y una parte de **Usuarios** —solo cajeras, encargadas de delivery y cocina— y de **Ajustes** —solo pausar/reanudar pedidos y el tiempo estimado—. No ve Estaciones, Promoción, Nosotros ni Analíticas.)
 
 ### Ajustes (`/admin/ajustes`)
 
@@ -59,7 +59,7 @@ encargada solo de Delivery. El rol **Cocina** es el login del **televisor del mo
 #### Crear usuario Encargado
 
 1. **Usuarios → Nuevo usuario**: **Nombre**, **Usuario**, **Contraseña** (mínimo 8).
-2. **Rol**: **Encargado**. No lleva estación: opera en cualquier sector, como vos, pero sin Usuarios, Estaciones ni Ajustes.
+2. **Rol**: **Encargado**. No lleva estación: opera en cualquier sector, como vos. En Usuarios maneja solo cajeras, encargadas de delivery y cocina (no puede crear ni tocar administradores ni encargados); en Ajustes solo pausa/reanuda los pedidos y cambia el tiempo estimado.
 3. **Crear usuario**. Pasale la guía [guia-encargado.md](guia-encargado.md): el primer día él carga el stock inicial.
 
 ### Stock (`/admin/stock`)

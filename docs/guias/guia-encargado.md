@@ -1,6 +1,6 @@
 # Guía de una página: Encargado
 
-El **encargado** lleva el stock del local. Entra con su usuario y ve las pantallas de trabajo (Venta, Mostrador, Retiro en local, Gestión Delivery, Pantalla), el menú, los modificadores, los cadetes y la sección **Stock** de Administración. **No** ve Usuarios, Estaciones ni Ajustes (son del administrador). Se usa bien desde el **celular**.
+El **encargado** lleva el stock del local. Entra con su usuario y ve las pantallas de trabajo (Venta, Mostrador, Retiro en local, Gestión Delivery, Pantalla), el menú, los modificadores, los cadetes la sección **Stock** de Administración y su parte de **Usuarios** y **Ajustes** (ver abajo). **No** ve Estaciones, Promoción, Nosotros ni Analíticas (son del administrador). Se usa bien desde el **celular**.
 
 El stock reemplaza el papel donde anotabas lo gastado ("19/10: 50 kg de queso cheddar") y la foto al dueño.
 
@@ -37,6 +37,17 @@ Más abajo, en **Rendiciones cerradas**, ves los dos últimos días cerrados: la
 ## Corregir una carga equivocada
 
 **Stock → Historial** (va ordenado por día; podés filtrar por artículo o elegir un día en **Ver un día**): en la carga tocá **Editar**, escribí la **Nueva cantidad** y **Guardar cambio**. La edición **queda registrada** (quién, cuándo y el valor anterior). Nada se borra.
+
+## Usuarios del personal
+
+**Administración → Usuarios**: ves y manejás solo a las **cajeras**, **encargadas de delivery** y **cocina**. Podés crear un usuario (**Nuevo usuario**), cambiarle el nombre, el rol (entre esos tres) o la contraseña (**Editar**), **Desactivar**lo y **Cerrar sesiones**. Los administradores y encargados no te aparecen: esos los maneja el administrador.
+
+## Pausar la tienda y el tiempo estimado
+
+**Administración → Ajustes** te muestra dos cosas:
+
+- **Pedidos online**: **Pausar pedidos** cierra la tienda (el cliente ve el cartel de local cerrado y no puede pedir); **Reanudar pedidos** la vuelve a abrir.
+- **Tiempo estimado que ve el cliente**: los minutos «desde / hasta» de **Retiro** y **Delivery**. Cambialos y tocá **Guardar tiempo estimado**. Para un rato de mucho trabajo usá mejor el botón **Demora** de la barra de arriba (suma minutos sin tocar estos).
 
 ## La alerta "Productos faltantes de stock"
 

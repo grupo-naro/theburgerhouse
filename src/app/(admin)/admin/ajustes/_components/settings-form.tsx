@@ -8,6 +8,7 @@ import { FormMessage } from "@/components/ui/form-message";
 import type { ActionState } from "@/lib/menu/action-state";
 import { DEFAULT_CLOSED_MESSAGE } from "@/lib/settings/closed-message";
 import { saveSettingsAction } from "../actions";
+import { EstimateFields } from "./estimate-fields";
 
 export type SettingsFormValues = {
   storeName: string;
@@ -104,23 +105,7 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
           <p className="text-sm text-ink-muted">
             Lo ponés vos: no se calcula solo. Si el personal activa una Demora, esos minutos se suman a los dos.
           </p>
-          <div className="grid gap-4 md:grid-cols-2">
-            {(
-              [
-                ["Retiro", "estimateTakeawayLow", "estimateTakeawayHigh"],
-                ["Delivery", "estimateDeliveryLow", "estimateDeliveryHigh"],
-              ] as const
-            ).map(([label, low, high]) => (
-              <div key={label} className="grid grid-cols-2 gap-3">
-                <Field label={`${label}: desde`} htmlFor={low} error={fe[low]}>
-                  <Input id={low} name={low} type="number" inputMode="numeric" min={5} max={240} step={1} required defaultValue={pick(low)} error={fe[low]} />
-                </Field>
-                <Field label={`${label}: hasta`} htmlFor={high} error={fe[high]}>
-                  <Input id={high} name={high} type="number" inputMode="numeric" min={5} max={240} step={1} required defaultValue={pick(high)} error={fe[high]} />
-                </Field>
-              </div>
-            ))}
-          </div>
+          <EstimateFields value={pick} errors={fe} />
         </fieldset>
         <label className="flex items-center gap-2 text-sm font-medium">
           <input

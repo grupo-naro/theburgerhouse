@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { findCadet, findProduct } from "./helpers/db";
+import { currentSettings, findCadet, findProduct, findUser, setAcceptingOrders, settingValue } from "./helpers/db";
 import { authFile } from "./helpers/users";
 
 const uid = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
-const MANAGER_SECTIONS = ["Menú", "Modificadores", "Cadetes", "Stock"];
-const ADMIN_ONLY_SECTIONS = ["Usuarios", "Ajustes", "Estaciones"];
-const ADMIN_ONLY_URLS = ["/admin/usuarios", "/admin/usuarios/nuevo", "/admin/ajustes", "/admin/estaciones"];
+const MANAGER_SECTIONS = ["Menú", "Modificadores", "Cadetes", "Stock", "Usuarios", "Ajustes"];
+const ADMIN_ONLY_SECTIONS = ["Estaciones", "Promoción", "Nosotros", "Analíticas"];
+const ADMIN_ONLY_URLS = ["/admin/estaciones", "/admin/promocion", "/admin/nosotros"];
 
 async function expectSections(nav: ReturnType<Page["getByRole"]>, visible: string[], hidden: string[]): Promise<void> {
   for (const label of visible) await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
@@ -15,7 +15,7 @@ async function expectSections(nav: ReturnType<Page["getByRole"]>, visible: strin
 test.describe("encargado", () => {
   test.use({ storageState: authFile("encargado") });
 
-  test("sees Menú, Modificadores and Cadetes in the sidebar, not Usuarios / Ajustes / Estaciones", async ({ page }) => {
+  test("sees Menú, Modificadores, Cadetes, Stock, Usuarios and Ajustes in the sidebar, not the admin-only ones", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/admin/menu");
     await expect(page.getByRole("heading", { name: "Menú", level: 1 })).toBeVisible();
@@ -25,8 +25,8 @@ test.describe("encargado", () => {
   test("the admin-only zones are refused by direct URL", async ({ page }) => {
     for (const url of ADMIN_ONLY_URLS) {
       await page.goto(url);
-      await expect(page, url).not.toHaveURL(/\/admin\/(usuarios|ajustes|estaciones)/);
-      await expect(page.getByRole("heading", { name: /^(Usuarios|Ajustes|Estaciones)$/, level: 1 })).toHaveCount(0);
+      await expect(page, url).not.toHaveURL(/\/admin\/(estaciones|promocion|nosotros)/);
+      await expect(page.getByRole("heading", { name: /^(Estaciones|Promoción|Nosotros)$/, level: 1 })).toHaveCount(0);
     }
   });
 
@@ -63,12 +63,75 @@ test.describe("encargado", () => {
     expect((await findCadet(name)).phone).toBe("11 4444-5555");
   });
 
+  test("Ajustes shows only the open/closed switch and the estimate card, and both work", async ({ page }) => {
+    const before = await currentSettings();
+    try {
+      await page.goto("/admin/ajustes");
+      await expect(page.getByRole("heading", { name: "Ajustes", level: 1 })).toBeVisible();
+      // Nothing of the admin's form: store data, bank, hours, closed message, PIN.
+      for (const label of ["Nombre del local", "Alias", "CBU / CVU", "Horarios", "Mensaje cuando los pedidos están pausados"]) {
+        await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
+      }
+      await expect(page.getByRole("button", { name: "Guardar ajustes" })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Pausar pedidos" }).click();
+      await expect(page.getByText("Pedidos pausados", { exact: true })).toBeVisible();
+      expect(await settingValue("accepting_orders")).toBe(false);
+      await page.getByRole("button", { name: "Reanudar pedidos" }).click();
+      await expect(page.getByText("Recibiendo pedidos", { exact: true })).toBeVisible();
+      expect(await settingValue("accepting_orders")).toBe(true);
+
+      await page.getByLabel("Retiro: desde").fill("21");
+      await page.getByLabel("Retiro: hasta").fill("31");
+      await page.getByRole("button", { name: "Guardar tiempo estimado" }).click();
+      await expect(page.getByText("Tiempo estimado guardado")).toBeVisible();
+      const after = await currentSettings();
+      expect([after.estimateTakeawayLow, after.estimateTakeawayHigh]).toEqual([21, 31]);
+      expect(after.bankCbu).toBe(before.bankCbu);
+    } finally {
+      await setAcceptingOrders(true);
+      await page.goto("/admin/ajustes");
+      await page.getByLabel("Retiro: desde").fill(String(before.estimateTakeawayLow));
+      await page.getByLabel("Retiro: hasta").fill(String(before.estimateTakeawayHigh));
+      await page.getByRole("button", { name: "Guardar tiempo estimado" }).click();
+      await expect(page.getByText("Tiempo estimado guardado")).toBeVisible();
+    }
+  });
+
+  test("Usuarios lists only floor staff; creates a cajera; an admin is not reachable", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/admin/usuarios");
+    const table = page.getByRole("table", { name: "Usuarios" });
+    await expect(table.getByRole("cell", { name: "cajera", exact: true })).toBeVisible();
+    await expect(table.getByRole("cell", { name: "admin", exact: true })).toHaveCount(0);
+    await expect(table.getByRole("cell", { name: "encargado", exact: true })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Nuevo usuario" }).click();
+    await expect(page.getByRole("heading", { name: "Nuevo usuario", level: 1 })).toBeVisible();
+    await expect(page.getByLabel("Rol").locator("option")).toHaveCount(3);
+    const options = await page.getByLabel("Rol").locator("option").allTextContents();
+    expect(options).toEqual(["Cajera", "Encargada de delivery", "Cocina"]);
+    const username = `caja${uid()}`;
+    await page.getByLabel("Nombre").fill("Cajera nueva");
+    await page.getByLabel("Usuario", { exact: true }).fill(username);
+    await page.getByLabel("Contraseña").fill("clave-segura-1");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(page).toHaveURL(/\/admin\/usuarios$/);
+    expect((await findUser(username))?.role).toBe("cajera");
+
+    const admin = await findUser("admin");
+    // Same answer as a missing id (the page streams, so the not-found screen comes with a 200).
+    await page.goto(`/admin/usuarios/${admin.id}`);
+    await expect(page.getByRole("heading", { name: "No encontramos esa página" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Editar usuario", level: 1 })).toHaveCount(0);
+  });
+
   test("the pages of modificadores load for the encargado", async ({ page }) => {
     await page.goto("/admin/modificadores");
     await expect(page.getByRole("heading", { name: "Modificadores", level: 1 })).toBeVisible();
   });
 
-  test("@mobile the drawer lists the same 4 sections plus the way back and logout", async ({ page }) => {
+  test("@mobile the drawer lists the same sections plus the way back and logout", async ({ page }) => {
     await page.goto("/admin/menu");
     await page.getByRole("button", { name: "Abrir menú" }).click();
     const drawer = page.getByRole("dialog", { name: "Menú de administración" });
@@ -81,13 +144,13 @@ test.describe("encargado", () => {
 test.describe("admin", () => {
   test.use({ storageState: authFile("admin") });
 
-  test("still sees the six sections", async ({ page }) => {
+  test("still sees every section", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/admin/menu");
     await expectSections(page.getByRole("navigation", { name: "Administración" }), [...MANAGER_SECTIONS, ...ADMIN_ONLY_SECTIONS], []);
   });
 
-  test("@mobile the drawer lists the six sections", async ({ page }) => {
+  test("@mobile the drawer lists every section", async ({ page }) => {
     await page.goto("/admin/menu");
     await page.getByRole("button", { name: "Abrir menú" }).click();
     const drawer = page.getByRole("dialog", { name: "Menú de administración" });

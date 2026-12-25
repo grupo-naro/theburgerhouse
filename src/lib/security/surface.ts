@@ -53,10 +53,11 @@ const STAFF_DIR = "src/app/(staff)";
 
 /** Keys: `action:<file>#<export>`, `route:<file>#<METHOD>`, `page:<file>`. */
 export const SURFACE: Record<string, Entry> = {
-  // ---- admin Server Actions: usuarios / ajustes / estaciones are admin only (authorizeAdmin); menu / modificadores / cadetes
-  //      also admit the encargado (authorizeManager). `quick` authorizes before running ----
+  // ---- admin Server Actions: estaciones and the full Ajustes form are admin only (authorizeAdmin); menu / modificadores / cadetes,
+  //      the open/closed switch, the estimate card and usuarios also admit the encargado (authorizeManager). `quick` authorizes before running ----
   [`action:${ADMIN_DIR}/ajustes/actions.ts#saveSettingsAction`]: adminAction("Store settings (fee, hours, closed switch)."),
-  [`action:${ADMIN_DIR}/ajustes/actions.ts#toggleAcceptingOrdersAction`]: adminAction("Open/closed switch."),
+  [`action:${ADMIN_DIR}/ajustes/actions.ts#toggleAcceptingOrdersAction`]: managerAction("Open/closed switch (admin and encargado)."),
+  [`action:${ADMIN_DIR}/ajustes/actions.ts#saveEstimatesAction`]: managerAction("Estimate card: writes ONLY the four estimate minutes (admin and encargado); store data, bank, hours and PIN stay admin only."),
   [`action:${ADMIN_DIR}/ajustes/actions.ts#setAnalyticsPinAction`]: adminAction("Set the analytics PIN (requires the admin's password; 5 failures / 15 min)."),
   [`action:${ADMIN_DIR}/analiticas/actions.ts#unlockAnalyticsAction`]: adminAction("Unlock analytics for 15 min with the store PIN (5 failures / 15 min)."),
   [`action:${ADMIN_DIR}/analiticas/actions.ts#lockAnalyticsAction`]: adminAction("Lock analytics now."),
@@ -94,9 +95,9 @@ export const SURFACE: Record<string, Entry> = {
   [`action:${ADMIN_DIR}/stock/actions.ts#closeStockDayAction`]: managerAction("Rendición de materia prima: closes one date once (unique date + idempotency key; negative balance needs confirmation)."),
   [`action:${ADMIN_DIR}/stock/actions.ts#editMovementAction`]: managerAction("Correct an ingreso / consumo / initial stock (full edit trail; negative needs confirmation)."),
   [`action:${ADMIN_DIR}/stock/actions.ts#setPurchasePriceAction`]: adminAction("Set or clear the unit price of an ingreso (purchase prices)."),
-  [`action:${ADMIN_DIR}/usuarios/actions.ts#saveUserAction`]: adminAction("Create/edit staff users and passwords."),
-  [`action:${ADMIN_DIR}/usuarios/actions.ts#toggleUserActiveAction`]: adminAction("Deactivate/reactivate a user (revokes sessions)."),
-  [`action:${ADMIN_DIR}/usuarios/actions.ts#revokeSessionsAction`]: adminAction("Revoke every session of a user."),
+  [`action:${ADMIN_DIR}/usuarios/actions.ts#saveUserAction`]: managerAction("Create/edit staff users and passwords. Scope from the session (manageableRoles): the encargado only cajera / encargada_delivery / cocina; out of scope = not found / role field error."),
+  [`action:${ADMIN_DIR}/usuarios/actions.ts#toggleUserActiveAction`]: managerAction("Deactivate/reactivate a user (same scope as saveUserAction)."),
+  [`action:${ADMIN_DIR}/usuarios/actions.ts#revokeSessionsAction`]: managerAction("Revoke every session of a user (same scope as saveUserAction)."),
 
   // ---- staff Server Actions (requireRole first, then the sector rule) ----
   [`action:${STAFF_DIR}/caja/actions.ts#approveOrderAction`]: staffAction(STAFF3, "Approve a web order (own sector; admin exempt)."),
@@ -250,5 +251,5 @@ export const SURFACE: Record<string, Entry> = {
   ["page:src/app/(staff)/delivery/rendicion/page.tsx"]: { access: "staff", roles: DELIVERY, note: "Cadet settlement screen.", tests: ["e2e/rendicion-roles-print.spec.ts"] },
 };
 
-/** Every page under (admin)/admin is guarded in the page itself or in the admin shell (usuarios, ajustes, estaciones: admin only; menu, modificadores, cadetes, stock: admin and encargado). */
+/** Every page under (admin)/admin is guarded in the page itself or in the admin shell (estaciones, promoción, nosotros, analíticas: admin only; menu, modificadores, cadetes, stock, and usuarios / ajustes filtered by role: admin and encargado). */
 export const ADMIN_PAGE_PREFIX = "page:src/app/(admin)/admin/";

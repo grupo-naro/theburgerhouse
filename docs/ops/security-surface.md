@@ -17,7 +17,8 @@ Staff actions on orders additionally apply the sector rule server side (a cashie
 | Entry | Access | Roles | Guard / abuse bound | Tests |
 | --- | --- | --- | --- | --- |
 | `src/app/(admin)/admin/ajustes/actions.ts#saveSettingsAction` | admin | admin | Store settings (fee, hours, closed switch). | `src/lib/security/authz.test.ts` |
-| `src/app/(admin)/admin/ajustes/actions.ts#toggleAcceptingOrdersAction` | admin | admin | Open/closed switch. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/ajustes/actions.ts#toggleAcceptingOrdersAction` | staff | admin, encargado | Open/closed switch (admin and encargado). | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/ajustes/actions.ts#saveEstimatesAction` | staff | admin, encargado | Estimate card: writes ONLY the four estimate minutes (admin and encargado); store data, bank, hours and PIN stay admin only. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/ajustes/actions.ts#setAnalyticsPinAction` | admin | admin | Set the analytics PIN (requires the admin's password; 5 failures / 15 min). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/analiticas/actions.ts#unlockAnalyticsAction` | admin | admin | Unlock analytics for 15 min with the store PIN (5 failures / 15 min). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/analiticas/actions.ts#lockAnalyticsAction` | admin | admin | Lock analytics now. | `src/lib/security/authz.test.ts` |
@@ -55,9 +56,9 @@ Staff actions on orders additionally apply the sector rule server side (a cashie
 | `src/app/(admin)/admin/stock/actions.ts#closeStockDayAction` | staff | admin, encargado | Rendición de materia prima: closes one date once (unique date + idempotency key; negative balance needs confirmation). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/stock/actions.ts#editMovementAction` | staff | admin, encargado | Correct an ingreso / consumo / initial stock (full edit trail; negative needs confirmation). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/stock/actions.ts#setPurchasePriceAction` | admin | admin | Set or clear the unit price of an ingreso (purchase prices). | `src/lib/security/authz.test.ts` |
-| `src/app/(admin)/admin/usuarios/actions.ts#saveUserAction` | admin | admin | Create/edit staff users and passwords. | `src/lib/security/authz.test.ts` |
-| `src/app/(admin)/admin/usuarios/actions.ts#toggleUserActiveAction` | admin | admin | Deactivate/reactivate a user (revokes sessions). | `src/lib/security/authz.test.ts` |
-| `src/app/(admin)/admin/usuarios/actions.ts#revokeSessionsAction` | admin | admin | Revoke every session of a user. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/usuarios/actions.ts#saveUserAction` | staff | admin, encargado | Create/edit staff users and passwords. Scope from the session (manageableRoles): the encargado only cajera / encargada_delivery / cocina; out of scope = not found / role field error. | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/usuarios/actions.ts#toggleUserActiveAction` | staff | admin, encargado | Deactivate/reactivate a user (same scope as saveUserAction). | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/usuarios/actions.ts#revokeSessionsAction` | staff | admin, encargado | Revoke every session of a user (same scope as saveUserAction). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/caja/actions.ts#approveOrderAction` | staff | cajera, encargada_delivery, admin, encargado | Approve a web order (own sector; admin exempt). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/caja/actions.ts#rejectOrderAction` | staff | cajera, encargada_delivery, admin, encargado | Reject a web order with a reason (own sector). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/caja/actions.ts#reprintOrderAction` | staff | cajera, encargada_delivery, admin, encargado | Re-queue the tickets of an order (own sector). | `src/lib/security/authz.test.ts` |

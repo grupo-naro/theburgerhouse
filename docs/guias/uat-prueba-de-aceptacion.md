@@ -94,7 +94,7 @@ Con el usuario **Encargado** (sin estación) y una bebida de prueba ligada a un 
 
 | N.º | Escenario | Pasos | Resultado esperado | Pasó / Falló |
 | --- | --- | --- | --- | --- |
-| G1 | Alcance del encargado | G entra y mira el menú lateral y las pantallas de Administración. | Ve Menú, Modificadores, Cadetes y Stock; **no** ve Usuarios, Estaciones ni Ajustes (por URL tampoco abren). | [ ] OK  [ ] FALLÓ |
+| G1 | Alcance del encargado | G entra y mira el menú lateral y las pantallas de Administración. | Ve Menú, Modificadores, Cadetes, Stock, Usuarios y Ajustes; **no** ve Estaciones, Promoción, Nosotros ni Analíticas (por URL tampoco abren). En **Usuarios** solo aparecen cajeras, encargadas de delivery y cocina; en **Ajustes** solo Pedidos online y Tiempo estimado. | [ ] OK  [ ] FALLÓ |
 | G2 | Stock inicial | **Stock → Artículos → Nuevo artículo** (una bebida y una materia prima), **Guardar stock inicial**. | Aparecen en **Resumen** con su saldo y estado **Ok**; el **Historial** muestra el ajuste inicial. | [ ] OK  [ ] FALLÓ |
 | G3 | Rendición de materia prima | **Stock → Rendición de materia prima** (ya no existe **Consumo del día**): fecha de hoy, 12,5 kg a la materia prima, **Cerrar el día**; en el resumen, **Confirmar cierre** con doble toque. | Solo figura la materia prima (no las bebidas). El resumen muestra la fecha y solo el artículo cargado. "Rendición del … cerrada."; el saldo baja una sola vez (12,5, no 25) y el día aparece en **Rendiciones cerradas** con quién la cerró y la hora. | [ ] OK  [ ] FALLÓ |
 | G4 | Reponer | **Reponer stock**: artículo, cantidad, nota, **Cargar ingreso**. | Muestra el saldo nuevo; figura en el historial. | [ ] OK  [ ] FALLÓ |

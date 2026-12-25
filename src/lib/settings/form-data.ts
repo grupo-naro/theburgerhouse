@@ -27,3 +27,13 @@ export function settingsFromForm(fd: FormData) {
     estimateDeliveryHigh: num(fd, "estimateDeliveryHigh"),
   };
 }
+
+/** The encargado's estimate card: only the four minutes. */
+export function estimatesFromForm(fd: FormData) {
+  return {
+    estimateTakeawayLow: num(fd, "estimateTakeawayLow"),
+    estimateTakeawayHigh: num(fd, "estimateTakeawayHigh"),
+    estimateDeliveryLow: num(fd, "estimateDeliveryLow"),
+    estimateDeliveryHigh: num(fd, "estimateDeliveryHigh"),
+  };
+}

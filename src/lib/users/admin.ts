@@ -1,7 +1,8 @@
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
+import type { Role } from "@/lib/auth/roles";
 import { revokeUserSessions } from "@/lib/auth/session-store";
 import { pgError, UNEXPECTED, zodFieldErrors, type Result } from "@/lib/menu/admin";
 import { userInputSchema } from "./schemas";
@@ -18,6 +19,10 @@ import { userInputSchema } from "./schemas";
  *    runs in one transaction that first locks every active-admin row
  *    (`FOR UPDATE`, ordered by id), so two concurrent demotions serialize and
  *    the second one sees the first one's result.
+ *
+ * Scope: every function takes the roles the ACTOR may manage (`manageableRoles`
+ * from ./scope; omitted = all). A user outside it answers "El usuario no existe"
+ * (its existence is not revealed) and a role outside it is a field error.
  */
 
 type Conn = Db | DbTransaction;
@@ -28,6 +33,11 @@ const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 export const SELF_DEACTIVATE = "No podés desactivarte a vos mismo";
 export const LAST_ADMIN = "Tiene que quedar al menos un administrador activo";
 const USERNAME_TAKEN = "Ese nombre de usuario ya está en uso";
+const NOT_FOUND = "El usuario no existe";
+const ROLE_OUT_OF_SCOPE = "Elegí un rol";
+
+/** Omitted scope = every role (the admin). */
+const inScope = (roles: readonly Role[] | undefined, role: Role) => roles === undefined || roles.includes(role);
 
 export type AdminUser = Pick<typeof s.users.$inferSelect, "id" | "name" | "username" | "role" | "active">;
 export type AdminUserRow = AdminUser & { activeSessions: number };
@@ -68,10 +78,16 @@ function stateChangeError(
   return null;
 }
 
-export async function saveUser(db: Conn, input: unknown, actingUserId: number | null): Promise<Result<{ id: number }>> {
+export async function saveUser(
+  db: Conn,
+  input: unknown,
+  actingUserId: number | null,
+  roles?: readonly Role[],
+): Promise<Result<{ id: number }>> {
   const parsed = userInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error.issues) };
   const v = parsed.data;
+  if (!inScope(roles, v.role)) return { ok: false, fieldErrors: { role: ROLE_OUT_OF_SCOPE } };
   const usernameTaken = { ok: false as const, fieldErrors: { username: USERNAME_TAKEN } };
 
   try {
@@ -101,7 +117,7 @@ export async function saveUser(db: Conn, input: unknown, actingUserId: number | 
         .from(s.users)
         .where(eq(s.users.id, id))
         .for("update");
-      if (!target) return fail("El usuario no existe");
+      if (!target || !inScope(roles, target.role)) return fail(NOT_FOUND);
 
       const guard = stateChangeError(target, v, activeAdmins, actingUserId);
       if (guard) return fail(guard);
@@ -139,6 +155,7 @@ export async function setUserActive(
   id: number,
   active: boolean,
   actingUserId: number | null,
+  roles?: readonly Role[],
 ): Promise<Result<null>> {
   if (!Number.isInteger(id) || id <= 0) return fail("Usuario inválido");
   try {
@@ -149,7 +166,7 @@ export async function setUserActive(
         .from(s.users)
         .where(eq(s.users.id, id))
         .for("update");
-      if (!target) return fail("El usuario no existe");
+      if (!target || !inScope(roles, target.role)) return fail(NOT_FOUND);
       const guard = stateChangeError(target, { role: target.role, active }, activeAdmins, actingUserId);
       if (guard) return fail(guard);
       // Deactivating keeps the sessions: those screens show "desactivado" and come back on reactivation.
@@ -163,11 +180,11 @@ export async function setUserActive(
 }
 
 /** "Cerrar sesiones": signs the user out everywhere (no other change). */
-export async function revokeAllSessionsForUser(db: Conn, id: number): Promise<Result<null>> {
+export async function revokeAllSessionsForUser(db: Conn, id: number, roles?: readonly Role[]): Promise<Result<null>> {
   if (!Number.isInteger(id) || id <= 0) return fail("Usuario inválido");
   try {
-    const [user] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.id, id));
-    if (!user) return fail("El usuario no existe");
+    const [user] = await db.select({ id: s.users.id, role: s.users.role }).from(s.users).where(eq(s.users.id, id));
+    if (!user || !inScope(roles, user.role)) return fail(NOT_FOUND);
     await revokeUserSessions(db, id);
     return ok(null);
   } catch {
@@ -177,19 +194,20 @@ export async function revokeAllSessionsForUser(db: Conn, id: number): Promise<Re
 }
 
 /** Users by name with how many unexpired sessions each has. Safe columns only. */
-export async function listUsers(db: Conn, now: Date = new Date()): Promise<AdminUserRow[]> {
+export async function listUsers(db: Conn, now: Date = new Date(), roles?: readonly Role[]): Promise<AdminUserRow[]> {
   // "users"."id" is spelled out: drizzle renders single-table columns unqualified.
   const activeSessions = sql<number>`(select count(*)::int from ${s.sessions} where ${s.sessions.userId} = "users"."id" and ${s.sessions.expiresAt} > ${now.toISOString()}::timestamptz)`;
   const rows = await db
     .select({ ...safeColumns, activeSessions })
     .from(s.users)
+    .where(roles === undefined ? undefined : inArray(s.users.role, [...roles]))
     .orderBy(asc(s.users.name), asc(s.users.id));
   return rows.map((r) => ({ ...r, activeSessions: Number(r.activeSessions) }));
 }
 
-export async function getUserForAdmin(db: Conn, id: number): Promise<AdminUser | null> {
+export async function getUserForAdmin(db: Conn, id: number, roles?: readonly Role[]): Promise<AdminUser | null> {
   const [row] = await db.select(safeColumns).from(s.users).where(eq(s.users.id, id));
-  return row ?? null;
+  return row && inScope(roles, row.role) ? row : null;
 }
 
 export { userInputSchema } from "./schemas";

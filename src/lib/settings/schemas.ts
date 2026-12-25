@@ -28,6 +28,25 @@ const estimateMinutes = z
   .min(5, "Mínimo 5 minutos")
   .max(240, "Máximo 240 minutos");
 
+type EstimateValues = Record<"estimateTakeawayLow" | "estimateTakeawayHigh" | "estimateDeliveryLow" | "estimateDeliveryHigh", number>;
+
+/** «hasta» must be greater than «desde», for retiro and delivery. Shared by Ajustes and the encargado's estimate card. */
+function checkEstimateRanges(v: EstimateValues, ctx: z.RefinementCtx) {
+  for (const [low, high] of [["estimateTakeawayLow", "estimateTakeawayHigh"], ["estimateDeliveryLow", "estimateDeliveryHigh"]] as const) {
+    if (v[high] <= v[low]) ctx.addIssue({ code: "custom", path: [high], message: "Tiene que ser mayor que el «desde»" });
+  }
+}
+
+/** Only the four estimate minutes (the encargado's card in Ajustes). Unknown keys are dropped. */
+export const estimatesInputSchema = z
+  .object({
+    estimateTakeawayLow: estimateMinutes,
+    estimateTakeawayHigh: estimateMinutes,
+    estimateDeliveryLow: estimateMinutes,
+    estimateDeliveryHigh: estimateMinutes,
+  })
+  .superRefine(checkEstimateRanges);
+
 export const settingsInputSchema = z.object({
   storeName: z.string().trim().min(1, "Ingresá el nombre del local").max(80, "Máximo 80 caracteres"),
   storeAddress: text(200),
@@ -55,10 +74,6 @@ export const settingsInputSchema = z.object({
   estimateTakeawayHigh: estimateMinutes,
   estimateDeliveryLow: estimateMinutes,
   estimateDeliveryHigh: estimateMinutes,
-}).superRefine((v, ctx) => {
-  for (const [low, high] of [["estimateTakeawayLow", "estimateTakeawayHigh"], ["estimateDeliveryLow", "estimateDeliveryHigh"]] as const) {
-    if (v[high] <= v[low]) ctx.addIssue({ code: "custom", path: [high], message: "Tiene que ser mayor que el «desde»" });
-  }
-});
+}).superRefine(checkEstimateRanges);
 
 export type SettingsInput = z.input<typeof settingsInputSchema>;

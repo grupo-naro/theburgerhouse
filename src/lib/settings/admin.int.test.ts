@@ -4,7 +4,7 @@ import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { DEFAULT_CLOSED_MESSAGE, DEFAULT_SETTINGS, getAcceptingOrders, getClosedMessage, getSettings } from "./index";
-import { saveSettings, setAcceptingOrders } from "./admin";
+import { saveEstimates, saveSettings, setAcceptingOrders } from "./admin";
 
 const db = () => testDb();
 const input = (over: Record<string, unknown> = {}) => ({
@@ -142,5 +142,27 @@ describe("getBusinessDayCutoff", () => {
     expect(await getBusinessDayCutoff(db())).toBe("04:30");
     await db().update(s.settings).set({ value: "banana" }).where(eq(s.settings.key, "business_day_cutoff"));
     expect(await getBusinessDayCutoff(db())).toBe("06:00");
+  });
+});
+
+describe("saveEstimates (the encargado's card)", () => {
+  const est = { estimateTakeawayLow: 30, estimateTakeawayHigh: 40, estimateDeliveryLow: 50, estimateDeliveryHigh: 70 };
+  it("writes only the four estimate keys and leaves every other setting as it was", async () => {
+    expect(await saveSettings(db(), input())).toEqual({ ok: true, data: null });
+    const before = await getSettings(db());
+    expect(await saveEstimates(db(), est)).toEqual({ ok: true, data: null });
+    expect(await getSettings(db())).toEqual({ ...before, ...est });
+  });
+  it("ignores any other field sent along", async () => {
+    expect(await saveSettings(db(), input())).toEqual({ ok: true, data: null });
+    expect(await saveEstimates(db(), { ...est, bankCbu: "9999999999999999999999", acceptingOrders: false })).toMatchObject({ ok: true });
+    const after = await getSettings(db());
+    expect(after.bankCbu).toBe("0123456789012345678901");
+    expect(after.acceptingOrders).toBe(true);
+  });
+  it("applies the same rules as Ajustes (range, «hasta» greater than «desde») and writes nothing on error", async () => {
+    expect(await saveEstimates(db(), { ...est, estimateTakeawayLow: 2 })).toMatchObject({ ok: false, fieldErrors: { estimateTakeawayLow: expect.any(String) } });
+    expect(await saveEstimates(db(), { ...est, estimateDeliveryHigh: 50 })).toMatchObject({ ok: false, fieldErrors: { estimateDeliveryHigh: expect.any(String) } });
+    expect(await getSettings(db())).toEqual(DEFAULT_SETTINGS);
   });
 });

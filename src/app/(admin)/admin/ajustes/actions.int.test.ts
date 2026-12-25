@@ -5,7 +5,7 @@ vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/settings/cache", () => ({ SETTINGS_CACHE_TAG: "settings", invalidateSettings: vi.fn() }));
 vi.mock("@/lib/settings/admin", async (importOriginal) => {
   const m = await importOriginal<typeof import("@/lib/settings/admin")>();
-  return { ...m, saveSettings: vi.fn(m.saveSettings), setAcceptingOrders: vi.fn(m.setAcceptingOrders) };
+  return { ...m, saveSettings: vi.fn(m.saveSettings), saveEstimates: vi.fn(m.saveEstimates), setAcceptingOrders: vi.fn(m.setAcceptingOrders) };
 });
 
 import { eq } from "drizzle-orm";
@@ -21,7 +21,7 @@ import { form, redirectOf } from "@/test-support/next-mocks";
 import { hasAnalyticsPin } from "@/lib/analytics/pin";
 import { resetPinRateLimit } from "@/lib/analytics/pin-rate-limit";
 import { hashPassword } from "@/lib/auth/password";
-import { saveSettingsAction, setAnalyticsPinAction, toggleAcceptingOrdersAction } from "./actions";
+import { saveEstimatesAction, saveSettingsAction, setAnalyticsPinAction, toggleAcceptingOrdersAction } from "./actions";
 
 const session = (role: "admin" | "cajera"): AuthSession => ({
   user: { id: 1, name: "U", username: "u", role },
@@ -58,14 +58,25 @@ beforeEach(async () => {
 });
 afterAll(closeDb);
 
+const asEncargado = () =>
+  vi.mocked(requireRole).mockImplementation(async (...roles) =>
+    assertRole({ user: { id: 2, name: "E", username: "e", role: "encargado" }, stationId: null, stationKind: null, sessionId: "x" }, roles),
+  );
+const estimates = (over: Record<string, string> = {}) =>
+  form({ estimateTakeawayLow: "30", estimateTakeawayHigh: "40", estimateDeliveryLow: "50", estimateDeliveryHigh: "70", ...over });
+
 describe("authorization", () => {
-  const calls: [string, () => Promise<unknown>, () => unknown][] = [
-    ["saveSettingsAction", () => saveSettingsAction(prev, valid()), () => core.saveSettings],
+  const managerCalls: [string, () => Promise<unknown>, () => unknown][] = [
     [
       "toggleAcceptingOrdersAction",
       () => toggleAcceptingOrdersAction(prev, form({ value: "false" })),
       () => core.setAcceptingOrders,
     ],
+    ["saveEstimatesAction", () => saveEstimatesAction(prev, estimates()), () => core.saveEstimates],
+  ];
+  const calls: [string, () => Promise<unknown>, () => unknown][] = [
+    ["saveSettingsAction", () => saveSettingsAction(prev, valid()), () => core.saveSettings],
+    ...managerCalls,
   ];
   it.each(calls)("%s: cajera gets an error and the core is never called", async (_n, run, spy) => {
     asCajera();
@@ -74,14 +85,18 @@ describe("authorization", () => {
     expect(invalidateSettings).not.toHaveBeenCalled();
     expect(await testDb().select().from(s.settings)).toHaveLength(0);
   });
-  it.each(calls)("%s: encargado is refused by the real role check and the core is never called", async (_n, run, spy) => {
-    // The role list passed to requireRole decides: only an admin passes.
-    vi.mocked(requireRole).mockImplementation(async (...roles) =>
-      assertRole({ user: { id: 2, name: "E", username: "e", role: "encargado" }, stationId: null, stationKind: null, sessionId: "x" }, roles),
-    );
-    expect(((await run()) as { error?: string }).error).toBeTruthy();
-    expect(spy()).not.toHaveBeenCalled();
+  it("saveSettingsAction: encargado is refused by the real role check and nothing is stored", async () => {
+    // The role list passed to requireRole decides: the full form is admin only.
+    asEncargado();
+    expect((await saveSettingsAction(prev, valid())).error).toBeTruthy();
+    expect(core.saveSettings).not.toHaveBeenCalled();
     expect(await testDb().select().from(s.settings)).toHaveLength(0);
+  });
+  it.each(managerCalls)("%s: the encargado passes the real role check", async (_n, run, spy) => {
+    asEncargado();
+    expect(((await run()) as { error?: string }).error).toBeUndefined();
+    expect(spy()).toHaveBeenCalledTimes(1);
+    expect(invalidateSettings).toHaveBeenCalledTimes(1);
   });
   it.each(calls)("%s: anonymous is sent to /login", async (_n, run, spy) => {
     anonymous();
@@ -171,5 +186,24 @@ describe("setAnalyticsPinAction", () => {
     await seedAdmin();
     expect(await setAnalyticsPinAction(prev, pinForm("secreta"))).toEqual({ message: "PIN de analíticas guardado" });
     expect(await hasAnalyticsPin(testDb())).toBe(true);
+  });
+});
+
+describe("saveEstimatesAction", () => {
+  it("saves only the estimates, invalidates once and reports success", async () => {
+    asAdmin();
+    expect(await saveEstimatesAction(prev, estimates({ bankCbu: "9999999999999999999999" }))).toEqual({ message: "Tiempo estimado guardado" });
+    const st = await getSettings(testDb());
+    expect(st).toMatchObject({ estimateTakeawayLow: 30, estimateTakeawayHigh: 40, estimateDeliveryLow: 50, estimateDeliveryHigh: 70 });
+    expect(st.bankCbu).not.toBe("9999999999999999999999");
+    expect(invalidateSettings).toHaveBeenCalledTimes(1);
+  });
+  it("validation failure: field errors, values echoed, nothing invalidated or stored", async () => {
+    asAdmin();
+    const r = await saveEstimatesAction(prev, estimates({ estimateDeliveryHigh: "40" }));
+    expect(r.fieldErrors?.estimateDeliveryHigh).toBeTruthy();
+    expect(r.values?.estimateDeliveryHigh).toBe("40");
+    expect(invalidateSettings).not.toHaveBeenCalled();
+    expect(await testDb().select().from(s.settings)).toHaveLength(0);
   });
 });

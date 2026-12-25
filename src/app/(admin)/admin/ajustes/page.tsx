@@ -7,13 +7,16 @@ import { requireSessionOrRedirect } from "@/lib/auth/guards";
 import { getSettings } from "@/lib/settings";
 import { toggleAcceptingOrdersAction } from "./actions";
 import { AnalyticsPinForm } from "./_components/analytics-pin-form";
+import { EstimatesForm } from "./_components/estimates-form";
 import { SettingsForm } from "./_components/settings-form";
 
 export const metadata = { title: "Ajustes · Administración" };
 
 export default async function AdminSettingsPage() {
-  await requireSessionOrRedirect(["admin"], "/admin/ajustes");
-  const [settings, hasPin] = await Promise.all([getSettings(getDb()), hasAnalyticsPin(getDb())]);
+  const session = await requireSessionOrRedirect(["admin", "encargado"], "/admin/ajustes");
+  const isAdmin = session.user.role === "admin";
+  // The encargado's Ajustes: only the open/closed switch and the estimate card (no store data, bank, hours or PIN).
+  const [settings, hasPin] = await Promise.all([getSettings(getDb()), isAdmin ? hasAnalyticsPin(getDb()) : false]);
   return (
     <section className="flex flex-col gap-5">
       <h1 className="font-display text-3xl font-extrabold text-brand-600">Ajustes</h1>
@@ -21,8 +24,9 @@ export default async function AdminSettingsPage() {
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-xl font-extrabold">Pedidos online</h2>
           <p className="text-sm text-ink-muted">
-            Si los pausás, la tienda muestra el cartel de local cerrado (con el mensaje que elijas más abajo) y no se pueden
-            crear pedidos nuevos.
+            {isAdmin
+              ? "Si los pausás, la tienda muestra el cartel de local cerrado (con el mensaje que elijas más abajo) y no se pueden crear pedidos nuevos."
+              : "Si los pausás, la tienda muestra el cartel de local cerrado y no se pueden crear pedidos nuevos."}
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -40,26 +44,40 @@ export default async function AdminSettingsPage() {
           </ActionButton>
         </div>
       </Card>
-      <SettingsForm
-        initial={{
-          storeName: settings.storeName,
-          storeAddress: settings.storeAddress,
-          storePhone: settings.storePhone,
-          whatsapp: settings.whatsapp,
-          bankAlias: settings.bankAlias,
-          bankCbu: settings.bankCbu,
-          acceptingOrders: settings.acceptingOrders,
-          openingHoursText: settings.openingHoursText,
-          businessDayCutoff: settings.businessDayCutoff,
-          estimateTakeawayLow: settings.estimateTakeawayLow,
-          estimateTakeawayHigh: settings.estimateTakeawayHigh,
-          estimateDeliveryLow: settings.estimateDeliveryLow,
-          estimateDeliveryHigh: settings.estimateDeliveryHigh,
-          closedMessage: settings.closedMessage,
-          instagram: settings.instagram,
-        }}
-      />
-      <AnalyticsPinForm hasPin={hasPin} />
+      {isAdmin ? null : (
+        <EstimatesForm
+          initial={{
+            estimateTakeawayLow: settings.estimateTakeawayLow,
+            estimateTakeawayHigh: settings.estimateTakeawayHigh,
+            estimateDeliveryLow: settings.estimateDeliveryLow,
+            estimateDeliveryHigh: settings.estimateDeliveryHigh,
+          }}
+        />
+      )}
+      {isAdmin ? (
+        <>
+          <SettingsForm
+            initial={{
+              storeName: settings.storeName,
+              storeAddress: settings.storeAddress,
+              storePhone: settings.storePhone,
+              whatsapp: settings.whatsapp,
+              bankAlias: settings.bankAlias,
+              bankCbu: settings.bankCbu,
+              acceptingOrders: settings.acceptingOrders,
+              openingHoursText: settings.openingHoursText,
+              businessDayCutoff: settings.businessDayCutoff,
+              estimateTakeawayLow: settings.estimateTakeawayLow,
+              estimateTakeawayHigh: settings.estimateTakeawayHigh,
+              estimateDeliveryLow: settings.estimateDeliveryLow,
+              estimateDeliveryHigh: settings.estimateDeliveryHigh,
+              closedMessage: settings.closedMessage,
+              instagram: settings.instagram,
+            }}
+          />
+          <AnalyticsPinForm hasPin={hasPin} />
+        </>
+      ) : null}
     </section>
   );
 }

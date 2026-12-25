@@ -228,3 +228,56 @@ describe("listUsers", () => {
     expect(await hashPassword("x")).toMatch(/^scrypt\$/);
   });
 });
+
+describe("scope: the encargado manages only cajera / encargada_delivery / cocina", () => {
+  const STAFF = ["cajera", "encargada_delivery", "cocina"] as const;
+  const NOT_FOUND = { ok: false, error: "El usuario no existe" };
+
+  it("lists and reads only users inside the scope", async () => {
+    const admin = await create({ username: "jefe", role: "admin" });
+    const enc = await create({ username: "enc", role: "encargado" });
+    const caja = await create({ username: "caja", role: "cajera" });
+    const coc = await create({ username: "coc", role: "cocina" });
+    expect((await listUsers(db(), new Date(), STAFF)).map((u) => u.id).sort()).toEqual([caja, coc].sort());
+    expect(await getUserForAdmin(db(), admin, STAFF)).toBeNull();
+    expect(await getUserForAdmin(db(), enc, STAFF)).toBeNull();
+    expect(await getUserForAdmin(db(), caja, STAFF)).toMatchObject({ id: caja });
+    expect(await listUsers(db())).toHaveLength(4);
+  });
+
+  it("creates only roles inside the scope", async () => {
+    for (const role of ["admin", "encargado"]) {
+      expect(await saveUser(db(), input({ username: `x${role}`, role }), null, STAFF)).toMatchObject({
+        ok: false,
+        fieldErrors: { role: expect.any(String) },
+      });
+    }
+    expect(await db().select().from(s.users)).toHaveLength(0);
+    expect(await saveUser(db(), input({ role: "cocina" }), null, STAFF)).toMatchObject({ ok: true });
+  });
+
+  it("cannot edit a user outside the scope, nor promote one inside it", async () => {
+    const admin = await create({ username: "jefe", role: "admin" });
+    const caja = await create({ username: "caja", role: "cajera" });
+    expect(await saveUser(db(), input({ id: admin, username: "jefe", role: "cajera", password: "" }), null, STAFF)).toEqual(NOT_FOUND);
+    expect((await row(admin)).role).toBe("admin");
+    expect(await saveUser(db(), input({ id: caja, username: "caja", role: "admin", password: "" }), null, STAFF)).toMatchObject({
+      ok: false,
+      fieldErrors: { role: expect.any(String) },
+    });
+    expect((await row(caja)).role).toBe("cajera");
+    expect(await saveUser(db(), input({ id: caja, username: "caja", role: "encargada_delivery", password: "nueva-clave-1" }), null, STAFF)).toMatchObject({ ok: true });
+    expect(await verifyPassword("nueva-clave-1", (await row(caja)).passwordHash)).toBe(true);
+  });
+
+  it("cannot deactivate or sign out a user outside the scope", async () => {
+    const admin = await create({ username: "jefe", role: "admin" });
+    await createSession(db(), { userId: admin });
+    expect(await setUserActive(db(), admin, false, null, STAFF)).toEqual(NOT_FOUND);
+    expect(await revokeAllSessionsForUser(db(), admin, STAFF)).toEqual(NOT_FOUND);
+    expect((await row(admin)).active).toBe(true);
+    expect(await sessionCount(admin)).toBe(1);
+    const caja = await create({ username: "caja", role: "cajera" });
+    expect(await setUserActive(db(), caja, false, null, STAFF)).toMatchObject({ ok: true });
+  });
+});

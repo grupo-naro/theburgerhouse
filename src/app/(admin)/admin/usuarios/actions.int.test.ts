@@ -44,7 +44,7 @@ afterAll(closeDb);
 
 const newUser = (over: Record<string, string> = {}) =>
   form({ name: "Cora", username: "Cora", role: "cajera", active: "on", password: "password-1", ...over });
-async function insertUser(username: string, role: "admin" | "cajera" = "cajera") {
+async function insertUser(username: string, role: "admin" | "cajera" | "encargado" | "cocina" = "cajera") {
   const [u] = await testDb()
     .insert(s.users)
     .values({ name: username, username, passwordHash: "h", role })
@@ -65,15 +65,7 @@ describe("authorization", () => {
     expect(invalidateUsers).not.toHaveBeenCalled();
     expect(await testDb().select().from(s.users)).toHaveLength(0);
   });
-  it.each(calls)("%s: encargado is refused by the real role check and the core is never called", async (_n, run, spy) => {
-    // The role list passed to requireRole decides: only an admin passes.
-    vi.mocked(requireRole).mockImplementation(async (...roles) =>
-      assertRole({ user: { id: 2, name: "E", username: "e", role: "encargado" }, stationId: null, stationKind: null, sessionId: "x" }, roles),
-    );
-    expect(((await run()) as { error?: string }).error).toBeTruthy();
-    expect(spy()).not.toHaveBeenCalled();
-    expect(await testDb().select().from(s.users)).toHaveLength(0);
-  });
+
   it.each(calls)("%s: anonymous is sent to /login", async (_n, run, spy) => {
     anonymous();
     expect(await redirectOf(run())).toBe("/login");
@@ -172,5 +164,46 @@ describe("revokeSessionsAction", () => {
     expect((await revokeSessionsAction(prev, form({ id: "999" }))).error).toBeTruthy();
     expect((await revokeSessionsAction(prev, form({ id: "zz" }))).error).toBeTruthy();
     expect(invalidateUsers).not.toHaveBeenCalled();
+  });
+});
+
+describe("encargado: real role check, scope from the session", () => {
+  const asEncargado = (id = 99) =>
+    vi.mocked(requireRole).mockImplementation(async (...roles) =>
+      assertRole({ user: { id, name: "E", username: "e", role: "encargado" }, stationId: null, stationKind: null, sessionId: "x" }, roles),
+    );
+  const NOT_FOUND = "El usuario no existe";
+
+  it("creates a cajera and is sent back to the list", async () => {
+    asEncargado();
+    expect(await redirectOf(saveUserAction(prev, newUser()))).toBe("/admin/usuarios");
+    expect(await testDb().select().from(s.users)).toHaveLength(1);
+  });
+  it("cannot create an admin or an encargado", async () => {
+    asEncargado();
+    for (const role of ["admin", "encargado"]) {
+      const r = await saveUserAction(prev, newUser({ username: `x${role}`, role }));
+      expect(r.fieldErrors?.role).toBeTruthy();
+    }
+    expect(await testDb().select().from(s.users)).toHaveLength(0);
+    expect(invalidateUsers).not.toHaveBeenCalled();
+  });
+  it("cannot edit, deactivate or sign out an admin; the admin stays untouched", async () => {
+    const admin = await insertUser("jefe", "admin");
+    await createSession(testDb(), { userId: admin });
+    asEncargado();
+    expect((await saveUserAction(prev, newUser({ id: String(admin), username: "jefe", role: "cajera", password: "otra-clave-1" }))).error).toBe(NOT_FOUND);
+    expect((await toggleUserActiveAction(prev, form({ id: String(admin), value: "false" }))).error).toBe(NOT_FOUND);
+    expect((await revokeSessionsAction(prev, form({ id: String(admin) }))).error).toBe(NOT_FOUND);
+    const [u] = await testDb().select().from(s.users).where(eq(s.users.id, admin));
+    expect(u).toMatchObject({ role: "admin", active: true, passwordHash: "h" });
+    expect(await testDb().select().from(s.sessions).where(eq(s.sessions.userId, admin))).toHaveLength(1);
+    expect(invalidateUsers).not.toHaveBeenCalled();
+  });
+  it("deactivates a cocina user", async () => {
+    const coc = await insertUser("coc", "cocina");
+    asEncargado();
+    expect(await toggleUserActiveAction(prev, form({ id: String(coc), value: "false" }))).toEqual({});
+    expect(invalidateUsers).toHaveBeenCalledTimes(1);
   });
 });

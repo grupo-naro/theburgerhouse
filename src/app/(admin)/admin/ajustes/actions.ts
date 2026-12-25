@@ -3,11 +3,11 @@
 import { getDb } from "@/db/client";
 import { setAnalyticsPin } from "@/lib/analytics/pin";
 import { GENERIC_ACTION_ERROR, quick, toState } from "@/lib/admin/action-helpers";
-import { authorizeAdmin, type ActionState } from "@/lib/menu/action-state";
+import { authorizeAdmin, authorizeManager, type ActionState } from "@/lib/menu/action-state";
 import { parseBoolValue } from "@/lib/menu/form-data";
-import { saveSettings, setAcceptingOrders } from "@/lib/settings/admin";
+import { saveEstimates, saveSettings, setAcceptingOrders } from "@/lib/settings/admin";
 import { invalidateSettings } from "@/lib/settings/cache";
-import { settingsFromForm } from "@/lib/settings/form-data";
+import { estimatesFromForm, settingsFromForm } from "@/lib/settings/form-data";
 
 /** Thin wrappers: authorize -> parse FormData -> core (zod inside) -> invalidate. */
 
@@ -25,12 +25,31 @@ export async function saveSettingsAction(_prev: ActionState, fd: FormData): Prom
   return { message: "Ajustes guardados" };
 }
 
-/** Quick open/closed switch on the page. */
+/** The estimate card (admin and encargado): writes only the four estimate minutes. */
+export async function saveEstimatesAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const auth = await authorizeManager();
+  if ("state" in auth) return auth.state;
+  let result;
+  try {
+    result = await saveEstimates(getDb(), estimatesFromForm(fd));
+  } catch {
+    return { error: GENERIC_ACTION_ERROR };
+  }
+  if (!result.ok) return toState(result, fd);
+  invalidateSettings();
+  return { message: "Tiempo estimado guardado" };
+}
+
+/** Quick open/closed switch on the page (admin and encargado). */
 export async function toggleAcceptingOrdersAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  return quick(() => {
-    const value = parseBoolValue(fd);
-    return value === null ? null : setAcceptingOrders(getDb(), value);
-  }, invalidateSettings);
+  return quick(
+    () => {
+      const value = parseBoolValue(fd);
+      return value === null ? null : setAcceptingOrders(getDb(), value);
+    },
+    invalidateSettings,
+    "manager",
+  );
 }
 
 /** Analytics PIN: separate form; needs the logged-in admin's password. Secrets are never echoed back. */
