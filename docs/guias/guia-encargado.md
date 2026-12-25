@@ -42,12 +42,13 @@ Más abajo, en **Rendiciones cerradas**, ves los dos últimos días cerrados: la
 
 **Administración → Usuarios**: ves y manejás solo a las **cajeras**, **encargadas de delivery** y **cocina**. Podés crear un usuario (**Nuevo usuario**), cambiarle el nombre, el rol (entre esos tres) o la contraseña (**Editar**), **Desactivar**lo y **Cerrar sesiones**. Los administradores y encargados no te aparecen: esos los maneja el administrador.
 
-## Pausar la tienda y el tiempo estimado
+## Pausar la tienda, el tiempo estimado y el mensaje de «en camino»
 
-**Administración → Ajustes** te muestra dos cosas:
+**Administración → Ajustes** te muestra tres cosas:
 
 - **Pedidos online**: **Pausar pedidos** cierra la tienda (el cliente ve el cartel de local cerrado y no puede pedir); **Reanudar pedidos** la vuelve a abrir.
 - **Tiempo estimado que ve el cliente**: los minutos «desde / hasta» de **Retiro** y **Delivery**. Cambialos y tocá **Guardar tiempo estimado**. Para un rato de mucho trabajo usá mejor el botón **Demora** de la barra de arriba (suma minutos sin tocar estos).
+- **Mensaje de pedido en camino**: el WhatsApp que se le abre al cliente con el botón **Avisar que salió** (en Listos y En camino). Escribilo como quieras (podés usar emojis y saltos de línea, hasta 500 caracteres) y tocá **Guardar mensaje**. Si lo dejás vacío, vuelve el mensaje de fábrica.
 
 ## La alerta "Productos faltantes de stock"
 

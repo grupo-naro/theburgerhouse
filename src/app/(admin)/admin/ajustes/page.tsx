@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { toggleAcceptingOrdersAction } from "./actions";
 import { AnalyticsPinForm } from "./_components/analytics-pin-form";
 import { EstimatesForm } from "./_components/estimates-form";
+import { OnTheWayMessageForm } from "./_components/on-the-way-message-form";
 import { SettingsForm } from "./_components/settings-form";
 
 export const metadata = { title: "Ajustes · Administración" };
@@ -15,7 +16,7 @@ export const metadata = { title: "Ajustes · Administración" };
 export default async function AdminSettingsPage() {
   const session = await requireSessionOrRedirect(["admin", "encargado"], "/admin/ajustes");
   const isAdmin = session.user.role === "admin";
-  // The encargado's Ajustes: only the open/closed switch and the estimate card (no store data, bank, hours or PIN).
+  // The encargado's Ajustes: the open/closed switch, the estimate card and the on-the-way message (no store data, bank, hours or PIN).
   const [settings, hasPin] = await Promise.all([getSettings(getDb()), isAdmin ? hasAnalyticsPin(getDb()) : false]);
   return (
     <section className="flex flex-col gap-5">
@@ -54,6 +55,7 @@ export default async function AdminSettingsPage() {
           }}
         />
       )}
+      <OnTheWayMessageForm initial={settings.onTheWayMessage} />
       {isAdmin ? (
         <>
           <SettingsForm

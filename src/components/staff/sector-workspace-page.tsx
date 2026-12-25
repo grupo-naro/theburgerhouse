@@ -9,6 +9,7 @@ import { getMenu } from "@/lib/menu/queries";
 import { parseTab } from "@/lib/caja/workspaces";
 import { listFailedPrintJobs, listPendingApproval, listRecentProcessed } from "@/lib/orders/caja-queries";
 import { getDispatchBoard } from "@/lib/orders/dispatch-queries";
+import { getOnTheWayMessage } from "@/lib/settings";
 import type { Sector } from "@/lib/orders/sector";
 
 type Config = { sector: Sector; path: string; title: string; /** Which orders of the sector the screen shows (null = every channel). */ channel: "web" | "counter" | null };
@@ -46,7 +47,7 @@ export async function SectorWorkspacePage({
   const now = new Date();
   const scope = { sector, channel } as const;
   // The order editor picks products from the public menu (cached): edit / add buttons exist only in these workspaces.
-  const [menu, pending, recent, board, failed] = await Promise.all([
+  const [menu, pending, recent, board, failed, onTheWayMessage] = await Promise.all([
     getMenu(),
     // Only Mostrador approves: the cashier approves every app order, delivery included (the delivery manager has no list).
     approves ? listPendingApproval(db, { now, sector, channel: "web" }) : Promise.resolve([]),
@@ -55,6 +56,8 @@ export async function SectorWorkspacePage({
     getDispatchBoard(db, { now, ...scope }),
     // Failed tickets belong to the station: shown on Mostrador only. Delivery stations never print.
     session.stationId === null || !approves ? Promise.resolve([]) : listFailedPrintJobs(db, session.stationId, { sector: isManager(session.user.role) ? null : sector }),
+    // The «Avisar que salió» text (Ajustes), read fresh on every load.
+    getOnTheWayMessage(db),
   ]);
 
   return (
@@ -76,6 +79,7 @@ export async function SectorWorkspacePage({
           path={path}
           approves={approves}
           ownsTitle={!shellAlerts}
+          onTheWayMessage={onTheWayMessage}
         />
         </EditorMenuProvider>
       </ToastProvider>

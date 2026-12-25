@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { currentSettings, findCadet, findProduct, findUser, setAcceptingOrders, settingValue } from "./helpers/db";
+import { placeReady } from "./helpers/despacho";
 import { authFile } from "./helpers/users";
 
 const uid = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
@@ -63,7 +64,7 @@ test.describe("encargado", () => {
     expect((await findCadet(name)).phone).toBe("11 4444-5555");
   });
 
-  test("Ajustes shows only the open/closed switch and the estimate card, and both work", async ({ page }) => {
+  test("Ajustes shows only the open/closed switch, the estimate card and the on-the-way message, and they work", async ({ page }) => {
     const before = await currentSettings();
     try {
       await page.goto("/admin/ajustes");
@@ -95,6 +96,32 @@ test.describe("encargado", () => {
       await page.getByLabel("Retiro: hasta").fill(String(before.estimateTakeawayHigh));
       await page.getByRole("button", { name: "Guardar tiempo estimado" }).click();
       await expect(page.getByText("Tiempo estimado guardado")).toBeVisible();
+    }
+  });
+
+  test("edits the «Avisar que salió» message in Ajustes and the delivery board's WhatsApp link carries it", async ({ page, context }) => {
+    const DEFAULT = "TU PEDIDO ESTÁ EN CAMINO🛵\nPor favor esperar atentx al delivery, te lo agradecemos, que lo disfrutes y no olvides etiquetarnos en instagram*🍔🍟\nTheburgerhouse_828📲";
+    const mine = `Sale ya ${uid()} 🛵\nGracias por elegirnos`;
+    await context.route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
+    try {
+      await page.goto("/admin/ajustes");
+      const box = page.getByLabel("Mensaje", { exact: true });
+      await expect(box).toHaveValue(DEFAULT);
+      await box.fill(mine);
+      await page.getByRole("button", { name: "Guardar mensaje" }).click();
+      await expect(page.getByText("Mensaje guardado")).toBeVisible();
+      expect(await settingValue("on_the_way_message")).toBe(mine);
+
+      const o = await placeReady({ fulfillment: "delivery", paymentMethod: "cash" });
+      await page.goto("/delivery?tab=ready");
+      const notify = page.locator(`[data-testid="dispatch-card"][data-order-number="${o.number}"]`).getByTestId("notify-customer");
+      await expect(notify).toHaveAttribute("href", `https://wa.me/${o.whatsappDigits}?text=${encodeURIComponent(mine)}`);
+    } finally {
+      // Blank = back to the factory text (other specs expect it).
+      await page.goto("/admin/ajustes");
+      await page.getByLabel("Mensaje", { exact: true }).fill("");
+      await page.getByRole("button", { name: "Guardar mensaje" }).click();
+      await expect(page.getByText("Mensaje guardado")).toBeVisible();
     }
   });
 

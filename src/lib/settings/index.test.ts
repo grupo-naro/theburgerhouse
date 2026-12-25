@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CLOSED_MESSAGE, DEFAULT_SETTINGS, parseSettings } from "./index";
+import { DEFAULT_ON_THE_WAY_MESSAGE } from "@/lib/despacho/notify";
 
 describe("parseSettings", () => {
   it("returns the documented defaults for an empty table", () => {
@@ -21,6 +22,7 @@ describe("parseSettings", () => {
       estimateDeliveryHigh: 65,
       closedMessage: "Por el momento no estamos tomando pedidos.",
       instagram: "",
+      onTheWayMessage: DEFAULT_ON_THE_WAY_MESSAGE,
     });
   });
   it("reads known keys and merges the rest with defaults", () => {
@@ -80,6 +82,12 @@ describe("parseSettings", () => {
     );
     for (const v of ["", "   ", 42, null]) {
       expect(parseSettings([{ key: "closed_message", value: v }]).closedMessage).toBe(DEFAULT_CLOSED_MESSAGE);
+    }
+  });
+  it("reads the on-the-way message (line breaks kept); a blank or garbage one falls back to the factory text", () => {
+    expect(parseSettings([{ key: "on_the_way_message", value: "  Ya sale 🛵\nGracias  " }]).onTheWayMessage).toBe("Ya sale 🛵\nGracias");
+    for (const v of ["", "  \n ", 42, null]) {
+      expect(parseSettings([{ key: "on_the_way_message", value: v }]).onTheWayMessage).toBe(DEFAULT_ON_THE_WAY_MESSAGE);
     }
   });
   it("ignores unknown keys", () => {

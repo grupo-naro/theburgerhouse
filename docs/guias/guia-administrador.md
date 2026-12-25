@@ -6,7 +6,7 @@ generales: **Vista general** (`/caja`) y **Tablero general** (`/despacho`). El a
 
 ## Menú de Administración
 
-**Menú · Modificadores · Cadetes · Stock · Usuarios · Estaciones · Promoción · Ajustes**. (El **encargado** ve Menú, Modificadores, Cadetes y Stock, y una parte de **Usuarios** —solo cajeras, encargadas de delivery y cocina— y de **Ajustes** —solo pausar/reanudar pedidos y el tiempo estimado—. No ve Estaciones, Promoción, Nosotros ni Analíticas.)
+**Menú · Modificadores · Cadetes · Stock · Usuarios · Estaciones · Promoción · Ajustes**. (El **encargado** ve Menú, Modificadores, Cadetes y Stock, y una parte de **Usuarios** —solo cajeras, encargadas de delivery y cocina— y de **Ajustes** —solo pausar/reanudar pedidos, el tiempo estimado y el mensaje de pedido en camino—. No ve Estaciones, Promoción, Nosotros ni Analíticas.)
 
 ### Ajustes (`/admin/ajustes`)
 
@@ -22,6 +22,7 @@ generales: **Vista general** (`/caja`) y **Tablero general** (`/despacho`). El a
   Cambiarlo no renumera pedidos ya hechos.
 
 - Terminá con **Guardar ajustes**.
+- **Mensaje de pedido en camino** (tarjeta aparte, con su botón **Guardar mensaje**; también la ve el encargado): el WhatsApp que se le abre al cliente con **Avisar que salió**. Viene con el mensaje del local ("TU PEDIDO ESTÁ EN CAMINO🛵 …"); hasta 500 caracteres, con emojis y saltos de línea. Vacío = vuelve el de fábrica.
 
 ### Promoción (`/admin/promocion`)
 
@@ -59,7 +60,7 @@ encargada solo de Delivery. El rol **Cocina** es el login del **televisor del mo
 #### Crear usuario Encargado
 
 1. **Usuarios → Nuevo usuario**: **Nombre**, **Usuario**, **Contraseña** (mínimo 8).
-2. **Rol**: **Encargado**. No lleva estación: opera en cualquier sector, como vos. En Usuarios maneja solo cajeras, encargadas de delivery y cocina (no puede crear ni tocar administradores ni encargados); en Ajustes solo pausa/reanuda los pedidos y cambia el tiempo estimado.
+2. **Rol**: **Encargado**. No lleva estación: opera en cualquier sector, como vos. En Usuarios maneja solo cajeras, encargadas de delivery y cocina (no puede crear ni tocar administradores ni encargados); en Ajustes solo pausa/reanuda los pedidos, cambia el tiempo estimado y el mensaje de pedido en camino.
 3. **Crear usuario**. Pasale la guía [guia-encargado.md](guia-encargado.md): el primer día él carga el stock inicial.
 
 ### Stock (`/admin/stock`)

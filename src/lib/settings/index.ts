@@ -3,6 +3,7 @@ import * as s from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { cutoffMinutes, DEFAULT_BUSINESS_DAY_CUTOFF } from "@/db/order-number";
 import { DEFAULT_CLOSED_MESSAGE } from "./closed-message";
+import { DEFAULT_ON_THE_WAY_MESSAGE } from "./on-the-way-message";
 
 /**
  * Typed view over the key/value `settings` table (jsonb values). No next/*
@@ -19,9 +20,10 @@ import { DEFAULT_CLOSED_MESSAGE } from "./closed-message";
  *  estimate_delivery_low / _high -> estimateDeliveryLow / High (55 / 65)  / (integers 5-240, low < high; never computed)
  *  instagram -> instagram ("", the bare handle: shown in the store footer)
  *  closed_message -> closedMessage (DEFAULT_CLOSED_MESSAGE; blank falls back to it): what the store shows while orders are paused
+ *  on_the_way_message -> onTheWayMessage (DEFAULT_ON_THE_WAY_MESSAGE; blank falls back to it): the «Avisar que salió» WhatsApp text
  */
 
-export { DEFAULT_CLOSED_MESSAGE };
+export { DEFAULT_CLOSED_MESSAGE, DEFAULT_ON_THE_WAY_MESSAGE };
 
 export type Settings = {
   storeName: string;
@@ -46,6 +48,8 @@ export type Settings = {
   closedMessage: string;
   /** Instagram user (no @), or "". */
   instagram: string;
+  /** WhatsApp text of «Avisar que salió» (never blank: a blank one falls back to the factory text). Line breaks kept. */
+  onTheWayMessage: string;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -65,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   estimateDeliveryHigh: 65,
   closedMessage: DEFAULT_CLOSED_MESSAGE,
   instagram: "",
+  onTheWayMessage: DEFAULT_ON_THE_WAY_MESSAGE,
 };
 
 /** DB key of each field. */
@@ -85,6 +90,7 @@ export const SETTING_KEYS = {
   estimateDeliveryHigh: "estimate_delivery_high",
   closedMessage: "closed_message",
   instagram: "instagram",
+  onTheWayMessage: "on_the_way_message",
 } as const satisfies Record<keyof Settings, string>;
 
 type Conn = Db | DbTransaction;
@@ -126,6 +132,7 @@ export function parseSettings(rows: { key: string; value: unknown }[]): Settings
     businessDayCutoff: asCutoff(raw.get(k.businessDayCutoff), d.businessDayCutoff),
     closedMessage: asText(raw.get(k.closedMessage), d.closedMessage),
     instagram: asString(raw.get(k.instagram), d.instagram),
+    onTheWayMessage: asText(raw.get(k.onTheWayMessage), d.onTheWayMessage),
   };
 }
 
@@ -177,4 +184,13 @@ export async function getClosedMessage(db: Conn): Promise<string> {
     .from(s.settings)
     .where(eq(s.settings.key, SETTING_KEYS.closedMessage));
   return asText(row ? parseJson(row.value) : undefined, DEFAULT_CLOSED_MESSAGE);
+}
+
+/** Strongly consistent read of the «Avisar que salió» text (the staff boards read it on every load). */
+export async function getOnTheWayMessage(db: Conn): Promise<string> {
+  const [row] = await db
+    .select({ value: valueText })
+    .from(s.settings)
+    .where(eq(s.settings.key, SETTING_KEYS.onTheWayMessage));
+  return asText(row ? parseJson(row.value) : undefined, DEFAULT_ON_THE_WAY_MESSAGE);
 }

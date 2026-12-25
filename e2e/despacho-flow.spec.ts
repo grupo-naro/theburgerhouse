@@ -206,7 +206,9 @@ test("Space toggles the selection of a focused delivery card", async ({ page }) 
 test("Avisar que salió: WhatsApp to the customer from Listos · Delivery and En camino", async ({ page, context }) => {
   const cadet = await ensureCadet(`Aviso ${tag()}`);
   const o = await placeReady({ fulfillment: "delivery", paymentMethod: "cash" });
-  const href = `https://wa.me/${o.whatsappDigits}?text=${encodeURIComponent("Tu pedido de The Burger House ya salió y va en camino 🛵")}`;
+  // The factory message (nobody changed it in Ajustes): the store's text, line breaks included.
+  const text = "TU PEDIDO ESTÁ EN CAMINO🛵\nPor favor esperar atentx al delivery, te lo agradecemos, que lo disfrutes y no olvides etiquetarnos en instagram*🍔🍟\nTheburgerhouse_828📲";
+  const href = `https://wa.me/${o.whatsappDigits}?text=${encodeURIComponent(text)}`;
   // the link opens a new tab: keep it from hitting the network
   await context.route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
   await openDespacho(page);

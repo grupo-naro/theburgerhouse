@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
-import { DEFAULT_CLOSED_MESSAGE, DEFAULT_SETTINGS, getAcceptingOrders, getClosedMessage, getSettings } from "./index";
-import { saveEstimates, saveSettings, setAcceptingOrders } from "./admin";
+import { DEFAULT_CLOSED_MESSAGE, DEFAULT_ON_THE_WAY_MESSAGE, DEFAULT_SETTINGS, getAcceptingOrders, getClosedMessage, getOnTheWayMessage, getSettings } from "./index";
+import { saveEstimates, saveOnTheWayMessage, saveSettings, setAcceptingOrders } from "./admin";
 
 const db = () => testDb();
 const input = (over: Record<string, unknown> = {}) => ({
@@ -69,6 +69,7 @@ describe("saveSettings", () => {
       estimateDeliveryHigh: 65,
       closedMessage: "Hoy no abrimos. ¡Te esperamos mañana!",
       instagram: "theburgerhouse_828",
+      onTheWayMessage: DEFAULT_ON_THE_WAY_MESSAGE, // its own card, not part of the general save
     });
     expect(await db().select().from(s.settings).where(eq(s.settings.key, "delivery_fee"))).toHaveLength(0);
   });
@@ -164,5 +165,37 @@ describe("saveEstimates (the encargado's card)", () => {
     expect(await saveEstimates(db(), { ...est, estimateTakeawayLow: 2 })).toMatchObject({ ok: false, fieldErrors: { estimateTakeawayLow: expect.any(String) } });
     expect(await saveEstimates(db(), { ...est, estimateDeliveryHigh: 50 })).toMatchObject({ ok: false, fieldErrors: { estimateDeliveryHigh: expect.any(String) } });
     expect(await getSettings(db())).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("saveOnTheWayMessage (admin and encargado card)", () => {
+  it("the factory text until someone saves one", async () => {
+    expect(await getOnTheWayMessage(db())).toBe(DEFAULT_ON_THE_WAY_MESSAGE);
+  });
+  it("writes only that key (line breaks kept, ends trimmed) and leaves every other setting as it was", async () => {
+    expect(await saveSettings(db(), input())).toEqual({ ok: true, data: null });
+    const before = await getSettings(db());
+    expect(await saveOnTheWayMessage(db(), { onTheWayMessage: "  Sale ya 🛵\nGracias  ", bankCbu: "9999999999999999999999" })).toEqual({ ok: true, data: null });
+    expect(await getOnTheWayMessage(db())).toBe("Sale ya 🛵\nGracias");
+    expect(await getSettings(db())).toEqual({ ...before, onTheWayMessage: "Sale ya 🛵\nGracias" });
+  });
+  it("a browser textarea's \\r\\n line breaks are stored as \\n", async () => {
+    expect(await saveOnTheWayMessage(db(), { onTheWayMessage: "Sale ya\r\nGracias\rChau" })).toMatchObject({ ok: true });
+    expect(await getOnTheWayMessage(db())).toBe("Sale ya\nGracias\nChau");
+  });
+  it("saving it blank brings the factory text back", async () => {
+    await saveOnTheWayMessage(db(), { onTheWayMessage: "Otro" });
+    expect(await saveOnTheWayMessage(db(), { onTheWayMessage: "   " })).toMatchObject({ ok: true });
+    expect(await getOnTheWayMessage(db())).toBe(DEFAULT_ON_THE_WAY_MESSAGE);
+  });
+  it("more than 500 characters is a field error and nothing is written", async () => {
+    expect(await saveOnTheWayMessage(db(), { onTheWayMessage: "x".repeat(501) })).toMatchObject({ ok: false, fieldErrors: { onTheWayMessage: expect.any(String) } });
+    expect(await saveOnTheWayMessage(db(), {})).toMatchObject({ ok: false });
+    expect(await testDb().select().from(s.settings).where(eq(s.settings.key, "on_the_way_message"))).toHaveLength(0);
+  });
+  it("the general Ajustes save does not touch it", async () => {
+    await saveOnTheWayMessage(db(), { onTheWayMessage: "Mío" });
+    expect(await saveSettings(db(), input())).toMatchObject({ ok: true });
+    expect(await getOnTheWayMessage(db())).toBe("Mío");
   });
 });

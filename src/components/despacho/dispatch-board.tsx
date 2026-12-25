@@ -12,6 +12,7 @@ import type { LaneId } from "@/lib/caja/workspaces";
 import { canAssign, failureHeadline, formatAssignFailure, shouldConfirmPartial, type TandaCounts } from "@/lib/despacho/assign";
 import { cashToCollect } from "@/lib/despacho/cash";
 import { laneCounts } from "@/lib/despacho/lanes";
+import { OnTheWayMessageContext } from "./on-the-way-message";
 import { capabilitiesFor } from "@/lib/despacho/roles";
 import { pruneSelection, selectionReducer, type SelectionAction } from "@/lib/despacho/selection";
 import { buildDespachoTitle } from "@/lib/despacho/title";
@@ -46,6 +47,8 @@ type Props = {
   showCounters?: boolean;
   /** Owns `document.title` (default true; a workspace that already owns it turns it off). */
   manageTitle?: boolean;
+  /** The «Avisar que salió» WhatsApp text saved in Ajustes (omitted = the factory text). */
+  onTheWayMessage?: string;
 };
 
 const SECTOR_LANES: Record<Sector, readonly LaneId[]> = {
@@ -85,7 +88,7 @@ function groupReadyByTanda(orders: ReadyOrder[], tandas: Board["tandas"]): Ready
  * staff shell's LiveRefresh re-renders the page with a fresh `board`. Local state: the selection of
  * delivery orders, the chosen cadet and the last assignment failure.
  */
-export function DispatchBoard({ board, role, serverNow, sector = null, lanes, showCounters, manageTitle = true }: Props) {
+export function DispatchBoard({ board, role, serverNow, sector = null, lanes, showCounters, manageTitle = true, onTheWayMessage }: Props) {
   const router = useRouter();
   const toast = useToast();
   const caps = capabilitiesFor(role);
@@ -294,6 +297,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
   );
 
   return (
+    <OnTheWayMessageContext value={onTheWayMessage}>
     <div data-testid="dispatch-board" className={`space-y-5 ${barOpen ? "pb-44 md:pb-32" : ""}`}>
       {(showCounters ?? lanes === undefined) && <LaneCounters counts={counts} lanes={[...allowed]} />}
       {!caps.canAssign && sector === null && (
@@ -409,5 +413,6 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
         {announcement}
       </p>
     </div>
+    </OnTheWayMessageContext>
   );
 }

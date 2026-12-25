@@ -5,6 +5,7 @@ import { StaffShell, StaffShellFallback } from "@/components/staff/staff-shell";
 import { ToastProvider } from "@/components/ui/toast";
 import { requireGeneralView } from "@/lib/auth/workspace";
 import { getDispatchBoard } from "@/lib/orders/dispatch-queries";
+import { getOnTheWayMessage } from "@/lib/settings";
 
 export const metadata = { title: "Tablero general · The Burger House 828" };
 
@@ -13,13 +14,13 @@ async function DespachoPage() {
   const session = await requireGeneralView("despacho", "/despacho");
 
   const now = new Date();
-  const board = await getDispatchBoard(getDb(), { now });
+  const [board, onTheWayMessage] = await Promise.all([getDispatchBoard(getDb(), { now }), getOnTheWayMessage(getDb())]);
 
   return (
     <StaffShell session={session}>
       <h1 className="sr-only">Tablero general · Despacho</h1>
       <ToastProvider>
-        <DispatchBoard board={board} role={session.user.role} serverNow={now.toISOString()} />
+        <DispatchBoard board={board} role={session.user.role} serverNow={now.toISOString()} onTheWayMessage={onTheWayMessage} />
       </ToastProvider>
     </StaffShell>
   );

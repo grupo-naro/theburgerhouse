@@ -42,6 +42,8 @@ Cuando la cocina avisa que el pedido está armado, **vos tocás Listo** en ese p
 2. Abajo aparece la barra de asignación con el resumen (por ejemplo "3 pedidos") y **Efectivo a cobrar**.
 3. En **Elegí un cadete…** elegí al cadete y apretá **Asignar a <nombre>**. Los pedidos pasan a **En camino**.
 
+**Avisar que salió** (en cada pedido de **Listos** y **En camino**): abre WhatsApp con el cliente y el mensaje de «pedido en camino» ya escrito; solo tenés que enviarlo. El texto lo cambian el encargado o el administrador en **Ajustes → Mensaje de pedido en camino**.
+
 ### La tanda: agrupar pedidos para un mismo cadete
 
 La **tanda** es un número que ponés vos para juntar los pedidos que va a llevar un mismo cadete en una salida. Es **a mano y libre**: no hay zonas ni números armados, vos decidís (Tanda 1, 2, 7, lo que te sirva).

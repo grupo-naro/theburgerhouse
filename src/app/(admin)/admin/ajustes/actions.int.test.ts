@@ -5,7 +5,7 @@ vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/settings/cache", () => ({ SETTINGS_CACHE_TAG: "settings", invalidateSettings: vi.fn() }));
 vi.mock("@/lib/settings/admin", async (importOriginal) => {
   const m = await importOriginal<typeof import("@/lib/settings/admin")>();
-  return { ...m, saveSettings: vi.fn(m.saveSettings), saveEstimates: vi.fn(m.saveEstimates), setAcceptingOrders: vi.fn(m.setAcceptingOrders) };
+  return { ...m, saveSettings: vi.fn(m.saveSettings), saveEstimates: vi.fn(m.saveEstimates), saveOnTheWayMessage: vi.fn(m.saveOnTheWayMessage), setAcceptingOrders: vi.fn(m.setAcceptingOrders) };
 });
 
 import { eq } from "drizzle-orm";
@@ -21,7 +21,7 @@ import { form, redirectOf } from "@/test-support/next-mocks";
 import { hasAnalyticsPin } from "@/lib/analytics/pin";
 import { resetPinRateLimit } from "@/lib/analytics/pin-rate-limit";
 import { hashPassword } from "@/lib/auth/password";
-import { saveEstimatesAction, saveSettingsAction, setAnalyticsPinAction, toggleAcceptingOrdersAction } from "./actions";
+import { saveEstimatesAction, saveOnTheWayMessageAction, saveSettingsAction, setAnalyticsPinAction, toggleAcceptingOrdersAction } from "./actions";
 
 const session = (role: "admin" | "cajera"): AuthSession => ({
   user: { id: 1, name: "U", username: "u", role },
@@ -73,6 +73,7 @@ describe("authorization", () => {
       () => core.setAcceptingOrders,
     ],
     ["saveEstimatesAction", () => saveEstimatesAction(prev, estimates()), () => core.saveEstimates],
+    ["saveOnTheWayMessageAction", () => saveOnTheWayMessageAction(prev, form({ onTheWayMessage: "Sale ya" })), () => core.saveOnTheWayMessage],
   ];
   const calls: [string, () => Promise<unknown>, () => unknown][] = [
     ["saveSettingsAction", () => saveSettingsAction(prev, valid()), () => core.saveSettings],
@@ -203,6 +204,25 @@ describe("saveEstimatesAction", () => {
     const r = await saveEstimatesAction(prev, estimates({ estimateDeliveryHigh: "40" }));
     expect(r.fieldErrors?.estimateDeliveryHigh).toBeTruthy();
     expect(r.values?.estimateDeliveryHigh).toBe("40");
+    expect(invalidateSettings).not.toHaveBeenCalled();
+    expect(await testDb().select().from(s.settings)).toHaveLength(0);
+  });
+});
+
+describe("saveOnTheWayMessageAction", () => {
+  it("saves only the message (line breaks kept), invalidates once and reports success", async () => {
+    asEncargado();
+    expect(await saveOnTheWayMessageAction(prev, form({ onTheWayMessage: "Sale ya 🛵\nGracias", bankCbu: "9999999999999999999999" }))).toEqual({ message: "Mensaje guardado" });
+    const st = await getSettings(testDb());
+    expect(st.onTheWayMessage).toBe("Sale ya 🛵\nGracias");
+    expect(st.bankCbu).not.toBe("9999999999999999999999");
+    expect(invalidateSettings).toHaveBeenCalledTimes(1);
+  });
+  it("too long: field error, value echoed, nothing invalidated or stored", async () => {
+    asAdmin();
+    const r = await saveOnTheWayMessageAction(prev, form({ onTheWayMessage: "x".repeat(501) }));
+    expect(r.fieldErrors?.onTheWayMessage).toBeTruthy();
+    expect(r.values?.onTheWayMessage).toBe("x".repeat(501));
     expect(invalidateSettings).not.toHaveBeenCalled();
     expect(await testDb().select().from(s.settings)).toHaveLength(0);
   });

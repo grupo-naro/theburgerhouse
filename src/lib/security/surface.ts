@@ -58,6 +58,7 @@ export const SURFACE: Record<string, Entry> = {
   //      the open/closed switch, the estimate card and usuarios also admit the encargado (authorizeManager). `quick` authorizes before running ----
   [`action:${ADMIN_DIR}/ajustes/actions.ts#saveSettingsAction`]: adminAction("Store settings (fee, hours, closed switch)."),
   [`action:${ADMIN_DIR}/ajustes/actions.ts#toggleAcceptingOrdersAction`]: managerAction("Open/closed switch (admin and encargado)."),
+  [`action:${ADMIN_DIR}/ajustes/actions.ts#saveOnTheWayMessageAction`]: managerAction("«Avisar que salió» WhatsApp text: writes ONLY on_the_way_message (admin and encargado; max 500, blank = factory text)."),
   [`action:${ADMIN_DIR}/ajustes/actions.ts#saveEstimatesAction`]: managerAction("Estimate card: writes ONLY the four estimate minutes (admin and encargado); store data, bank, hours and PIN stay admin only."),
   [`action:${ADMIN_DIR}/ajustes/actions.ts#setAnalyticsPinAction`]: adminAction("Set the analytics PIN (requires the admin's password; 5 failures / 15 min)."),
   [`action:${ADMIN_DIR}/analiticas/actions.ts#unlockAnalyticsAction`]: adminAction("Unlock analytics for 15 min with the store PIN (5 failures / 15 min)."),

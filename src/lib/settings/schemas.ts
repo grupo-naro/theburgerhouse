@@ -1,4 +1,5 @@
 import { z } from "@/lib/zod";
+import { ON_THE_WAY_MESSAGE_MAX } from "./on-the-way-message";
 
 const phone = z
   .string()
@@ -77,3 +78,9 @@ export const settingsInputSchema = z.object({
 }).superRefine(checkEstimateRanges);
 
 export type SettingsInput = z.input<typeof settingsInputSchema>;
+
+/** The «Avisar que salió» WhatsApp text (admin and encargado card). Blank = the factory text. Unknown keys are dropped. */
+export const onTheWayMessageInputSchema = z.object({
+  // A browser textarea sends \r\n: stored as \n so the WhatsApp text and the next edit see plain line breaks.
+  onTheWayMessage: z.string().transform((v) => v.replace(/\r\n?/g, "\n")).pipe(text(ON_THE_WAY_MESSAGE_MAX)),
+});

@@ -37,3 +37,8 @@ export function estimatesFromForm(fd: FormData) {
     estimateDeliveryHigh: num(fd, "estimateDeliveryHigh"),
   };
 }
+
+/** The «Avisar que salió» card: only the message. */
+export function onTheWayMessageFromForm(fd: FormData) {
+  return { onTheWayMessage: text(fd, "onTheWayMessage") };
+}

@@ -5,9 +5,9 @@ import { setAnalyticsPin } from "@/lib/analytics/pin";
 import { GENERIC_ACTION_ERROR, quick, toState } from "@/lib/admin/action-helpers";
 import { authorizeAdmin, authorizeManager, type ActionState } from "@/lib/menu/action-state";
 import { parseBoolValue } from "@/lib/menu/form-data";
-import { saveEstimates, saveSettings, setAcceptingOrders } from "@/lib/settings/admin";
+import { saveEstimates, saveOnTheWayMessage, saveSettings, setAcceptingOrders } from "@/lib/settings/admin";
 import { invalidateSettings } from "@/lib/settings/cache";
-import { estimatesFromForm, settingsFromForm } from "@/lib/settings/form-data";
+import { estimatesFromForm, onTheWayMessageFromForm, settingsFromForm } from "@/lib/settings/form-data";
 
 /** Thin wrappers: authorize -> parse FormData -> core (zod inside) -> invalidate. */
 
@@ -38,6 +38,21 @@ export async function saveEstimatesAction(_prev: ActionState, fd: FormData): Pro
   if (!result.ok) return toState(result, fd);
   invalidateSettings();
   return { message: "Tiempo estimado guardado" };
+}
+
+/** The «Avisar que salió» WhatsApp text (admin and encargado): writes only that message. */
+export async function saveOnTheWayMessageAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const auth = await authorizeManager();
+  if ("state" in auth) return auth.state;
+  let result;
+  try {
+    result = await saveOnTheWayMessage(getDb(), onTheWayMessageFromForm(fd));
+  } catch {
+    return { error: GENERIC_ACTION_ERROR };
+  }
+  if (!result.ok) return toState(result, fd);
+  invalidateSettings();
+  return { message: "Mensaje guardado" };
 }
 
 /** Quick open/closed switch on the page (admin and encargado). */

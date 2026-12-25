@@ -3,7 +3,7 @@ import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { UNEXPECTED, zodFieldErrors, type Result } from "@/lib/menu/admin";
 import { SETTING_KEYS, type Settings } from "./index";
-import { estimatesInputSchema, settingsInputSchema } from "./schemas";
+import { estimatesInputSchema, onTheWayMessageInputSchema, settingsInputSchema } from "./schemas";
 
 /** Admin settings writes. No next/* imports. All values are upserted (one row per key). */
 
@@ -22,7 +22,8 @@ export async function saveSettings(db: Conn, input: unknown): Promise<Result<nul
   if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error.issues) };
   const v = parsed.data;
   // The envío is not a setting anymore (the cashier types it by zone): the stored delivery_fee is left as it is.
-  const values: Omit<Settings, "deliveryFee"> = {
+  // The on-the-way message has its own card (admin and encargado): the general save never writes it.
+  const values: Omit<Settings, "deliveryFee" | "onTheWayMessage"> = {
     storeName: v.storeName,
     storeAddress: v.storeAddress,
     storePhone: v.storePhone,
@@ -70,6 +71,19 @@ export async function saveEstimates(db: Conn, input: unknown): Promise<Result<nu
     return { ok: true, data: null };
   } catch {
     console.error("[settings] saveEstimates failed");
+    return { ok: false, error: UNEXPECTED };
+  }
+}
+
+/** The «Avisar que salió» card (admin and encargado): writes ONLY `on_the_way_message` (blank = back to the factory text). */
+export async function saveOnTheWayMessage(db: Conn, input: unknown): Promise<Result<null>> {
+  const parsed = onTheWayMessageInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, fieldErrors: zodFieldErrors(parsed.error.issues) };
+  try {
+    await upsert(db, [[SETTING_KEYS.onTheWayMessage, parsed.data.onTheWayMessage]]);
+    return { ok: true, data: null };
+  } catch {
+    console.error("[settings] saveOnTheWayMessage failed");
     return { ok: false, error: UNEXPECTED };
   }
 }

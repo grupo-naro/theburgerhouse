@@ -29,6 +29,8 @@ type Props = {
    * (the cashier on Gestión Delivery): two owners rewrite each other forever and freeze the tab.
    */
   ownsTitle?: boolean;
+  /** The «Avisar que salió» WhatsApp text saved in Ajustes. */
+  onTheWayMessage?: string;
 };
 
 /** Orders waiting in each tab (what the badge shows). */
@@ -54,7 +56,7 @@ function tabCount(tab: TabId, sector: Sector, pending: CajaOrder[], board: Board
  * works (por aprobar, the lanes, recientes). It opens no event stream: the staff shell's LiveRefresh
  * re-renders the page with fresh data.
  */
-export function SectorWorkspace({ sector, role, initialTab, pending, recent, failed, board, serverNow, hasStation, title, path, approves = true, ownsTitle = true }: Props) {
+export function SectorWorkspace({ sector, role, initialTab, pending, recent, failed, board, serverNow, hasStation, title, path, approves = true, ownsTitle = true, onTheWayMessage }: Props) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const baseId = useId();
   const tabs = tabsFor(sector);
@@ -73,7 +75,7 @@ export function SectorWorkspace({ sector, role, initialTab, pending, recent, fai
         show={{ pending: approves }}
         alerts={approves}
         manageTitle={approves}
-        between={<DispatchBoard board={board} role={role} serverNow={serverNow} sector={sector} manageTitle={false} />}
+        between={<DispatchBoard board={board} role={role} serverNow={serverNow} sector={sector} manageTitle={false} onTheWayMessage={onTheWayMessage} />}
       />
     );
   }
@@ -150,7 +152,7 @@ export function SectorWorkspace({ sector, role, initialTab, pending, recent, fai
           alerts={false}
           manageTitle={ownsTitle}
         />
-        <DispatchBoard board={board} role={role} serverNow={serverNow} sector={sector} lanes={tabLanes(tab)} manageTitle={false} />
+        <DispatchBoard board={board} role={role} serverNow={serverNow} sector={sector} lanes={tabLanes(tab)} manageTitle={false} onTheWayMessage={onTheWayMessage} />
       </div>
     </div>
   );

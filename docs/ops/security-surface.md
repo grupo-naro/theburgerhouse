@@ -18,6 +18,7 @@ Staff actions on orders additionally apply the sector rule server side (a cashie
 | --- | --- | --- | --- | --- |
 | `src/app/(admin)/admin/ajustes/actions.ts#saveSettingsAction` | admin | admin | Store settings (fee, hours, closed switch). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/ajustes/actions.ts#toggleAcceptingOrdersAction` | staff | admin, encargado | Open/closed switch (admin and encargado). | `src/lib/security/authz.test.ts` |
+| `src/app/(admin)/admin/ajustes/actions.ts#saveOnTheWayMessageAction` | staff | admin, encargado | «Avisar que salió» WhatsApp text: writes ONLY on_the_way_message (admin and encargado; max 500, blank = factory text). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/ajustes/actions.ts#saveEstimatesAction` | staff | admin, encargado | Estimate card: writes ONLY the four estimate minutes (admin and encargado); store data, bank, hours and PIN stay admin only. | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/ajustes/actions.ts#setAnalyticsPinAction` | admin | admin | Set the analytics PIN (requires the admin's password; 5 failures / 15 min). | `src/lib/security/authz.test.ts` |
 | `src/app/(admin)/admin/analiticas/actions.ts#unlockAnalyticsAction` | admin | admin | Unlock analytics for 15 min with the store PIN (5 failures / 15 min). | `src/lib/security/authz.test.ts` |

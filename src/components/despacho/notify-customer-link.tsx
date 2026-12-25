@@ -1,9 +1,12 @@
+"use client";
+
 import { ChatIcon } from "@/components/menu/icons";
 import { onTheWayHref } from "@/lib/despacho/notify";
+import { useOnTheWayMessage } from "./on-the-way-message";
 
-/** Opens WhatsApp to the customer with "your order left" prefilled; nothing without a usable number. */
+/** Opens WhatsApp to the customer with the on-the-way message (Ajustes) prefilled; nothing without a usable number. */
 export function NotifyCustomerLink({ number, whatsapp, className = "" }: { number: number; whatsapp: string | null; className?: string }) {
-  const href = onTheWayHref(whatsapp);
+  const href = onTheWayHref(whatsapp, useOnTheWayMessage());
   if (!href) return null;
   return (
     <a
