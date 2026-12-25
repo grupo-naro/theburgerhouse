@@ -216,7 +216,7 @@ describe("setTandaAction", () => {
     return fd;
   };
 
-  it.each(["cajera", "cocina"] as Role[])("refuses %s before touching the core", async (role) => {
+  it.each(["cocina"] as Role[])("refuses %s before touching the core", async (role) => {
     const o = await preparingWebOrder(fx, { fulfillment: "delivery" });
     as(role, "mostrador");
     const r = await setTandaAction({}, form(o.id, "1"));

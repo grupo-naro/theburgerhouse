@@ -72,11 +72,11 @@ describe("correcting an assignment (Cambiar cadete / Volver a Listos)", () => {
     return o;
   }
 
-  it("only the roles that assign may do it; the cajera and the kitchen are refused before anything changes", async () => {
+  it("only the roles that assign may do it; the kitchen is refused before anything changes", async () => {
     const pedro = await makeCadet("Pedro");
     const juan = await makeCadet("Juan");
     const o = await onRoute(pedro.id);
-    for (const role of ["cajera", "cocina"] as Role[]) {
+    for (const role of ["cocina"] as Role[]) {
       as(role);
       expect(await changeCadetAction({ orderIds: [o.id], cadetId: juan.id })).toMatchObject({ ok: false, code: "FORBIDDEN" });
       expect(await undoAssignmentAction({ orderIds: [o.id] })).toMatchObject({ ok: false, code: "FORBIDDEN" });
@@ -86,7 +86,10 @@ describe("correcting an assignment (Cambiar cadete / Volver a Listos)", () => {
     as("encargada_delivery");
     expect(await changeCadetAction({ orderIds: [o.id], cadetId: juan.id })).toMatchObject({ ok: true, data: { cadet: { id: juan.id } } });
     expect((await row(o.id)).cadetId).toBe(juan.id);
-    expect(vi.mocked(requireRole).mock.calls.at(-1)).toEqual(["encargada_delivery", "admin", "encargado"]);
+    expect(vi.mocked(requireRole).mock.calls.at(-1)).toEqual(["cajera", "encargada_delivery", "admin", "encargado"]);
+
+    as("cajera");
+    expect(await changeCadetAction({ orderIds: [o.id], cadetId: pedro.id })).toMatchObject({ ok: true, data: { cadet: { id: pedro.id } } });
 
     as("admin");
     expect(await undoAssignmentAction({ orderIds: [o.id] })).toMatchObject({ ok: true, data: { returned: [o.id] } });
@@ -124,7 +127,7 @@ describe("authorization", () => {
     expect(core()).not.toHaveBeenCalled();
   });
 
-  it("the four order actions require cajera, encargada_delivery and admin; assign excludes the cajera", async () => {
+  it("the four order actions and assign require cajera, encargada_delivery, admin or encargado", async () => {
     as("admin");
     await markReadyAction({ orderId: 1 });
     await markPickupAction({ orderId: 1 });
@@ -133,20 +136,25 @@ describe("authorization", () => {
     expect(vi.mocked(requireRole).mock.calls).toEqual(Array(4).fill(["cajera", "encargada_delivery", "admin", "encargado"]));
     vi.mocked(requireRole).mockClear();
     await assignCadetAction({ orderIds: [1], cadetId: 1 });
-    expect(vi.mocked(requireRole).mock.calls).toEqual([["encargada_delivery", "admin", "encargado"]]);
+    expect(vi.mocked(requireRole).mock.calls).toEqual([["cajera", "encargada_delivery", "admin", "encargado"]]);
   });
 
-  it("assign is rejected for the cajera (core not called) and allowed for encargada and admin", async () => {
+  it("assign is allowed for the cajera at Mostrador, the encargada and the admin; the kitchen is refused", async () => {
     const cadet = await makeCadet();
     const o = await preparingWebOrder(fx);
     await dispatch.markReady(testDb(), { sector: null, orderId: o.id, userId: fx.userId });
     vi.mocked(dispatch.markReady).mockClear();
 
-    as("cajera");
+    as("cocina");
     expect(await assignCadetAction({ orderIds: [o.id], cadetId: cadet.id })).toMatchObject({ ok: false, code: "FORBIDDEN" });
     expect(dispatch.assignCadet).not.toHaveBeenCalled();
     expect((await row(o.id)).status).toBe("listo_despacho");
 
+    as("cajera");
+    expect(await assignCadetAction({ orderIds: [o.id], cadetId: cadet.id })).toMatchObject({ ok: true });
+    expect((await row(o.id)).status).toBe("en_camino");
+
+    await testDb().update(s.orders).set({ status: "listo_despacho", cadetId: null }).where(eq(s.orders.id, o.id));
     as("encargada_delivery");
     expect(await assignCadetAction({ orderIds: [o.id], cadetId: cadet.id })).toMatchObject({ ok: true });
     expect((await row(o.id)).status).toBe("en_camino");
@@ -161,15 +169,16 @@ describe("authorization", () => {
     return o;
   };
 
-  it("cajera: runs the whole takeaway chain and is refused on a delivery order", async () => {
+  it("cajera at Mostrador: runs the whole takeaway chain and the delivery actions too", async () => {
     as("cajera");
     const o = await chain("takeaway");
     expect(await markReadyAction({ orderId: o.id })).toMatchObject({ ok: true, data: { status: "listo_despacho" } });
     expect(await markPickupAction({ orderId: o.id })).toMatchObject({ ok: true, data: { status: "para_retirar" } });
     expect(await markDeliveredAction({ orderId: o.id })).toMatchObject({ ok: true, data: { status: "entregado" } });
     const d = await chain("delivery");
-    expect(await markReadyAction({ orderId: d.id })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
-    expect((await row(d.id)).status).toBe("en_preparacion");
+    expect(await markReadyAction({ orderId: d.id })).toMatchObject({ ok: true, data: { status: "listo_despacho" } });
+    await testDb().update(s.orders).set({ status: "en_camino" }).where(eq(s.orders.id, d.id));
+    expect(await returnToDispatchAction({ orderId: d.id, reason: "no estaba" })).toMatchObject({ ok: true });
   });
 
   it("encargada: runs the delivery actions and is refused on a takeaway order", async () => {
@@ -201,7 +210,7 @@ describe("session identity and payload hygiene", () => {
     as("cajera", fx.otherUserId);
     const forged = { orderId: o.id, userId: fx.userId, status: "entregado", total: 1 };
     expect(await markReadyAction(forged as never)).toMatchObject({ ok: true });
-    expect(vi.mocked(dispatch.markReady).mock.calls[0][1]).toEqual({ orderId: o.id, userId: fx.otherUserId, sector: "mostrador" });
+    expect(vi.mocked(dispatch.markReady).mock.calls[0][1]).toEqual({ orderId: o.id, userId: fx.otherUserId, sector: null });
     expect((await events(o.id)).at(-1)).toMatchObject({ userId: fx.otherUserId, toStatus: "listo_despacho" });
   });
 
@@ -319,17 +328,22 @@ describe("module shape", () => {
 });
 
 describe("sector rule (server side)", () => {
-  const OTHER: Record<string, "delivery" | "takeaway"> = { cajera: "delivery", encargada_delivery: "takeaway" };
-
-  it.each(["cajera", "encargada_delivery"] as const)("%s: every order action on the other sector's order -> WRONG_SECTOR, nothing written", async (role) => {
-    const o = await preparingWebOrder(fx, { fulfillment: OTHER[role] });
+  it("encargada_delivery: every order action on a takeaway order -> WRONG_SECTOR, nothing written", async () => {
+    const o = await preparingWebOrder(fx, { fulfillment: "takeaway" });
     const before = JSON.stringify([await row(o.id), await events(o.id)]);
-    as(role);
+    as("encargada_delivery");
     expect(await markReadyAction({ orderId: o.id })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
     expect(await markPickupAction({ orderId: o.id })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
     expect(await markDeliveredAction({ orderId: o.id, collected: true })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
     expect(await returnToDispatchAction({ orderId: o.id, reason: "motivo" })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
     expect(JSON.stringify([await row(o.id), await events(o.id)])).toBe(before);
+  });
+
+  it("a cajera at a Delivery station (unsupported, e.g. a stale session) is refused as WRONG_SECTOR before the core", async () => {
+    const o = await preparingWebOrder(fx, { fulfillment: "delivery" });
+    vi.mocked(requireRole).mockImplementation(async () => ({ user: { id: fx.userId, name: "U", username: "u", role: "cajera" }, stationId: fx.otherStationId, stationKind: "delivery", sessionId: "x" }));
+    expect(await markReadyAction({ orderId: o.id })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
+    expect(dispatch.markReady).not.toHaveBeenCalled();
   });
 
   it("assign by the delivery manager's own sector works; an order of the counter sector is refused as WRONG_SECTOR", async () => {

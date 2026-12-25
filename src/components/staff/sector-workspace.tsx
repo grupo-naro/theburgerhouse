@@ -24,6 +24,11 @@ type Props = {
   path: string;
   /** Whether this screen approves app orders (owns the pending list, its alert and the failed tickets). Llamadores: false. */
   approves?: boolean;
+  /**
+   * Whether this screen owns `document.title` (default true). False when the staff shell's new-order alert owns it
+   * (the cashier on Gestión Delivery): two owners rewrite each other forever and freeze the tab.
+   */
+  ownsTitle?: boolean;
 };
 
 /** Orders waiting in each tab (what the badge shows). */
@@ -49,7 +54,7 @@ function tabCount(tab: TabId, sector: Sector, pending: CajaOrder[], board: Board
  * works (por aprobar, the lanes, recientes). It opens no event stream: the staff shell's LiveRefresh
  * re-renders the page with fresh data.
  */
-export function SectorWorkspace({ sector, role, initialTab, pending, recent, failed, board, serverNow, hasStation, title, path, approves = true }: Props) {
+export function SectorWorkspace({ sector, role, initialTab, pending, recent, failed, board, serverNow, hasStation, title, path, approves = true, ownsTitle = true }: Props) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const baseId = useId();
   const tabs = tabsFor(sector);
@@ -143,6 +148,7 @@ export function SectorWorkspace({ sector, role, initialTab, pending, recent, fai
           stationNext={path}
           canReprint={false}
           alerts={false}
+          manageTitle={ownsTitle}
         />
         <DispatchBoard board={board} role={role} serverNow={serverNow} sector={sector} lanes={tabLanes(tab)} manageTitle={false} />
       </div>

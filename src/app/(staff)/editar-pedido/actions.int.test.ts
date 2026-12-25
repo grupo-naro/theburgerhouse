@@ -115,7 +115,7 @@ describe("editPendingOrderAction", () => {
     expect(vi.mocked(editPendingOrder).mock.calls[0][1]).toEqual({
       orderId: o.id,
       userId: fx.userId,
-      sector: "mostrador",
+      sector: null,
       removeItemIds: [],
       addUnits: [unit(fx.melt)],
     });
@@ -148,7 +148,7 @@ describe("add-on actions", () => {
     const forged = { orderId: p.id, units: [unit(fx.melt)], idempotencyKey: randomUUID(), userId: fx.otherUserId };
     const added = await addAddonAction(forged as never);
     expect(added).toMatchObject({ ok: true, data: { status: "pendiente_pago", seq: 1 } });
-    expect(vi.mocked(addOrderAddon).mock.calls[0][1]).toMatchObject({ userId: fx.userId, sector: "mostrador" });
+    expect(vi.mocked(addOrderAddon).mock.calls[0][1]).toMatchObject({ userId: fx.userId, sector: null });
     const addonId = added.ok ? added.data.addonId : 0;
     expect(await confirmAddonAction({ addonId, paymentVerified: false })).toMatchObject({ ok: false, code: "VALIDATION" });
     expect(await confirmAddonAction({ addonId, paymentVerified: true })).toMatchObject({ ok: true, data: { addonId, seq: 1 } });

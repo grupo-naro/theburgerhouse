@@ -12,7 +12,9 @@ Para quien trabaja en una PC de **Mostrador** (Mostrador 1 a 4). Las capturas us
      va a salir papel hasta que vuelva (ver "Si algo falla").
    - **"En vivo"**: la pantalla se actualiza sola. **"Reconectando…"** o **"Sin conexión"**: se cortó internet.
    - **Sonido**: tocá **Activar sonido** una vez por turno para que suene cuando entra un pedido web nuevo (el navegador lo exige).
-4. A la izquierda tenés **tres pantallas**: **Venta**, **Mostrador** (los pedidos de la app) y **Llamadores** (las ventas de mostrador).
+4. A la izquierda tenés **Venta**, **Mostrador** (los pedidos de la app) y **Llamadores** (las ventas de mostrador), y además
+   **Gestión Delivery** y **Rendición**: desde tu PC de Mostrador también podés manejar todo el delivery (ver
+   "Manejar el delivery desde el mostrador").
 
 ## 1. Venta en el mostrador (pantalla **Venta**)
 
@@ -53,7 +55,7 @@ Tres columnas con las ventas de mostrador (las que cobraste en **Venta**, con su
 
 ## 3. Pedidos de la app (pantalla **Mostrador**)
 
-Acá llegan **solo** los pedidos web "Retiro en el local" (los de delivery van a la PC de Delivery). Al entrar uno suena el
+Acá llegan los pedidos de la app para aprobar (retiro y delivery). Una vez listos, los de delivery siguen en **Gestión Delivery**. Al entrar uno suena el
 aviso (si activaste el sonido) y aparece un número rojo en el menú.
 
 ![Mostrador](img/retiro-en-local.png)
@@ -77,6 +79,18 @@ el reintegro lo resolvés aparte con el cliente. Una venta ya **Entregada** no s
 tocar **Entregado** aparece **"Cobrá $… antes de entregar"**: recibí la plata, tildá **Cobré $…** y apretá **Entregar pedido**.
 
 **Recientes** (abajo): últimos pedidos con su estado y la marca de impresión (**Impresión: ok / pendiente / falló**) y el botón **Reimprimir**.
+
+## 4. Manejar el delivery desde el mostrador (pantallas **Gestión Delivery** y **Rendición**)
+
+Pensado para los turnos con poco personal, pero lo tenés siempre: **sin cambiar de estación**, desde tu PC de Mostrador hacés todo
+lo que hace la encargada de delivery. Se usa igual que en su guía ([guía de la encargada de delivery](guia-encargada-delivery.md)):
+
+- **Gestión Delivery**: marcar **Listo**, tildar pedidos y **asignarlos a un cadete**, armar **tandas**, corregir una asignación
+  (cambiar de cadete o volver a Listos), marcar **Entregado** o **Devolver a despacho**, y **Cancelar** un pedido de delivery.
+- **Rendición**: contar la plata que trae el cadete y **rendir** (si falta plata, escribís el motivo).
+- Mientras estás en esas pantallas, si entra un pedido nuevo de la app **igual te avisa** (sonido, número rojo en **Mostrador**
+  y en la pestaña): andá a **Mostrador** para aprobarlo.
+- Los tickets siguen saliendo por la impresora de **tu** PC de Mostrador.
 
 ## Modificar un pedido
 

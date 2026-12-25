@@ -156,10 +156,11 @@ test.describe("old URLs, guards and stations", () => {
       await expect(cashier).toHaveURL(/\/mostrador\/pedidos$/);
       await cashier.goto("/despacho");
       await expect(cashier).toHaveURL(/\/mostrador\/pedidos$/);
+      // The cashier also runs the delivery from her Mostrador station: both delivery screens open for her.
       await cashier.goto("/delivery");
-      await expect(cashier).toHaveURL(/\/mostrador$/); // wrong role -> her home
+      await expect(cashier).toHaveURL(/\/delivery$/);
       await cashier.goto("/delivery/rendicion");
-      await expect(cashier).toHaveURL(/\/mostrador$/);
+      await expect(cashier).toHaveURL(/\/delivery\/rendicion$/);
 
       for (const old of ["/caja", "/despacho", "/retiro", "/mostrador/pedidos", "/mostrador"]) {
         await manager.goto(old);
@@ -277,7 +278,7 @@ test.describe("layout of each workspace", () => {
         await expect(page.getByTestId("lane-ready-delivery")).toHaveCount(0);
         await expect(page.getByTestId("lane-enroute")).toHaveCount(0);
         const nav = page.getByRole("navigation", { name: "Secciones" });
-        await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Pantalla"]);
+        await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Gestión Delivery", "Rendición", "Pantalla"]);
         for (const link of await nav.getByRole("link").all()) await expectTarget(link, "nav link");
         await expectTarget(page.getByTestId("approve"), "Aprobar");
         await expectTarget(page.getByTestId("reject"), "Rechazar");
@@ -422,7 +423,7 @@ test.describe("new web orders outside the workspace page", () => {
 });
 
 test.describe("delivery por tarea — cajera", () => {
-  test("a web delivery order is counted in the menu and title, approved by the cashier and then sits in En preparación with Agregar productos and Cancelar but no Listo", async ({ page }) => {
+  test("a web delivery order is counted in the menu and title, approved by the cashier and then sits in En preparación with Agregar productos, Cancelar and Listo (she runs the delivery too)", async ({ page }) => {
     await page.goto("/mostrador");
     await expect(page.getByRole("status").filter({ hasText: "En vivo" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Secciones" }).locator('a[href="/mostrador/pedidos"]');
@@ -442,7 +443,7 @@ test.describe("delivery por tarea — cajera", () => {
     await expect(card).toContainText("Delivery");
     await expect(card.getByRole("button", { name: /Agregar productos/ })).toBeVisible();
     await expect(card.getByRole("button", { name: /Cancelar el pedido/ })).toBeVisible();
-    await expect(card.getByTestId("mark-ready")).toHaveCount(0);
+    await expect(card.getByTestId("mark-ready")).toBeVisible();
   });
 
   test("the envío is arranged outside the system: the cards only say so, nobody can type it", async ({ page, browser, baseURL }) => {

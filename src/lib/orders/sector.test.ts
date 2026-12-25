@@ -5,6 +5,7 @@ import {
   decideTask,
   sectorOfFulfillment,
   stationAllowedForRole,
+  workspaceAllowed,
   type OrderTask,
   type Sector,
 } from "./sector";
@@ -24,9 +25,11 @@ describe("actorSectorFor", () => {
     expect(actorSectorFor("admin", null)).toEqual({ ok: true, sector: null });
     expect(actorSectorFor("admin", "delivery")).toEqual({ ok: true, sector: null });
   });
-  it("staff work in the sector of their station kind", () => {
-    expect(actorSectorFor("cajera", "mostrador")).toEqual({ ok: true, sector: "mostrador" });
+  it("the delivery manager works in the sector of her station kind", () => {
     expect(actorSectorFor("encargada_delivery", "delivery")).toEqual({ ok: true, sector: "delivery" });
+  });
+  it("the cashier at a Mostrador station does every task of both sectors (null), still needing the station", () => {
+    expect(actorSectorFor("cajera", "mostrador")).toEqual({ ok: true, sector: null });
   });
   it("staff at a station of the other kind (unsupported combination) cannot act", () => {
     expect(actorSectorFor("cajera", "delivery")).toEqual({ ok: false, code: "WRONG_SECTOR" });
@@ -94,8 +97,27 @@ describe("encargado (manager, exempt like admin)", () => {
     expect(actor.ok && decideTask(actor.sector, "logistics", "delivery")).toEqual({ ok: true });
     expect(actor.ok && decideTask(actor.sector, "logistics", "takeaway")).toEqual({ ok: true });
   });
-  it("the cashier stays restricted", () => {
-    const actor = actorSectorFor("cajera", "mostrador");
-    expect(actor.ok && decideTask(actor.sector, "logistics", "delivery")).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
+  it("the delivery manager stays restricted (no counter content work)", () => {
+    const actor = actorSectorFor("encargada_delivery", "delivery");
+    expect(actor.ok && decideTask(actor.sector, "content", "delivery")).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
+  });
+});
+
+describe("workspaceAllowed", () => {
+  it("managers enter both workspaces whatever the station", () => {
+    for (const r of ["admin", "encargado"] as const) for (const k of ["mostrador", "delivery"] as const) for (const s of ["mostrador", "delivery"] as const) expect(workspaceAllowed(r, k, s)).toBe(true);
+  });
+  it("the cashier at a Mostrador station enters the counter AND the delivery workspaces", () => {
+    expect(workspaceAllowed("cajera", "mostrador", "mostrador")).toBe(true);
+    expect(workspaceAllowed("cajera", "mostrador", "delivery")).toBe(true);
+  });
+  it("the cashier at a Delivery station (unsupported) enters none", () => {
+    expect(workspaceAllowed("cajera", "delivery", "delivery")).toBe(false);
+    expect(workspaceAllowed("cajera", "delivery", "mostrador")).toBe(false);
+  });
+  it("the delivery manager enters only Delivery, and only at a Delivery station", () => {
+    expect(workspaceAllowed("encargada_delivery", "delivery", "delivery")).toBe(true);
+    expect(workspaceAllowed("encargada_delivery", "delivery", "mostrador")).toBe(false);
+    expect(workspaceAllowed("encargada_delivery", "mostrador", "delivery")).toBe(false);
   });
 });

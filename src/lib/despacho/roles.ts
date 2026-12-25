@@ -22,7 +22,8 @@ const BY_ROLE: Record<Role, Capabilities> = {
   encargado: FULL,
   encargada_delivery: { canAssign: true, canControlDelivery: true, canRender: true, canControlCounter: false, canEditContent: false, canCancelDelivery: true },
   cocina: { canAssign: false, canControlDelivery: false, canRender: false, canControlCounter: false, canEditContent: false, canCancelDelivery: false },
-  cajera: { canAssign: false, canControlDelivery: false, canRender: false, canControlCounter: true, canEditContent: true, canCancelDelivery: true },
+  // With few staff the cashier runs the delivery too (from her Mostrador station): every capability.
+  cajera: FULL,
 };
 
 /** What each role sees as actionable on the board. The server actions are the real boundary. */

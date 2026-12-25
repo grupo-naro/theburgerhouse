@@ -34,8 +34,12 @@ export async function SectorWorkspacePage({
   const { sector, path, title, channel } = CONFIG[which];
   /** Only Mostrador approves app orders (and owns their alert); Llamadores leaves that to the staff bar. */
   const approves = which === "mostrador";
-  const roles = sector === "delivery" ? (["encargada_delivery", "admin", "encargado"] as const) : (["cajera", "admin", "encargado"] as const);
+  // The cashier enters both (she also runs the delivery from her Mostrador station); the delivery manager only Delivery.
+  const roles = sector === "delivery" ? (["cajera", "encargada_delivery", "admin", "encargado"] as const) : (["cajera", "admin", "encargado"] as const);
   const { session } = await requireWorkspace(sector, [...roles], path);
+  // The cashier approves app orders: on Gestión Delivery the staff shell keeps announcing them (beep, badge, title),
+  // so the workspace leaves the tab title to the shell. Everyone else's workspace owns its alert and title as before.
+  const shellAlerts = sector === "delivery" && session.user.role === "cajera";
   const sp = await searchParams;
 
   const db = getDb();
@@ -54,7 +58,7 @@ export async function SectorWorkspacePage({
   ]);
 
   return (
-    <StaffShell session={session} ownsOrderAlert={approves || sector === "delivery"}>
+    <StaffShell session={session} ownsOrderAlert={approves || (sector === "delivery" && !shellAlerts)}>
       <h1 className="sr-only">{title}</h1>
       <ToastProvider>
         <EditorMenuProvider menu={menu}>
@@ -71,6 +75,7 @@ export async function SectorWorkspacePage({
           title={title}
           path={path}
           approves={approves}
+          ownsTitle={!shellAlerts}
         />
         </EditorMenuProvider>
       </ToastProvider>

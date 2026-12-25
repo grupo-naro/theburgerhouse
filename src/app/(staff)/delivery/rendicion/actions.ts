@@ -17,9 +17,8 @@ import { settleCadet, type SettleData, type SettleFailure } from "@/lib/settleme
  * unexpected ones become a fixed generic message. No cache invalidation: staff pages are dynamic
  * and the SSE `settled` event drives the refresh.
  *
- * Roles: `encargada_delivery` and `admin` ONLY. Counting a cadet's cash and clearing his debt is
- * the delivery manager's responsibility; the cashier's till is reconciled separately and a
- * cashier must not be able to forgive or move a cadet's debt.
+ * Roles: `encargada_delivery`, `cajera`, `admin` and `encargado`. Counting a cadet's cash is delivery work; with few
+ * staff the cashier runs the delivery too, so she settles from her Mostrador station (the sector rule exempts her there).
  */
 
 export type SettleActionResult =
@@ -30,14 +29,14 @@ const GENERIC_ERROR = "No se pudo completar la acción. Probá de nuevo.";
 const FORBIDDEN_MESSAGE = "No tenés permisos para realizar esta acción.";
 const INVALID_REQUEST = "Solicitud inválida";
 
-const SETTLE_ROLES: Role[] = ["encargada_delivery", "admin", "encargado"];
+const SETTLE_ROLES: Role[] = ["cajera", "encargada_delivery", "admin", "encargado"];
 
 export async function settleCadetAction(input: unknown): Promise<SettleActionResult> {
   let userId: number;
   try {
     const session = await requireRole(...SETTLE_ROLES);
     userId = session.user.id;
-    // Sector rule, server side: cadet cash belongs to the delivery sector (admin exempt).
+    // Sector rule, server side: cadet cash belongs to the delivery sector (managers and the cashier at Mostrador exempt).
     const actor = actorSectorFor(session.user.role, session.stationKind);
     if (!actor.ok) return actorRefusal(actor.code);
     if (actor.sector !== null && actor.sector !== "delivery") return { ok: false, code: "WRONG_SECTOR", message: WRONG_SECTOR_MESSAGE };

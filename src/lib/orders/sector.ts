@@ -19,12 +19,27 @@ export function sectorOfFulfillment(fulfillment: Fulfillment): Sector {
 
 export type ActorSector = { ok: true; sector: Sector | null } | { ok: false; code: "STATION_REQUIRED" | "WRONG_SECTOR" };
 
-/** The sector a user acts in: admin and encargado are exempt (null); staff act in their station's kind; no station -> cannot act. */
+/**
+ * The sector a user acts in: admin and encargado are exempt (null); the cashier at a Mostrador station is exempt too
+ * (with few staff she runs the delivery as well: logistics and Rendición), but still needs the station for printing;
+ * the delivery manager acts in her station's kind; no station -> cannot act.
+ */
 export function actorSectorFor(role: Role, stationKind: StationKindName | null): ActorSector {
   if (isManager(role)) return { ok: true, sector: null };
   if (stationKind === null) return { ok: false, code: "STATION_REQUIRED" };
   if (!stationAllowedForRole(role, stationKind)) return { ok: false, code: "WRONG_SECTOR" };
+  if (role === "cajera") return { ok: true, sector: null };
   return { ok: true, sector: stationKind };
+}
+
+/**
+ * Whether a user at a station of `stationKind` may open the workspace of `sector` (the page guard's rule; managers need
+ * no station and are checked before). The cashier at a Mostrador station opens both workspaces.
+ */
+export function workspaceAllowed(role: Role, stationKind: StationKindName, sector: Sector): boolean {
+  if (isManager(role)) return true;
+  if (!stationAllowedForRole(role, stationKind)) return false;
+  return role === "cajera" || stationKind === sector;
 }
 
 /** The Spanish refusal an action returns for a failed `actorSectorFor`. */

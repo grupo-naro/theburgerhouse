@@ -104,7 +104,7 @@ Cuando un cliente pide un cambio por WhatsApp, el personal modifica **el mismo p
 - Si el pedido pasa a **Listo** con un adicional sin pagar, se cancela solo (con aviso). Desde **Listo** en adelante y en pedidos cancelados no se puede agregar nada.
 - Si se cancela el pedido, el stock de lo agregado vuelve junto con el del resto, y los adicionales sin pagar se cancelan.
 - Queda registrado quién modificó o agregó qué y cuándo (historial del pedido). Nada se borra.
-- Pueden hacerlo la cajera (retiro y mostrador), la encargada de delivery (delivery), el encargado y vos. El usuario del televisor (**Cocina**) no puede.
+- Pueden hacerlo la cajera (en su PC de Mostrador, retiro y delivery), la encargada de delivery (delivery), el encargado y vos. El usuario del televisor (**Cocina**) no puede.
 
 Detalle de uso: [cajera](guia-cajera-mostrador.md) y [encargada de delivery](guia-encargada-delivery.md).
 

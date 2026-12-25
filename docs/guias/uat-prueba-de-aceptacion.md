@@ -19,7 +19,7 @@ Roles: **G** encargado, **C** cajera (PC Mostrador), **E** encargada (PC Deliver
 | --- | --- | --- | --- | --- |
 | P1 | Menú visible | Desde el celular, datos móviles, abrir la dirección pública. | Carga el menú real con fotos y precios correctos; el cartel "Por el momento no estamos tomando pedidos" si está pausado. | [ ] OK  [ ] FALLÓ |
 | P2 | Login por rol | Entrar con cada usuario real (cajera, encargada, admin). | Cajera cae en **Venta**, encargada en **Gestión Delivery**, admin en **Administración**. | [ ] OK  [ ] FALLÓ |
-| P3 | Estación y sector | Cajera elige estación; probar elegir una de Delivery. Encargada igual con Mostrador. | Cada una solo puede elegir estaciones de su sector. Menú lateral: cajera ve Venta/Mostrador/Retiro en local; encargada ve Gestión Delivery/Rendición. | [ ] OK  [ ] FALLÓ |
+| P3 | Estación y sector | Cajera elige estación; probar elegir una de Delivery. Encargada igual con Mostrador. | Cada una solo puede elegir estaciones de su sector. Menú lateral: cajera ve Venta/Mostrador/Llamadores/Gestión Delivery/Rendición; encargada ve Gestión Delivery/Rendición. | [ ] OK  [ ] FALLÓ |
 | P4 | Indicadores | En cada PC, mirar la barra superior. | **Impresora lista** y **En vivo** en las 9 PCs. | [ ] OK  [ ] FALLÓ |
 | P5 | Ticket de prueba por PC | En cada PC `test-print` (`docs/ops/print-agent-install.md` sección 9). | Sale el **logo** arriba, acentos (á é í ó ú ñ ¿ ¡), negrita, tamaño doble, la frase **GRACIAS POR TU COMPRA** y el corte. | [ ] OK  [ ] FALLÓ (anotar modelo) |
 
@@ -38,6 +38,7 @@ Roles: **G** encargado, **C** cajera (PC Mostrador), **E** encargada (PC Deliver
 | C9 | Separación por sector | K pide un pedido de **Delivery**. | **No aparece** en ninguna pantalla de Mostrador (ni Retiro en local ni Mostrador); sí en la PC de Delivery. | [ ] OK  [ ] FALLÓ |
 | C10 | Impresora sin papel / apagada | Sacar el papel (o apagar la impresora) y hacer una venta o aprobar un pedido. | Se reintenta; después de 3 intentos aparece el cuadro rojo **"1 impresión falló"** y **Sin agente · 1 fallida** u otra señal. | [ ] OK  [ ] FALLÓ |
 | C11 | Reimpresión | Con el papel repuesto, **Reimprimir** en el cuadro rojo. Luego **Recientes → Reimprimir → Ticket cliente** sobre otro pedido. | Sale **un** papel por cada pedido (si falló también el ticket de cocina, el cuadro rojo lo reimprime junto con el del cliente); el cuadro rojo desaparece; **Impresión: ok**. | [ ] OK  [ ] FALLÓ |
+| C12 | Cajera maneja el delivery | Con un pedido delivery listo, C (en su PC de Mostrador) entra a **Gestión Delivery**, lo asigna a un cadete, lo marca **Entregado** y abre **Rendición**. Mientras tanto entra un pedido nuevo de la app. | Todo funciona sin cambiar de estación; el pedido nuevo suena y aparece el número rojo en **Mostrador**. | [ ] OK  [ ] FALLÓ |
 
 ## Parte 3: Encargada de Delivery (E)
 

@@ -221,9 +221,9 @@ test("J1 web delivery order end to end: customer, delivery manager, print agent,
     });
 
     let extra: Awaited<ReturnType<typeof placeReady>>[] = [];
-    await test.step("the cashier's board has the order in preparation without Listo; the delivery manager sets its tanda and marks it Listo; two more cash orders are ready", async () => {
+    await test.step("the cashier's board has the order in preparation (she may mark it Listo: she runs the delivery too); the delivery manager sets its tanda and marks it Listo; two more cash orders are ready", async () => {
       await expect(dcard(cashier, orderNumber)).toBeVisible();
-      await expect(dcard(cashier, orderNumber).getByTestId("mark-ready")).toHaveCount(0);
+      await expect(dcard(cashier, orderNumber).getByTestId("mark-ready")).toBeVisible();
       await expect(lane(dispatch, "preparing").locator(`[data-order-number="${orderNumber}"]`)).toBeVisible(); // her default tab
       await dcard(dispatch, orderNumber).getByTestId("tanda-input").fill("1");
       await dcard(dispatch, orderNumber).getByTestId("tanda-input").press("Enter");

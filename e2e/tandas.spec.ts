@@ -223,9 +223,9 @@ test.describe("encargada", () => {
 test.describe("cajera", () => {
   test.use({ storageState: authFile("cajera") });
 
-  // The counter board must carry none of the tanda UI even when delivery orders have a tanda: if the field, the
-  // summary or the read-only text leaked into /mostrador/pedidos, one of these locators would match.
-  test("a tanda set by the delivery manager does not show on her counter screen", async ({ page, browser }) => {
+  // The cashier runs the delivery too: on her counter screen the delivery card in preparation carries the tanda field
+  // (as for the managers), never the read-only text.
+  test("a tanda set by the delivery manager shows, editable, on her counter screen", async ({ page, browser }) => {
     const prep = await placeApproved({ paymentMethod: "cash" });
     const ready = await placeReady({ paymentMethod: "cash" });
     const manager = await browser.newContext({ storageState: authFile("encargada") });
@@ -241,12 +241,9 @@ test.describe("cajera", () => {
       await manager.close();
     }
     await openPedidos(page);
-    await expect(dcard(page, prep.number)).toBeVisible(); // in preparation it is on her board, but without the tanda UI
-    await expect(dcard(page, ready.number)).toHaveCount(0); // once ready it belongs to the delivery manager
-    // She may read the number on the delivery card in preparation, but never edit or group by it.
-    await expect(dcard(page, prep.number).getByTestId("tanda-readonly")).toHaveText(/Tanda 1/);
-    for (const id of ["tanda-summary", "tanda-chip", "tanda-field", "tanda-input", "tanda-group"]) {
-      await expect(page.getByTestId(id), id).toHaveCount(0);
-    }
+    await expect(dcard(page, prep.number)).toBeVisible(); // in preparation it is on her counter board
+    await expect(dcard(page, ready.number)).toHaveCount(0); // once ready it moves to Gestión Delivery
+    await expect(dcard(page, prep.number).getByTestId("tanda-input")).toBeVisible();
+    await expect(dcard(page, prep.number).getByTestId("tanda-readonly")).toHaveCount(0);
   });
 });

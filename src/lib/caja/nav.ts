@@ -31,8 +31,8 @@ export function activeNavHref(pathname: string, links: readonly NavLink[]): stri
 }
 
 /**
- * Staff side navigation: ONE WORKSPACE PER SECTOR. A cashier on a Mostrador station sees the counter
- * workspace, the delivery manager on a Delivery station sees Gestión Delivery; admin sees everything.
+ * Staff side navigation. A cashier on a Mostrador station sees the counter workspace and the delivery one
+ * (she also runs the delivery), the delivery manager on a Delivery station sees Gestión Delivery; admin sees everything.
  * A role/kind mismatch is not a supported combination: only "Cambiar estación" is offered. The pages
  * still guard themselves (this is navigation, not authorization).
  */
@@ -41,5 +41,6 @@ export function navLinksFor(role: Role, stationKind: StationKindName | null): Na
   if (isManager(role)) return [...MOSTRADOR_WORKSPACE, ...DELIVERY_WORKSPACE, PANTALLA, STOCK, GENERAL_CAJA, GENERAL_DESPACHO, ADMIN];
   const own = role === "cajera" ? "mostrador" : "delivery";
   if (stationKind !== null && stationKind !== own) return [CHANGE_STATION];
-  return [...(own === "mostrador" ? MOSTRADOR_WORKSPACE : DELIVERY_WORKSPACE), PANTALLA];
+  // The cashier also runs the delivery (Gestión Delivery + Rendición) from her Mostrador station.
+  return [...(own === "mostrador" ? [...MOSTRADOR_WORKSPACE, ...DELIVERY_WORKSPACE] : DELIVERY_WORKSPACE), PANTALLA];
 }

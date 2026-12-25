@@ -102,11 +102,11 @@ test.describe("admin", () => {
 
 test.describe("cajera", () => {
   test.use({ storageState: authFile("cajera") });
-  test("is redirected away and has no Rendición link", async ({ page }) => {
+  test("runs the delivery too: is allowed on Rendición and sees it in the nav", async ({ page }) => {
     await page.goto("/despacho/rendicion");
-    await expect(page).toHaveURL(/\/mostrador$/);
-    await expect(page.getByTestId("rendicion-list")).toHaveCount(0);
-    await expect(nav(page).getByRole("link", { name: "Rendición" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/delivery\/rendicion$/);
+    await expect(page.getByTestId("rendicion-list")).toBeVisible();
+    await expect(nav(page).getByRole("link", { name: "Rendición" })).toBeVisible();
   });
 });
 

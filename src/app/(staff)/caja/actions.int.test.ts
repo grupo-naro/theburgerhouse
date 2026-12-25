@@ -126,7 +126,7 @@ describe("approveOrderAction", () => {
       stationId: fx.stationId,
       paymentVerified: false,
       expectedTotal: o.total,
-      sector: "mostrador",
+      sector: null,
     });
     const row = await status(o.id);
     expect(row.approvedBy).toBe(fx.userId);
@@ -188,7 +188,7 @@ describe("rejectOrderAction", () => {
     const o = await place({ fulfillment: "delivery" });
     as("cajera", fx.stationId, fx.otherUserId);
     expect(await rejectOrderAction({ orderId: o.id, reason: "  sin stock  " })).toMatchObject({ ok: true });
-    expect(vi.mocked(rejectOrder).mock.calls[0][1]).toEqual({ orderId: o.id, userId: fx.otherUserId, reason: "  sin stock  ", sector: "mostrador" });
+    expect(vi.mocked(rejectOrder).mock.calls[0][1]).toEqual({ orderId: o.id, userId: fx.otherUserId, reason: "  sin stock  ", sector: null });
     const [ev] = (await testDb().select().from(s.orderEvents).where(eq(s.orderEvents.toStatus, "cancelado")));
     expect(ev).toMatchObject({ userId: fx.otherUserId, note: "sin stock" });
   });

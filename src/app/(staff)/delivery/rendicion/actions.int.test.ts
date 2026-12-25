@@ -57,24 +57,22 @@ describe("authorization", () => {
     expect(core.settleCadet).not.toHaveBeenCalled();
   });
 
-  it("requires encargada_delivery or admin: the cajera is excluded", async () => {
+  it("requires cajera, encargada_delivery, admin or encargado (the kitchen is excluded)", async () => {
     as("admin");
     await settleCadetAction({ cadetId: 1, expectedAmount: 100 });
-    expect(vi.mocked(requireRole).mock.calls).toEqual([["encargada_delivery", "admin", "encargado"]]);
+    expect(vi.mocked(requireRole).mock.calls).toEqual([["cajera", "encargada_delivery", "admin", "encargado"]]);
   });
 
-  it("a cajera gets a generic error, the core is NOT called and nothing changes", async () => {
+  it("a cajera without a station is refused, the core is NOT called and nothing changes", async () => {
     const { cadet, ids, owed } = await debt();
-    as("cajera");
-    const r = await settleCadetAction({ cadetId: cadet.id, expectedAmount: owed });
-    expect(r).toMatchObject({ ok: false, code: "FORBIDDEN" });
-    expect(!r.ok && r.message).toMatch(/permisos/);
+    vi.mocked(requireRole).mockImplementation(async () => ({ user: { id: fx.userId, name: "U", username: "u", role: "cajera" }, stationId: null, stationKind: null, sessionId: "x" }));
+    expect(await settleCadetAction({ cadetId: cadet.id, expectedAmount: owed })).toMatchObject({ ok: false, code: "STATION_REQUIRED" });
     expect(core.settleCadet).not.toHaveBeenCalled();
     expect((await orderRow(ids[0])).paymentStatus).toBe("pending");
     expect(await testDb().select().from(s.settlements)).toHaveLength(0);
   });
 
-  it.each(["encargada_delivery", "admin", "encargado"] as const)("%s can settle", async (role) => {
+  it.each(["cajera", "encargada_delivery", "admin", "encargado"] as const)("%s can settle", async (role) => {
     const { cadet, ids, owed } = await debt();
     as(role);
     const r = await settleCadetAction({ cadetId: cadet.id, expectedAmount: owed, note: "ok" });
@@ -151,11 +149,10 @@ describe("received amount and shortage", () => {
     expect((await orderRow(ids[0])).paymentStatus).toBe("pending");
   });
 
-  it("a cajera cannot settle with a shortage either", async () => {
+  it("a cajera at Mostrador can settle with a shortage (note required, as for everyone)", async () => {
     const { cadet, owed } = await debt();
     as("cajera");
-    expect(await settleCadetAction({ cadetId: cadet.id, expectedAmount: owed, receivedAmount: 0, note: "nada" })).toMatchObject({ ok: false, code: "FORBIDDEN" });
-    expect(core.settleCadet).not.toHaveBeenCalled();
+    expect(await settleCadetAction({ cadetId: cadet.id, expectedAmount: owed, receivedAmount: owed - 100, note: "faltó" })).toMatchObject({ ok: true, data: { shortage: 100 } });
   });
 });
 

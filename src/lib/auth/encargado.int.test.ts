@@ -85,11 +85,11 @@ describe("encargado: staff access in every sector, without a station", () => {
     expect((await orderRow(d.id)).status).toBe("entregado");
   });
 
-  it("the cashier may cancel a delivery order too (cancel is allowed to both sectors), but cannot do logistics (control)", async () => {
+  it("the cashier at a Mostrador station runs the delivery too: logistics and cancel on a delivery order", async () => {
     as("cajera", "mostrador");
     const d = await preparingWebOrder(fx, { fulfillment: "delivery" });
-    expect(await markReadyAction({ orderId: d.id })).toMatchObject({ ok: false, code: "WRONG_SECTOR" });
-    expect((await orderRow(d.id)).status).toBe("en_preparacion");
+    expect(await markReadyAction({ orderId: d.id })).toMatchObject({ ok: true });
+    expect((await orderRow(d.id)).status).toBe("listo_despacho");
     expect(await cancelOrderAction({ orderId: d.id, reason: "motivo" })).toMatchObject({ ok: true });
     expect((await orderRow(d.id)).status).toBe("cancelado");
   });

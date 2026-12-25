@@ -33,9 +33,9 @@ import { changeCadet, undoAssignment, type ChangeCadetData, type UndoAssignmentD
  *  cached menu is invalidated, when a drink's stock pause flips.
  *
  * Roles: the four order-level actions are open to the cashier (she calls takeaway pagers and
- * hands over orders), the delivery manager and the admin. Assigning cadets is `encargada_delivery`
- * and `admin` ONLY: sending cash out with a cadet is a delivery-manager responsibility and the
- * cashier's till is reconciled separately from the cadets' rendicion.
+ * hands over orders), the delivery manager and the admin. Assigning cadets is delivery work: the
+ * delivery manager, the managers and the cashier (with few staff she runs the delivery from her
+ * Mostrador station); the kitchen never.
  */
 
 export type ActionResult<T = undefined> =
@@ -47,7 +47,7 @@ const FORBIDDEN_MESSAGE = "No tenés permisos para realizar esta acción.";
 const INVALID_REQUEST = "Solicitud inválida";
 
 const ORDER_ROLES: Role[] = ["cajera", "encargada_delivery", "admin", "encargado"];
-const ASSIGN_ROLES: Role[] = ["encargada_delivery", "admin", "encargado"];
+const ASSIGN_ROLES: Role[] = ["cajera", "encargada_delivery", "admin", "encargado"];
 /** The envío is the cashier's (she collects / verifies before approving); the delivery manager only sees it. */
 
 const orderId = z.number().int().positive().max(2_147_483_647);

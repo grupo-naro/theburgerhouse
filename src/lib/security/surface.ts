@@ -34,7 +34,8 @@ const KITCHEN: Role[] = ["cocina", "cajera", "encargada_delivery", "admin", "enc
 const COUNTER_TV: Role[] = ["cocina", "cajera", "encargada_delivery", "encargado", "admin"];
 /** The read-only stock list: managers and the TV login; cashier and delivery manager do not see stock. */
 const STOCK_VIEW: Role[] = ["cocina", "encargado", "admin"];
-const DELIVERY: Role[] = ["encargada_delivery", "admin", "encargado"];
+/** Delivery work: the cashier (from her Mostrador station) runs it too. */
+const DELIVERY: Role[] = ["cajera", "encargada_delivery", "admin", "encargado"];
 const COUNTER: Role[] = ["cajera", "admin", "encargado"];
 
 const AUTHZ_TEST = "src/lib/security/authz.test.ts";
@@ -112,13 +113,13 @@ export const SURFACE: Record<string, Entry> = {
   [`action:${STAFF_DIR}/despacho/actions.ts#markPickupAction`]: staffAction(STAFF3, "Order to pickup (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markDeliveredAction`]: staffAction(STAFF3, "Order delivered, optional cash collected (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#returnToDispatchAction`]: staffAction(STAFF3, "Return an order to dispatch with a reason (own sector)."),
-  [`action:${STAFF_DIR}/despacho/actions.ts#cancelOrderAction`]: staffAction(STAFF3, "Cancel/void an order after approval with a mandatory reason (own sector: delivery manager cancels delivery, cashier takeaway and counter; admin all)."),
-  [`action:${STAFF_DIR}/despacho/actions.ts#assignCadetAction`]: staffAction(DELIVERY, "Assign orders to a cadet (delivery manager, encargado and admin only)."),
-  [`action:${STAFF_DIR}/despacho/actions.ts#changeCadetAction`]: staffAction(DELIVERY, "Move en-camino orders (a tanda or one order) to another active cadet (delivery manager, encargado and admin; own sector; all or nothing)."),
-  [`action:${STAFF_DIR}/despacho/actions.ts#undoAssignmentAction`]: staffAction(DELIVERY, "Send en-camino orders back to Listos without a cadet, as an assignment correction (delivery manager, encargado and admin; own sector; all or nothing)."),
-  [`action:${STAFF_DIR}/despacho/actions.ts#setTandaAction`]: staffAction(DELIVERY, "Set/change/clear the tanda number of a delivery order in preparation, ready or en camino (delivery manager, encargado and admin; own sector)."),
-  [`action:${STAFF_DIR}/despacho/actions.ts#assignTandaAction`]: staffAction(DELIVERY, "Assign the ready orders of one tanda to a cadet in one go (delivery manager, encargado and admin; own sector; re-checked in one transaction, incomplete tanda needs explicit confirmation)."),
-  [`action:${STAFF_DIR}/delivery/rendicion/actions.ts#settleCadetAction`]: staffAction(DELIVERY, "Settle a cadet's cash (delivery sector; admin exempt)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#cancelOrderAction`]: staffAction(STAFF3, "Cancel/void an order after approval with a mandatory reason (own sector: delivery manager cancels delivery; cashier at Mostrador, encargado and admin all)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#assignCadetAction`]: staffAction(DELIVERY, "Assign orders to a cadet (delivery manager, cashier at Mostrador, encargado and admin)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#changeCadetAction`]: staffAction(DELIVERY, "Move en-camino orders (a tanda or one order) to another active cadet (delivery manager, cashier at Mostrador, encargado and admin; own sector; all or nothing)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#undoAssignmentAction`]: staffAction(DELIVERY, "Send en-camino orders back to Listos without a cadet, as an assignment correction (delivery manager, cashier at Mostrador, encargado and admin; own sector; all or nothing)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#setTandaAction`]: staffAction(DELIVERY, "Set/change/clear the tanda number of a delivery order in preparation, ready or en camino (delivery manager, cashier at Mostrador, encargado and admin; own sector)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#assignTandaAction`]: staffAction(DELIVERY, "Assign the ready orders of one tanda to a cadet in one go (delivery manager, cashier at Mostrador, encargado and admin; own sector; re-checked in one transaction, incomplete tanda needs explicit confirmation)."),
+  [`action:${STAFF_DIR}/delivery/rendicion/actions.ts#settleCadetAction`]: staffAction(DELIVERY, "Settle a cadet's cash (delivery sector; managers and the cashier at a Mostrador station exempt)."),
   [`action:${STAFF_DIR}/mostrador/actions.ts#createCounterOrderAction`]: staffAction(COUNTER, "POS sale (cashier and admin)."),
   [`action:${STAFF_DIR}/mostrador/actions.ts#listActivePagersAction`]: staffAction(COUNTER, "Active pager numbers."),
   [`action:${STAFF_DIR}/mostrador/actions.ts#getPrintStateAction`]: staffAction(COUNTER, "Print status of one order."),

@@ -1,5 +1,7 @@
 # Guía de una página: Encargada de Delivery
 
+> Las **cajeras** también pueden manejar el delivery desde su PC de Mostrador (Gestión Delivery y Rendición), para los turnos con poco personal.
+
 Para quien trabaja en una PC de **Delivery** (Delivery 1 a 5). Las capturas usan datos de prueba.
 
 ## Empezar el turno

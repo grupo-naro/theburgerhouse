@@ -12,6 +12,7 @@ import {
   openPedidos,
   placeApproved,
   placeReady,
+  routeOrder,
   tag,
   runCleanups,
 } from "./helpers/despacho";
@@ -36,12 +37,12 @@ test.describe("cajera", () => {
 
     await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Mostrador" })).toHaveAttribute("aria-current", "page");
     await expect(dcard(page, pos.number)).toHaveCount(0); // counter sales live in Llamadores
-    // A delivery order is on her board only while it is in preparation, tagged Delivery, with no Listo; once ready it
-    // belongs to the delivery manager, and so do cadets, cash and the route.
+    // A delivery order is on the Mostrador board only while it is in preparation, tagged Delivery (she may mark it Listo:
+    // she runs the delivery too); once ready it moves to Gestión Delivery, with cadets, cash and the route.
     await expect(dcard(page, delivery.number)).toHaveCount(0);
     await expect(dcard(page, prepDelivery.number)).toBeVisible();
     await expect(dcard(page, prepDelivery.number)).toContainText("Delivery");
-    await expect(dcard(page, prepDelivery.number).getByTestId("mark-ready")).toHaveCount(0);
+    await expect(dcard(page, prepDelivery.number).getByTestId("mark-ready")).toBeVisible();
     await expect(dcard(page, prepDelivery.number).getByTestId("select-order")).toHaveCount(0);
     await expect(dcard(page, prepDelivery.number).getByRole("button", { name: "Agregar productos" })).toBeVisible();
     await expect(dcard(page, prepDelivery.number).getByTestId("cancel-order")).toBeVisible();
@@ -64,6 +65,38 @@ test.describe("cajera", () => {
     await dcard(page, pos.number).getByTestId("deliver").click();
     await expect(dcard(page, pos.number)).toHaveCount(0);
     expect((await orderById(pos.orderId)).status).toBe("entregado");
+  });
+
+  test("Gestión Delivery from her Mostrador station: assigns a cadet, delivers, and opens the cadet's Rendición", async ({ page }) => {
+    const cadet = await ensureCadet(`Ruta ${tag()}`);
+    const a = await placeReady({ paymentMethod: "transfer" });
+    const nav = page.getByRole("navigation", { name: "Secciones" });
+    await openDelivery(page, "ready");
+    await expect(nav.getByRole("link", { name: "Gestión Delivery" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Venta" })).toBeVisible();
+    await expect(page.getByTestId("station-name")).toContainText("Mostrador");
+
+    await dcard(page, a.number).getByTestId("select-order").check();
+    const bar = page.getByTestId("assign-bar");
+    await bar.getByTestId("cadet-select").selectOption(String(cadet.id));
+    await bar.getByRole("button", { name: `Asignar a ${cadet.name}` }).click();
+    await page.getByTestId("tab-enroute").click();
+    await expect(routeOrder(page, a.number)).toBeVisible();
+    expect(await orderById(a.id)).toMatchObject({ status: "en_camino", cadetId: cadet.id });
+
+    await routeOrder(page, a.number).getByTestId("deliver").click();
+    await expect(routeOrder(page, a.number)).toHaveCount(0);
+    expect((await orderById(a.id)).status).toBe("entregado");
+
+    // She approves the app orders, so on Gestión Delivery a new one is still announced (Mostrador badge + tab title).
+    const pending = await placeCajaOrder({ fulfillment: "takeaway", paymentMethod: "cash", single: true });
+    await expect(nav.locator('a[href="/mostrador/pedidos"]').getByTestId("nav-badge")).toHaveAttribute("data-count", "1");
+    await expect(page).toHaveTitle(/^\(1\) /);
+    expect((await orderById(pending.id)).status).toBe("pendiente_aprobacion");
+
+    await nav.getByRole("link", { name: "Rendición" }).click();
+    await expect(page).toHaveURL(/\/delivery\/rendicion$/);
+    await expect(page.getByTestId("rendicion-list")).toBeVisible();
   });
 });
 
