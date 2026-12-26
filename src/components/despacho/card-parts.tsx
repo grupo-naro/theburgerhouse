@@ -3,7 +3,7 @@ import { TAG, TONE } from "@/components/caja/elapsed-badge";
 import { Chip } from "@/components/caja/chips";
 import { formatARS } from "@/domain/money";
 import { elapsedMs, formatElapsed } from "@/lib/caja/elapsed";
-import { feeCashLabel } from "@/lib/despacho/cash";
+import { feeCashLabel, splitLabel } from "@/lib/despacho/cash";
 import { originLabel } from "@/lib/despacho/origin";
 import { orderUrgency, type UrgencyLane } from "@/lib/despacho/urgency";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
@@ -55,7 +55,7 @@ export function urgencyAccent(order: DispatchOrder, lane: UrgencyLane, now: numb
  * "Efectivo pendiente" (amber: money to collect) / "Transferencia pagada" (green) etc. A transfer delivery order whose
  * envío the cadet collects adds an amber "Cobrar envío $X" chip.
  */
-export function PaymentBadge({ order }: { order: Pick<DispatchOrder, "paymentMethod" | "paymentStatus" | "fulfillment" | "total" | "deliveryFee"> }) {
+export function PaymentBadge({ order }: { order: Pick<DispatchOrder, "paymentMethod" | "paymentStatus" | "fulfillment" | "total" | "deliveryFee" | "transferAmount"> }) {
   const fee = feeCashLabel(order);
   return (
     <>
@@ -69,10 +69,13 @@ export function PaymentBadge({ order }: { order: Pick<DispatchOrder, "paymentMet
   );
 }
 
-function PaymentChip({ order }: { order: Pick<DispatchOrder, "paymentMethod" | "paymentStatus"> }) {
+function PaymentChip({ order }: { order: Pick<DispatchOrder, "paymentMethod" | "paymentStatus" | "total" | "transferAmount"> }) {
   const cash = order.paymentMethod === "cash";
   const paid = order.paymentStatus === "paid";
-  const label = `${cash ? "Efectivo" : "Transferencia"} ${paid ? "pagado" : "pendiente"}`.replace("Transferencia pagado", "Transferencia pagada");
+  const split = splitLabel(order);
+  const label = split
+    ? `${split} ${paid ? "pagado" : "pendiente"}`
+    : `${cash ? "Efectivo" : "Transferencia"} ${paid ? "pagado" : "pendiente"}`.replace("Transferencia pagado", "Transferencia pagada");
   return (
     <Chip
       data-testid="payment-chip"

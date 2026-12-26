@@ -9,6 +9,7 @@ export function order(over: Partial<DispatchOrder> & { id: number }): DispatchOr
     status: "listo_despacho",
     paymentMethod: "cash",
     paymentStatus: "pending",
+    transferAmount: null,
     total: 100_000,
     deliveryFee: 0,
     deliveryFeeSet: true,

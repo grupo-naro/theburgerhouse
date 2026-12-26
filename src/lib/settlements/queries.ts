@@ -2,6 +2,8 @@ import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import { hydrate, orderColumns } from "@/lib/orders/caja-queries";
+import { storeShareSql } from "@/lib/orders/store-share-sql";
+import { storeShare } from "@/domain/cash-due";
 
 /**
  * Read side of the cadet cash settlement (rendicion). Staff-facing, serializable (dates as ISO
@@ -95,9 +97,9 @@ export async function listCadetBalances(db: Db): Promise<CadetBalance[]> {
   const owedFilter = sql`${s.orders.status} = 'entregado' and ${s.orders.paymentMethod} = 'cash' and ${s.orders.paymentStatus} = 'pending'`;
   const routeFilter = sql`${s.orders.status} = 'en_camino'`;
   const owedCount = sql<number>`count(*) filter (where ${owedFilter})::int`;
-  // SQL twin of `cashToStore` (src/domain/cash-due.ts): what comes back to the store is the products of a cash order
-  // still pending; the envío (and a transfer order's envío collected in cash) is the cadet's.
-  const toStore = sql`greatest(${s.orders.total} - ${s.orders.deliveryFee}, 0)`;
+  // SQL twin of `cashToStore` (src/domain/cash-due.ts): what comes back to the store is the cash part of a cash order
+  // still pending, minus its envío; the envío (and a transfer order's envío collected in cash) is the cadet's.
+  const toStore = storeShareSql;
   const cashToStoreSql = sql`case when ${s.orders.paymentMethod} = 'cash' and ${s.orders.paymentStatus} = 'pending' then ${toStore} else 0 end`;
   const rows = await db
     .select({
@@ -243,7 +245,7 @@ export async function getCadetSettlementDetail(
       id: o.id,
       number: o.number,
       deliveredAt: deliveredAt.get(o.id)?.toISOString() ?? null,
-      amount: Math.max(0, o.total - o.deliveryFee),
+      amount: storeShare(o),
       address: o.address,
       paymentMethod: "cash" as const,
       items: [...byName].map(([name, quantity]) => ({ name, quantity })),

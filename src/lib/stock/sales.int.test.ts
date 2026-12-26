@@ -88,6 +88,7 @@ const counterInput = (productIds: number[], pagerNumber = 7, idempotencyKey: str
   units: productIds.map(unit),
   paymentMethod: "cash" as const,
   pagerNumber,
+  customerName: "Ana",
   userId: fx.userId,
   stationId: fx.stationId,
 });

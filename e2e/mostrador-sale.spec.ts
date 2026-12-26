@@ -5,7 +5,7 @@ import { openLlamadores } from "./helpers/despacho";
 import { and, eq } from "drizzle-orm";
 import * as s from "../src/db/schema";
 import { db, findStation, findUser, setProductActiveInDb } from "./helpers/db";
-import {
+import { ensureName,
   chargeButton,
   counterOrderCount,
   deliverOrderInDb,
@@ -53,9 +53,15 @@ test("cash sale: disabled reasons in sequence, change, charge, DB rows, two tick
     await expect(reason(page)).toHaveText("Agregá productos al ticket");
     await tileMain(page, "Ranchita simple").click();
     await tileMain(page, "Melt simple").click();
+    // The name is required: nothing (or only spaces) keeps the button locked.
+    await expect(reason(page)).toHaveText("Escribí el nombre del cliente");
+    await page.getByTestId("customer-name").fill("   ");
+    await expect(reason(page)).toHaveText("Escribí el nombre del cliente");
+    await page.getByTestId("customer-name").fill("Ana");
     await expect(reason(page)).toHaveText("Elegí el método de pago");
     await expect(page.getByTestId("pay-cash")).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("pay-transfer")).toHaveAttribute("aria-pressed", "false");
+    await ensureName(page);
     await page.getByTestId("pay-cash").click();
     await expect(page.getByTestId("pay-cash")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("pay-transfer")).toHaveAttribute("aria-pressed", "false");
@@ -156,6 +162,7 @@ test("transfer sale is paid at once: ticket says 'Pago: Transferencia (pagado)' 
   const agent = await FakeAgent.connect(baseURL!, token);
   try {
     await tileMain(page, "Melt simple").click();
+    await ensureName(page);
     await page.getByTestId("pay-transfer").click();
     await expect(page.getByTestId("transfer-reminder")).toHaveText("Verificá la transferencia antes de cobrar");
     await expect(page.getByTestId("cash-helper")).toHaveCount(0);
@@ -165,11 +172,50 @@ test("transfer sale is paid at once: ticket says 'Pago: Transferencia (pagado)' 
     await expect(overlay(page)).toBeVisible();
     await expect(page.getByTestId("confirm-payment")).toHaveText("Transferencia");
     const order = await latestCounterOrder();
-    expect(order).toMatchObject({ paymentMethod: "transfer", paymentStatus: "paid", pagerNumber: 8, status: "en_preparacion", total: melt, customerName: null });
+    expect(order).toMatchObject({ paymentMethod: "transfer", paymentStatus: "paid", pagerNumber: 8, status: "en_preparacion", total: melt, customerName: "Cliente" });
     const [ticket] = await agent.jobs(1, 5000);
     expect(ticket.type).toBe("customer");
     expect(JSON.stringify(ticket.document)).toContain("Pago: Transferencia (pagado)");
     expect(JSON.stringify(ticket.document)).toContain("LLAMADOR 8");
+    await agent.ack(ticket.id, "done");
+  } finally {
+    await agent.stop();
+  }
+});
+
+test("split sale (Dividido): the cashier types the transfer, sees the cash part and its change; stored as cash + transfer, ticket shows both", async ({ page, baseURL }) => {
+  test.setTimeout(60_000);
+  await releaseCounterState();
+  const melt = await priceOf("Melt simple");
+  const transferPesos = Math.floor(melt / 200); // about half, whole pesos
+  const cash = melt - transferPesos * 100;
+  const token = await freshStationToken(STATION);
+  await openPos(page);
+  const agent = await FakeAgent.connect(baseURL!, token);
+  try {
+    await tileMain(page, "Melt simple").click();
+    await ensureName(page);
+    await page.getByTestId("pay-split").click();
+    await typePager(page, "9");
+    await expect(reason(page)).toHaveText("Ingresá cuánto transfirió");
+    // A transfer covering the whole total is not a split.
+    await page.getByTestId("transfer-amount-input").fill(String(melt / 100));
+    await expect(reason(page)).toHaveText("La transferencia tiene que ser menor que el total");
+    await page.getByTestId("transfer-amount-input").fill(String(transferPesos));
+    await expect(page.getByTestId("split-cash-part")).toHaveText(`En efectivo: ${formatARS(cash)}`);
+    await page.getByTestId("quick-amount").first().click(); // "Justo" = the cash part
+    await expect(page.getByTestId("change-box")).toHaveAttribute("data-kind", "exact");
+    await expect(chargeButton(page)).toBeEnabled();
+    await chargeButton(page).click();
+    await expect(overlay(page)).toBeVisible();
+    await expect(page.getByTestId("confirm-payment")).toHaveText("Transferencia + efectivo");
+    const order = await latestCounterOrder();
+    expect(order).toMatchObject({ paymentMethod: "cash", paymentStatus: "paid", transferAmount: transferPesos * 100, pagerNumber: 9, total: melt });
+    const [ticket] = await agent.jobs(1, 5000);
+    const doc = JSON.stringify(ticket.document);
+    expect(doc).toContain("Pago dividido:");
+    expect(doc).toContain(`Transferencia: ${formatARS(transferPesos * 100)} (pagado)`);
+    expect(doc).toContain(`Efectivo: ${formatARS(cash)} (pagado)`);
     await agent.ack(ticket.id, "done");
   } finally {
     await agent.stop();
@@ -183,6 +229,7 @@ test("pager in use: badges with order numbers, conflict message, Siguiente libre
   const c = await seedCounterOrder(7);
   await openPos(page);
   await tileMain(page, "Ranchita simple").click();
+  await ensureName(page);
   await page.getByTestId("pay-cash").click();
 
   const badges = page.getByTestId("pager-badge");

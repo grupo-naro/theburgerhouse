@@ -3,6 +3,7 @@
 import { CheckIcon, PinIcon } from "@/components/menu/icons";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { CancelOrderControl } from "./cancel-dialog";
+import { ChangePaymentControl } from "./change-payment-dialog";
 import { NotifyCustomerLink } from "./notify-customer-link";
 import { TandaField } from "./tanda-field";
 import { DeliveryFeeLabel } from "./delivery-fee-label";
@@ -50,6 +51,7 @@ function Body({ order, now, reserve, canCancel, canEditTanda }: { order: Dispatc
       <div className="mt-3 border-t border-line pt-3">
         <ItemsSummary items={order.items} />
       </div>
+      {canCancel && <ChangePaymentControl order={order} />}
       {canCancel && <CancelOrderControl order={order} />}
     </>
   );

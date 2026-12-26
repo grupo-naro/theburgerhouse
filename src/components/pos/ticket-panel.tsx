@@ -135,15 +135,17 @@ export function TicketPanel({ sale, pagers, flash, onQuantity, onEdit, onRemove,
 
         <div>
           <label htmlFor="pos-customer-name" className="sr-only">
-            Nombre (opcional)
+            Nombre del cliente
           </label>
           <input
             id="pos-customer-name"
             value={sale.name}
             maxLength={80}
+            required
+            aria-required="true"
             autoComplete="off"
             onChange={(e) => sale.setName(e.target.value)}
-            placeholder="Nombre (opcional)"
+            placeholder="Nombre del cliente"
             data-testid="customer-name"
             className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg"
           />
@@ -155,6 +157,8 @@ export function TicketPanel({ sale, pagers, flash, onQuantity, onEdit, onRemove,
           totalCents={sale.totals.total}
           receivedText={sale.receivedText}
           onReceivedText={sale.setReceivedText}
+          transferText={sale.transferText}
+          onTransferText={sale.setTransferText}
         />
 
         <PagerSection

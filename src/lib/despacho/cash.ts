@@ -1,9 +1,9 @@
-import { cashDue, cashToStore, type CashDueOrder } from "@/domain/cash-due";
+import { cashDue, cashPortion, cashToStore, type CashDueOrder } from "@/domain/cash-due";
 import { formatARS } from "@/domain/money";
 
 export { cashDue, cashToStore, type CashDueOrder };
 
-type Payable = { paymentMethod: "cash" | "transfer"; paymentStatus: "pending" | "paid"; total: number };
+type Payable = { paymentMethod: "cash" | "transfer"; paymentStatus: "pending" | "paid"; total: number; transferAmount?: number | null };
 
 /** Centavos the cadet must collect for these orders: the sum of `cashDue`. Integer-cent sums only. */
 export function cashToCollect(orders: ReadonlyArray<CashDueOrder>): number {
@@ -19,9 +19,18 @@ export function cashToStoreOf(orders: ReadonlyArray<CashDueOrder>): number {
   return sum;
 }
 
-/** A takeaway order paid in cash (and worth more than $0) must be charged at the counter before it is handed over. */
+/**
+ * A takeaway order paid in cash (with some cash to charge: the total, or a split's cash part) must be charged at the
+ * counter before it is handed over.
+ */
 export function needsCollection(o: Payable & { fulfillment: "delivery" | "takeaway" }): boolean {
-  return o.fulfillment === "takeaway" && o.paymentMethod === "cash" && o.paymentStatus === "pending" && o.total > 0;
+  return o.fulfillment === "takeaway" && o.paymentMethod === "cash" && o.paymentStatus === "pending" && cashPortion(o) > 0;
+}
+
+/** "Transferencia $X + efectivo $Y" for a split payment; null for a plain cash or transfer order. */
+export function splitLabel(o: Payable): string | null {
+  if (o.paymentMethod !== "cash" || o.transferAmount == null) return null;
+  return `Transferencia ${formatARS(o.transferAmount)} + efectivo ${formatARS(cashPortion(o))}`;
 }
 
 /** Chip text when the cadet collects only the envío of a transfer order ("Cobrar envío $ 500", cash or transfer); else null. */

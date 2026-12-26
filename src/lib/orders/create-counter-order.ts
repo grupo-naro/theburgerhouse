@@ -8,6 +8,7 @@ import { notifyInTx } from "@/lib/events/notify";
 import { getBusinessDayCutoff } from "@/lib/settings";
 import { OutOfStockRollback, reserveStockForOrder } from "@/lib/stock/sales";
 import { counterOrderSchema } from "./counter-schemas";
+import { SPLIT_MESSAGES, splitFits } from "./split-payment";
 import { STATION_REQUIRED_MESSAGE } from "./approve-order";
 import { outOfStock } from "./create-order";
 import { defaultToken, insertOrderItems, loadCatalog, pgError } from "./order-rows";
@@ -140,6 +141,12 @@ async function place(
     resolved.units.map((u) => ({ basePrice: u.product.price, modifiers: u.modifiers })),
     0,
   );
+  // A split needs some cash: the transferred part must stay below the total the server just priced.
+  const transferAmount = input.paymentMethod === "split" ? (input.transferAmount ?? 0) : null;
+  if (transferAmount !== null && !splitFits(totals.total, transferAmount)) {
+    return fail("VALIDATION", { fieldErrors: { transferAmount: SPLIT_MESSAGES.AMOUNT_TOO_HIGH } });
+  }
+  const paymentMethod = input.paymentMethod === "split" ? "cash" : input.paymentMethod;
   const now = ctx.now ?? new Date();
   const businessDate = businessDateFor(now, await getBusinessDayCutoff(tx));
   const number = await nextOrderNumber(tx, businessDate);
@@ -154,8 +161,9 @@ async function place(
       channel: "counter",
       fulfillment: "takeaway",
       status: "en_preparacion",
-      paymentMethod: input.paymentMethod,
+      paymentMethod,
       paymentStatus: "paid",
+      transferAmount,
       customerName: input.customerName ?? null,
       whatsapp: null,
       address: null,
@@ -205,7 +213,7 @@ async function place(
       number,
       pagerNumber: input.pagerNumber,
       total: totals.total,
-      paymentMethod: input.paymentMethod,
+      paymentMethod,
       printJobIds,
       duplicate: false,
       ...(stock.pauseChanged ? { menuChanged: true as const } : {}),

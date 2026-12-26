@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { closeDb } from "@/db/client";
 import * as s from "@/db/schema";
+import { formatARS } from "@/domain/money";
 import { resetDb, testDb } from "@/db/test-utils";
 import { ORDER_STATUSES, type OrderStatus } from "@/domain/order-status";
 import { legacyFee, makeCadet, orderEventsOf, orderRow, preparingCounterOrder, preparingWebOrder } from "@/test-support/dispatch";
@@ -160,6 +161,16 @@ describe("happy flows", () => {
     const row = await orderRow(o.id);
     expect(row).toMatchObject({ status: "entregado", paymentStatus: "paid" });
     expect(row.deliveredAt).not.toBeNull();
+  });
+
+  it("takeaway split: the collection asks only for the cash part", async () => {
+    const o = await preparingWebOrder(fx, { fulfillment: "takeaway", paymentMethod: "cash" });
+    await db().update(s.orders).set({ transferAmount: 1000_00 }).where(eq(s.orders.id, o.id));
+    await ready(o.id);
+    await pickup(o.id);
+    const refused = await deliver(o.id);
+    expect(!refused.ok && refused.message).toBe(`Confirmá que cobraste ${formatARS(o.total - 1000_00)}`);
+    expect(await deliver(o.id, true)).toMatchObject({ ok: true, data: { paymentStatus: "paid" } });
   });
 
   it("takeaway already paid (transfer) never needs collection", async () => {

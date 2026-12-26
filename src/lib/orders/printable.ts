@@ -76,6 +76,7 @@ export function orderToPrintable(
     pagerNumber: order.pagerNumber,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
+    transferAmount: order.transferAmount,
     subtotal: order.subtotal,
     deliveryFee: order.deliveryFee,
     deliveryFeeSet: order.deliveryFeeSet,

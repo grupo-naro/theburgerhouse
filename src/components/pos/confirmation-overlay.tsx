@@ -11,7 +11,7 @@ import { usePrintStatus } from "./use-print-status";
 
 type Props = { sale: Confirmation; onNewSale: () => void };
 
-const PAYMENT_LABEL = { cash: "Efectivo", transfer: "Transferencia" } as const;
+const PAYMENT_LABEL = { cash: "Efectivo", transfer: "Transferencia", split: "Transferencia + efectivo" } as const;
 
 /**
  * Confirmation after a sale: big order number and pager, payment, and the print status line fed by

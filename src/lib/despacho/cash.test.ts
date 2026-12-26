@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatARS } from "@/domain/money";
-import { cashDue, cashToCollect, cashToStore, cashToStoreOf, feeCashLabel, needsCollection } from "./cash";
+import { cashDue, cashToCollect, cashToStore, cashToStoreOf, feeCashLabel, needsCollection, splitLabel } from "./cash";
 
 const o = (paymentMethod: "cash" | "transfer", paymentStatus: "pending" | "paid", total: number, deliveryFee = 0) => ({
   fulfillment: "delivery" as "delivery" | "takeaway",
@@ -85,6 +85,22 @@ describe("needsCollection", () => {
     expect(needsCollection({ ...o("transfer", "paid", 1), fulfillment: "takeaway" })).toBe(false);
     expect(needsCollection({ ...o("cash", "pending", 1), fulfillment: "delivery" })).toBe(false);
     expect(needsCollection({ ...o("cash", "pending", 0), fulfillment: "takeaway" })).toBe(false); // nothing to charge
+  });
+});
+
+describe("split payment at the counter", () => {
+  it("a takeaway split is collected only for its cash part; a transfer covering all leaves nothing to collect", () => {
+    const t = { ...o("cash", "pending", 4_000_000), fulfillment: "takeaway" as const };
+    expect(needsCollection({ ...t, transferAmount: 1_000_000 })).toBe(true);
+    expect(cashDue({ ...t, transferAmount: 1_000_000 })).toBe(3_000_000);
+    expect(needsCollection({ ...t, transferAmount: 4_000_000 })).toBe(false);
+  });
+  it("splitLabel spells both parts, or null for a plain order", () => {
+    expect(splitLabel({ ...o("cash", "pending", 4_000_000), transferAmount: 1_000_000 })).toBe(
+      `Transferencia ${formatARS(1_000_000)} + efectivo ${formatARS(3_000_000)}`,
+    );
+    expect(splitLabel({ ...o("cash", "pending", 4_000_000), transferAmount: null })).toBeNull();
+    expect(splitLabel(o("transfer", "paid", 4_000_000))).toBeNull();
   });
 });
 

@@ -21,6 +21,9 @@ describe("cadetBalance", () => {
   it("el envío es del cadete: debe solo los productos", () => {
     expect(cadetBalance([o({ id: 1, total: 600_000, deliveryFee: 100_000 })], 7).owed).toBe(500_000);
   });
+  it("pago dividido: debe solo la parte en efectivo (menos el envío)", () => {
+    expect(cadetBalance([o({ id: 1, total: 4_000_000, deliveryFee: 300_000, transferAmount: 2_000_000 })], 7).owed).toBe(1_700_000);
+  });
   it("cuenta aparte los pedidos en camino", () => {
     expect(cadetBalance([o({ id: 1, status: "en_camino" })], 7)).toEqual({ owed: 0, orderIds: [], inRoute: 1 });
   });

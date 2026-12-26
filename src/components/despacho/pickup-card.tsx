@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { markDeliveredAction } from "@/app/(staff)/despacho/actions";
-import { needsCollection } from "@/lib/despacho/cash";
+import { cashDue, needsCollection } from "@/lib/despacho/cash";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { AgeBadge, BigButton, CardError, OrderNumber, OriginChip, PaymentBadge, Total, urgencyAccent } from "./card-parts";
 import { CancelOrderControl } from "./cancel-dialog";
+import { ChangePaymentControl } from "./change-payment-dialog";
 import { CollectDialog } from "./collect-dialog";
 import { CallSign } from "./counter-ready-card";
 import { useCardAction } from "./use-card-action";
@@ -61,13 +62,14 @@ export function PickupCard({ order, now, canControl }: Props) {
           >
             Entregado
           </BigButton>
+          {order.channel === "web" && <ChangePaymentControl order={order} disabled={busy} />}
           <CancelOrderControl order={order} disabled={busy} />
         </div>
       )}
       {collecting && (
         <CollectDialog
           orderNumber={order.number}
-          total={order.total}
+          total={cashDue(order)}
           busy={busy}
           error={error}
           onCancel={() => setCollecting(false)}

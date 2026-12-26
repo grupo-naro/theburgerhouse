@@ -57,6 +57,8 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
   const [pagerText, setPagerText] = useState("");
   const [name, setName] = useState("");
   const [receivedText, setReceivedText] = useState("");
+  /** Split only: whole pesos the customer transferred. */
+  const [transferText, setTransferText] = useState("");
   const [pagerError, setPagerError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [unitMessages, setUnitMessages] = useState<string[] | null>(null);
@@ -77,21 +79,27 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
   const keyHolder = useRef<ReturnType<typeof createKeyHolder> | null>(null);
 
   const pager = pagerValue(pagerText);
+  const transferCents = payment === "split" ? parsePesosInput(transferText) : null;
   const sig = useMemo(
-    () => posSignature({ units: toOrderUnits(cart.lines), payment, pager, name }),
-    [cart.lines, payment, pager, name],
+    () => posSignature({ units: toOrderUnits(cart.lines), payment, transferCents, pager, name }),
+    [cart.lines, payment, transferCents, pager, name],
   );
   // The server dedups by key BEFORE it looks at pagers, so an unchanged retry of a lost answer is safe.
   const holder = retrySig !== null && retrySig === sig ? null : holderOf(pagers, pager);
   const conflict = holder && pager !== null ? conflictMessage(pager, holder) : pagerError;
   const totals = useMemo(() => ticketTotals(cart.lines, index), [cart.lines, index]);
   const received = parsePesosInput(receivedText);
-  const change = payment === "cash" ? changeFor(totals.total, received) : changeFor(totals.total, null);
+  // The change is over the cash part: the whole total, or what is left after a split's transfer.
+  const cashCents = payment === "split" ? (transferCents !== null && transferCents < totals.total ? totals.total - transferCents : null) : totals.total;
+  const change = (payment === "cash" || payment === "split") && cashCents !== null ? changeFor(cashCents, received) : changeFor(totals.total, null);
   const charge = confirmation
     ? { canCharge: false, reason: "Pedido cobrado" }
     : chargeState({
         lineCount: cart.count,
+        hasName: name.trim() !== "",
         payment,
+        transferCents,
+        totalCents: totals.total,
         pager,
         pagerHolder: holder,
         inFlight: busy,
@@ -100,9 +108,9 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
   const nextFree = suggestPager(pagers);
 
   // The latest values for the stable callbacks below (read at call time, never stale).
-  const latest = useRef({ charge, payment, pager, name, cart, index });
+  const latest = useRef({ charge, payment, transferCents, pager, name, cart, index });
   useEffect(() => {
-    latest.current = { charge, payment, pager, name, cart, index };
+    latest.current = { charge, payment, transferCents, pager, name, cart, index };
   });
 
   function typePagerKey(key: PagerKey) {
@@ -126,6 +134,7 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
     setPagerText("");
     setName("");
     setReceivedText("");
+    setTransferText("");
     setPagerError(null);
     setMessage(null);
     setUnitMessages(null);
@@ -144,9 +153,9 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
     const sentLines = cur.cart.lines;
     const units = toOrderUnits(sentLines);
     keyHolder.current ??= createKeyHolder(sessionStore(), undefined, `${KEY_STORAGE_PREFIX}${stationId ?? "none"}`);
-    const saleSig = posSignature({ units, payment: cur.payment, pager: cur.pager, name: cur.name });
+    const saleSig = posSignature({ units, payment: cur.payment, transferCents: cur.transferCents, pager: cur.pager, name: cur.name });
     const key = keyHolder.current.get(saleSig);
-    const sent = { payment: cur.payment, pager: cur.pager };
+    const sent = { payment: cur.payment, pager: cur.pager, transferCents: cur.transferCents };
 
     startTransition(async () => {
       try {
@@ -154,8 +163,9 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
           idempotencyKey: key,
           units,
           paymentMethod: sent.payment,
+          ...(sent.payment === "split" && sent.transferCents !== null ? { transferAmount: sent.transferCents } : {}),
           pagerNumber: sent.pager,
-          customerName: cur.name.trim() || undefined,
+          customerName: cur.name.trim(),
         });
         if (r.ok) {
           // Paid. The overlay is up; `inFlight` stays true until "Nuevo pedido" (no second charge).
@@ -167,7 +177,8 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
             number: r.data.number,
             pager: r.data.pagerNumber,
             total: r.data.total,
-            payment: r.data.paymentMethod,
+            // A split is stored as cash + the transferred part: the overlay says what the cashier charged.
+            payment: sent.payment === "split" ? "split" : r.data.paymentMethod,
           });
           void refreshPagers();
           return;
@@ -227,7 +238,8 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
 
   function choosePayment(method: PaymentMethod) {
     setPayment(method);
-    if (method !== "cash") setReceivedText("");
+    if (method === "transfer") setReceivedText("");
+    if (method !== "split") setTransferText("");
   }
 
   return {
@@ -244,6 +256,8 @@ export function useCounterSale({ pagers, refreshPagers, stationId }: Args) {
     setName,
     receivedText,
     setReceivedText,
+    transferText,
+    setTransferText,
     change,
     totals,
     charge,

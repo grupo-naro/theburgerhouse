@@ -11,7 +11,8 @@ import { getEnv } from "@/lib/env";
 import { assignCadet, markDelivered, markReady } from "@/lib/orders/dispatch";
 import { makeCadet, orderEventsOf, orderRow, preparingWebOrder } from "@/test-support/dispatch";
 import { seedMenuAndStaff, type Fx } from "@/test-support/orders";
-import { deliveredCounter, deliveredOrder, deliveredTakeaway, enRouteOrder, reopenDebt, sumOwed } from "@/test-support/settlements";
+import { deliveredCounter, deliveredOrder, deliveredTakeaway, enRouteOrder, reopenDebt, sumOwed, totalOf } from "@/test-support/settlements";
+import { getCadetSettlementDetail, listCadetBalances } from "./queries";
 import { settleCadet } from "./settle-cadet";
 
 const db = () => testDb();
@@ -84,6 +85,20 @@ describe("settleCadet: happy path", () => {
     expect(JSON.stringify([await orderRow(transfer.id), await orderRow(route.id)])).toBe(beforeOthers);
     expect(await orderRow(route.id)).toMatchObject({ status: "en_camino", paymentStatus: "pending" });
     expect(await balanceOf(cadet.id)).toEqual({ owed: 0, orderIds: [], inRoute: 1 });
+  });
+
+  it("split payment: the cadet owes and settles only the cash part (the transferred part never reaches him)", async () => {
+    const cadet = await makeCadet("Nahuel");
+    const o = await deliveredOrder(fx, cadet.id, { units: "two" });
+    const total = await totalOf(o.id);
+    await db().update(s.orders).set({ transferAmount: 1000_00 }).where(eq(s.orders.id, o.id));
+    const cash = total - 1000_00;
+    expect(await balanceOf(cadet.id)).toMatchObject({ owed: cash });
+    expect((await listCadetBalances(db())).find((b) => b.cadetId === cadet.id)?.owed).toBe(cash);
+    expect((await getCadetSettlementDetail(db(), cadet.id))?.orders.map((x) => x.amount)).toEqual([cash]);
+    expect(await settle(cadet.id, total)).toMatchObject({ ok: false, code: "AMOUNT_MISMATCH" });
+    expect(await settle(cadet.id, cash)).toMatchObject({ ok: true });
+    expect((await orderRow(o.id))?.paymentStatus).toBe("paid");
   });
 
   it("a later settlement covers only what was delivered afterwards", async () => {

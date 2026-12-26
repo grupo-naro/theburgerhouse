@@ -74,6 +74,14 @@ En **En preparación** y en **Listos / Despacho** cada pedido tiene el botón **
 **no devuelve plata**: si ya se cobró por transferencia, el reintegro se resuelve aparte con el cliente. Un pedido **En camino** no se cancela directamente: primero
 **No se pudo entregar** (vuelve a **Listos / Despacho**) y ahí **Cancelar pedido**. Un pedido cancelado **no entra en la rendición** del cadete.
 
+### Cambiar pago (pago dividido)
+
+Si el cliente avisa que paga distinto (por ejemplo, una parte por transferencia y el resto en efectivo), en **En preparación** o **Listos / Despacho** tocá
+**Cambiar pago** en la tarjeta: **Efectivo**, **Transferencia** o **Dividido** (escribí cuánto transfirió; tiene que ser menos que el total). Para Transferencia y
+Dividido verificá en el banco y tildá **Verifiqué la transferencia de $…**, después **Guardar pago**. El ticket del cadete se reimprime en la PC de Mostrador
+marcado **TICKET ACTUALIZADO**, con **"Pagó por transferencia: $…"** y **"Efectivo: cobrar $…"** solo con lo que falta. En la **Rendición** el cadete debe
+solo la parte en efectivo (menos el envío). En camino ya no se puede cambiar.
+
 ### Modificar un pedido
 
 Si el cliente escribe para cambiar algo, modificá **el mismo pedido** (no cargues otro): queda un solo número y un solo envío.

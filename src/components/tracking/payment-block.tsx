@@ -10,6 +10,8 @@ import type { FeeNote } from "@/lib/orders/fee-copy";
 
 type Props = {
   paymentMethod: "cash" | "transfer";
+  /** Split payment: the part already transferred; the rest is paid in cash. */
+  transferAmount?: number | null;
   paid: boolean;
   fulfillment: Fulfillment;
   total: number;
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** How the order is paid: transfer data (with the copy affordance of checkout), cash note or "verified". */
-export function PaymentBlock({ paymentMethod, paid, fulfillment, total, pendingAddonTotal = 0, bank, feeNote = null }: Props) {
+export function PaymentBlock({ paymentMethod, transferAmount = null, paid, fulfillment, total, pendingAddonTotal = 0, bank, feeNote = null }: Props) {
   // Only the LAST copied row confirms ("¡Copiado!"), and the confirmation is announced.
   const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {
@@ -47,6 +49,12 @@ export function PaymentBlock({ paymentMethod, paid, fulfillment, total, pendingA
               <CheckIcon className="size-3.5" strokeWidth={3.5} />
             </span>
             Pago verificado
+          </p>
+        ) : paymentMethod === "cash" && transferAmount != null ? (
+          <p data-testid="payment-split" className="text-ink">
+            Ya transferiste <strong className="tabular-nums">{formatARS(transferAmount)}</strong>. El resto lo pagás en efectivo al{" "}
+            {fulfillment === "delivery" ? "recibir" : "retirar"} tu pedido:{" "}
+            <strong className="tabular-nums">{formatARS(Math.max(0, total - transferAmount))}</strong>.
           </p>
         ) : paymentMethod === "cash" ? (
           <p data-testid="payment-cash" className="text-ink">

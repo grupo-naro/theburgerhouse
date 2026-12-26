@@ -13,6 +13,7 @@ import {
   type AddOrderAddonData,
   type ConfirmAddonData,
 } from "@/lib/orders/addons";
+import { changePayment, changePaymentClientSchema, type ChangePaymentData } from "@/lib/orders/change-payment";
 import { pgErrorCode, type OutOfStockFailure } from "@/lib/orders/create-order";
 import { editPendingOrder, type EditPendingOrderData } from "@/lib/orders/order-edit";
 import { reprintAddonTicket, type ReprintOrderData } from "@/lib/orders/reprint";
@@ -128,4 +129,14 @@ export async function reprintAddonAction(input: unknown): Promise<ActionResult<R
   return run(() =>
     reprintAddonTicket(getDb(), { ...parsed.data, sector, userId: session.user.id, stationId: session.stationId }),
   );
+}
+
+/** «Cambiar pago» (cash / transfer / split) on a web order, when the customer asks. */
+export async function changePaymentAction(input: unknown): Promise<ActionResult<ChangePaymentData>> {
+  const auth = await authorize();
+  if ("result" in auth) return auth.result;
+  const parsed = changePaymentClientSchema.safeParse(input);
+  if (!parsed.success) return invalid();
+  const { session, sector } = auth;
+  return run(() => changePayment(getDb(), { ...parsed.data, sector, userId: session.user.id, stationId: session.stationId }));
 }

@@ -21,12 +21,13 @@ export const ServiceChip = ({ fulfillment }: { fulfillment: Fulfillment }) => (
   </Chip>
 );
 
-export const PaymentChip = ({ method }: { method: "cash" | "transfer" }) => (
+/** `split` = "Transferencia $X + efectivo $Y" for a split payment (it replaces the method label). */
+export const PaymentChip = ({ method, split = null }: { method: "cash" | "transfer"; split?: string | null }) => (
   <Chip
     data-testid="payment-chip"
-    className={method === "transfer" ? "bg-cheddar-400/40 text-ink" : "bg-green-100 text-green-800"}
+    className={method === "transfer" || split ? "bg-cheddar-400/40 text-ink" : "bg-green-100 text-green-800"}
   >
-    {PAYMENT_LABEL[method]}
+    {split ?? PAYMENT_LABEL[method]}
   </Chip>
 );
 

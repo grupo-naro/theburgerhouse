@@ -1,3 +1,4 @@
+import { storeShare } from "@/domain/cash-due";
 import type { OrderStatus } from "@/domain/order-status";
 
 export type BalanceOrder = {
@@ -9,6 +10,8 @@ export type BalanceOrder = {
   paymentStatus: "pending" | "paid";
   status: OrderStatus;
   cadetId: number | null;
+  /** Split payment: the part already transferred (null = plain order). */
+  transferAmount?: number | null;
 };
 
 export function cadetBalance(orders: BalanceOrder[], cadetId: number) {
@@ -17,7 +20,7 @@ export function cadetBalance(orders: BalanceOrder[], cadetId: number) {
     (o) => o.status === "entregado" && o.paymentMethod === "cash" && o.paymentStatus === "pending",
   );
   return {
-    owed: owing.reduce((sum, o) => sum + Math.max(0, o.total - o.deliveryFee), 0),
+    owed: owing.reduce((sum, o) => sum + storeShare(o), 0),
     orderIds: owing.map((o) => o.id),
     inRoute: mine.filter((o) => o.status === "en_camino").length,
   };

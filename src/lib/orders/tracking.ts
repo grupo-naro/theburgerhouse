@@ -27,6 +27,8 @@ export type TrackingOrder = {
   channel: "web" | "counter";
   paymentMethod: "cash" | "transfer";
   paymentStatus: "pending" | "paid";
+  /** Split payment: the part already transferred (null = plain order). */
+  transferAmount: number | null;
   /** ISO 8601. */
   createdAt: string;
   /** ISO 8601: latest entry into en_preparacion (creation time when there is none). Start of the countdown. */
@@ -68,6 +70,7 @@ export async function getOrderForTracking(db: Db, token: string): Promise<Tracki
       channel: s.orders.channel,
       paymentMethod: s.orders.paymentMethod,
       paymentStatus: s.orders.paymentStatus,
+      transferAmount: s.orders.transferAmount,
       createdAt: s.orders.createdAt,
       // Raw, fully qualified names (see getTrackingStatus).
       prepStartedAt: sql<Date | null>`(select max(e.at) from order_events e where e.order_id = orders.id and e.to_status = 'en_preparacion' and e.from_status is distinct from e.to_status)`.mapWith(
@@ -137,6 +140,7 @@ export async function getOrderForTracking(db: Db, token: string): Promise<Tracki
     channel: head.channel,
     paymentMethod: head.paymentMethod,
     paymentStatus: head.paymentStatus,
+    transferAmount: head.transferAmount,
     createdAt: head.createdAt.toISOString(),
     prepStartedAt: (head.prepStartedAt ?? head.createdAt).toISOString(),
     firstName: firstWord(head.customerName),

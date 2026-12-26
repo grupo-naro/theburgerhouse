@@ -47,6 +47,7 @@ async function counterOrder(units: ReturnType<typeof unit>[]) {
     units,
     paymentMethod: "cash" as const,
     pagerNumber: 7,
+    customerName: "Ana",
     userId: fx.userId,
     stationId: fx.stationId,
   });

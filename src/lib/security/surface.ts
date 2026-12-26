@@ -110,6 +110,7 @@ export const SURFACE: Record<string, Entry> = {
   [`action:${STAFF_DIR}/editar-pedido/actions.ts#confirmAddonAction`]: staffAction(STAFF3, "Confirm a pending-payment add-on (own sector)."),
   [`action:${STAFF_DIR}/editar-pedido/actions.ts#cancelAddonAction`]: staffAction(STAFF3, "Cancel a pending-payment add-on (own sector)."),
   [`action:${STAFF_DIR}/editar-pedido/actions.ts#reprintAddonAction`]: staffAction(STAFF3, "Re-queue the kitchen ticket of one add-on (own sector)."),
+  [`action:${STAFF_DIR}/editar-pedido/actions.ts#changePaymentAction`]: staffAction(STAFF3, "Change how a web order is paid (cash / transfer / split) before it leaves; who may cancel it."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markReadyAction`]: staffAction(STAFF3, "Order ready (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markPickupAction`]: staffAction(STAFF3, "Order to pickup (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markDeliveredAction`]: staffAction(STAFF3, "Order delivered, optional cash collected (own sector)."),

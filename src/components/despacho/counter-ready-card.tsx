@@ -8,13 +8,20 @@ import { useCardAction } from "./use-card-action";
 
 type Props = { order: DispatchOrder; now: number; fresh: boolean; canControl: boolean };
 
-/** The big identifier staff shout: the pager (counter) or the customer's first name (web takeaway). */
+/** The big identifier staff shout: the pager and the customer's name (counter) or the customer's first name (web takeaway). */
 export function CallSign({ order, tone = "text-ink" }: { order: DispatchOrder; tone?: string }) {
   if (order.pagerNumber !== null) {
     return (
-      <div data-testid="pager-number" className={`${tone}`}>
-        <p className="text-sm font-extrabold tracking-widest uppercase opacity-80">Llamador</p>
-        <p className="font-display text-7xl leading-none font-extrabold tabular-nums">{order.pagerNumber}</p>
+      <div className={`min-w-0 ${tone}`}>
+        <div data-testid="pager-number">
+          <p className="text-sm font-extrabold tracking-widest uppercase opacity-80">Llamador</p>
+          <p className="font-display text-7xl leading-none font-extrabold tabular-nums">{order.pagerNumber}</p>
+        </div>
+        {order.customerName && (
+          <p data-testid="pager-name" className="mt-1 font-display text-2xl leading-tight font-extrabold break-words">
+            {order.customerName}
+          </p>
+        )}
       </div>
     );
   }

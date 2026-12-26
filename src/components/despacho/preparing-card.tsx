@@ -13,6 +13,7 @@ import { FULFILLMENT_LABEL } from "@/lib/caja/labels";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { AgeBadge, BigButton, CardError, CustomerName, ItemsSummary, OrderNumber, OriginChip, urgencyAccent } from "./card-parts";
 import { CancelOrderControl } from "./cancel-dialog";
+import { ChangePaymentControl } from "./change-payment-dialog";
 import { TandaField } from "./tanda-field";
 import { DeliveryFeeLabel } from "./delivery-fee-label";
 import { useCardAction } from "./use-card-action";
@@ -48,11 +49,15 @@ export function DestinationChip({ order }: { order: DispatchOrder }) {
   );
 }
 
-/** Compact line under the number: first address line / customer name. */
+/** Compact line under the number: first address line / customer name (a counter sale without a name, from before it was required: "Mostrador"). */
 export function WhereLine({ order }: { order: DispatchOrder }) {
-  const text = order.fulfillment === "delivery" ? order.address : order.channel === "counter" ? "Mostrador" : order.customerName;
+  const text = order.fulfillment === "delivery" ? order.address : order.channel === "counter" ? (order.customerName ?? "Mostrador") : order.customerName;
   if (!text) return null;
-  return <p className="min-w-0 truncate text-base font-semibold text-ink">{text}</p>;
+  return (
+    <p data-testid="where-line" className="min-w-0 truncate text-base font-semibold text-ink">
+      {text}
+    </p>
+  );
 }
 
 export function PreparingCard({ order, now, canMarkReady, canAddProducts, canCancel, canEditTanda = false, canConfirmAddons = false }: Props) {
@@ -125,6 +130,7 @@ export function PreparingCard({ order, now, canMarkReady, canAddProducts, canCan
             Listo
           </BigButton>
           )}
+          {canCancel && order.channel === "web" && <ChangePaymentControl order={order} disabled={busy} />}
           {canCancel && <CancelOrderControl order={order} disabled={busy} />}
         </div>
       )}

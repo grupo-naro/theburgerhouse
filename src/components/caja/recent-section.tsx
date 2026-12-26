@@ -7,6 +7,7 @@ import { elapsedMs, formatElapsed } from "@/lib/caja/elapsed";
 import { canReprint, formatOrderTime, printChips } from "@/lib/caja/labels";
 import type { CajaOrder } from "@/lib/orders/caja-queries";
 import { PaymentChip, PrintChip, ServiceChip, StatusChip } from "./chips";
+import { splitLabel } from "@/lib/despacho/cash";
 import { hasDeliveryTicket } from "@/lib/orders/print-kinds";
 import { ReprintMenu } from "./reprint-menu";
 
@@ -32,7 +33,7 @@ function RecentRow({ order, now, reprintable }: { order: CajaOrder; now: number;
           {formatOrderTime(order.createdAt)} hs · {formatElapsed(elapsedMs(order.createdAt, new Date(now)))}
         </span>
         <ServiceChip fulfillment={order.fulfillment} />
-        <PaymentChip method={order.paymentMethod} />
+        <PaymentChip method={order.paymentMethod} split={splitLabel(order)} />
         <span data-testid="payment-state" className="font-semibold text-ink">
           {paymentLine(order)} · <span className="tabular-nums">{formatARS(order.total)}</span>
         </span>

@@ -94,6 +94,7 @@ export function TrackingView({
               <FulfillmentBlock order={order} store={store} />
               <PaymentBlock
                 paymentMethod={order.paymentMethod}
+                transferAmount={order.transferAmount}
                 paid={order.paymentStatus === "paid"}
                 fulfillment={order.fulfillment}
                 total={order.total}

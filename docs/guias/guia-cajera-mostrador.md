@@ -22,13 +22,15 @@ Para quien trabaja en una PC de **Mostrador** (Mostrador 1 a 4). Las capturas us
 
 1. Tocá un producto para sumarlo al **Ticket** (una unidad lista, sin cambios). Para quitar ingredientes o agregar
    extras tocá **Personalizar**, elegí y apretá **Agregar al ticket**. Buscá por nombre en **Buscar producto…** (atajo: tecla `/`).
-2. En el ticket elegí el **método de pago**: **Efectivo** o **Transferencia**. Con efectivo podés tocar el monto que te dan
-   (**Justo $…** o un billete) y la pantalla muestra el **Vuelto**.
+2. En el ticket elegí el **método de pago**: **Efectivo**, **Transferencia** o **Dividido**. Con efectivo podés tocar el monto que te dan
+   (**Justo $…** o un billete) y la pantalla muestra el **Vuelto**. **Dividido** es para el cliente que paga una parte por transferencia
+   y el resto en efectivo: escribí cuánto transfirió (verificalo en el banco), la pantalla muestra **En efectivo: $…** y el vuelto se calcula
+   sobre esa parte. El ticket dice las dos partes.
 3. **Llamador (obligatorio)**: tocá el número en el teclado o usá **Siguiente libre**. Los llamadores ocupados aparecen
    en **En uso** (con el número de pedido); no se puede repetir uno en uso.
-4. Si querés, poné el nombre del cliente (**Nombre (opcional)**).
+4. **Nombre del cliente (obligatorio)**: escribilo siempre; sin nombre no se puede cobrar. Aparece en la tarjeta de **Llamadores**, debajo del número.
 5. Apretá **Cobrar e imprimir · $total** (atajo `Ctrl+Enter`). El botón te dice qué falta: "Agregá productos al ticket",
-   "Elegí el método de pago", "Ingresá el llamador".
+   "Escribí el nombre del cliente", "Elegí el método de pago", "Ingresá cuánto transfirió" (en Dividido), "Ingresá el llamador".
 6. Aparece la confirmación con **Pedido #N** y **Llamador n**:
 
    ![Confirmación de la venta](img/venta-confirmacion.png)
@@ -43,7 +45,7 @@ Otros atajos: `Alt+L` limpiar el ticket, `Esc` cerrar.
 
 ## 2. Seguir las ventas (pantalla **Llamadores**)
 
-Tres columnas con las ventas de mostrador (las que cobraste en **Venta**, con su llamador). Los pedidos de la app no aparecen acá: están en **Mostrador**.
+Tres columnas con las ventas de mostrador (las que cobraste en **Venta**), cada una con su **llamador** y el **nombre del cliente**. Los pedidos de la app no aparecen acá: están en **Mostrador**.
 
 | Columna | Qué hacés |
 | --- | --- |
@@ -74,6 +76,13 @@ escribí uno (mínimo 3 letras) → **Rechazar pedido**. El cliente ve su pedido
 **Cancelar pedido**, elegí un motivo (**Cliente canceló**, **Error de carga**, **Sin stock**, **No se pudo entregar**) o escribí uno (obligatorio, mínimo 3 letras) y confirmá con
 **Cancelar pedido**. El pedido sale del tablero, **el llamador queda libre** y no se imprime nada más de ese pedido. La cancelación **no devuelve plata**: si ya se cobró,
 el reintegro lo resolvés aparte con el cliente. Una venta ya **Entregada** no se puede cancelar. Sirve igual para anular una venta del mostrador cargada por error.
+
+**Cambiar pago** (el cliente avisa por WhatsApp que paga distinto, por ejemplo "te transfiero $20.000 y el resto en efectivo"): en la tarjeta del pedido tocá
+**Cambiar pago** y elegí **Efectivo**, **Transferencia** o **Dividido**. En **Dividido** escribí cuánto transfirió (tiene que ser menos que el total) y la pantalla
+muestra lo que queda **en efectivo**. Para Transferencia y Dividido **primero verificá en el banco** y tildá **Verifiqué la transferencia de $…**; después **Guardar pago**.
+Se puede mientras el pedido está **por aprobar**, **en preparación**, **listo** o **para retirar** (no en camino). En delivery, el ticket del cadete dice
+**"Pagó por transferencia: $…"** y **"Efectivo: cobrar $…"** solo con lo que falta: si lo cambiás antes de aprobar sale así al aprobar; si ya estaba impreso, se
+reimprime marcado **TICKET ACTUALIZADO**. En un retiro, al tocar **Entregado** te pide cobrar solo la parte en efectivo. El cliente no puede elegir pago dividido en la página.
 
 **Después**: **Listo** → **Llamar / Para retirar** → **Entregado** (igual que en Mostrador). Si el pedido era en **efectivo**, al
 tocar **Entregado** aparece **"Cobrá $… antes de entregar"**: recibí la plata, tildá **Cobré $…** y apretá **Entregar pedido**.

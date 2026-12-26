@@ -32,6 +32,13 @@ export const TransferIcon = (p: IconProps) => (
     <path d="M4 10h16M6 10V7l6-3.5L18 7v3M6 10v7M10 10v7M14 10v7M18 10v7M4 20h16" />
   </Icon>
 );
+/** Split payment: a coin cut in two halves. */
+export const SplitIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M10 3.5a8.5 8.5 0 0 0 0 17Z" />
+    <path d="M14 3.5a8.5 8.5 0 0 1 0 17Z" />
+  </Icon>
+);
 export const BackspaceIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7Z" />

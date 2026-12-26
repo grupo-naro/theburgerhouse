@@ -176,6 +176,13 @@
       "when": 1798045835934,
       "tag": "0024_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798247029071,
+      "tag": "0025_split_payment",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { cashDue, cashToStore } from "@/domain/cash-due";
+import { cashDue, cashPortion, cashToStore } from "@/domain/cash-due";
 import { groupByCategory, type ItemCategory } from "@/domain/category-groups";
 import { formatARS } from "@/domain/money";
 
@@ -41,6 +41,8 @@ export type PrintableOrder = {
   pagerNumber: number | null;
   paymentMethod: "cash" | "transfer";
   paymentStatus: "pending" | "paid";
+  /** Split payment: the part of a cash order already transferred (null/absent = a plain order). */
+  transferAmount?: number | null;
   subtotal: number;
   deliveryFee: number;
   /** False = the envío is arranged outside the system (every delivery order since 2026-12); true = approved with one. */
@@ -161,6 +163,21 @@ function signedARS(delta: number): string {
   return `${delta < 0 ? "-" : "+"}${formatARS(Math.abs(delta))}`;
 }
 
+function isSplit(order: PrintableOrder): order is PrintableOrder & { transferAmount: number } {
+  return order.paymentMethod === "cash" && order.transferAmount != null;
+}
+
+/** The payment line(s): one for a plain order, three for a split one (each part with its own state). */
+function paymentBlocks(order: PrintableOrder): PrintBlock[] {
+  if (!isSplit(order)) return [text(paymentLine(order))];
+  const cashState = order.paymentStatus === "paid" ? "pagado" : "pendiente de cobro";
+  return [
+    text("Pago dividido:"),
+    text(`  Transferencia: ${formatARS(order.transferAmount)} (pagado)`),
+    text(`  Efectivo: ${formatARS(cashPortion(order))} (${cashState})`),
+  ];
+}
+
 function paymentLine(order: PrintableOrder): string {
   const method = order.paymentMethod === "cash" ? "Efectivo" : "Transferencia";
   const pending = order.paymentMethod === "cash" ? "pendiente de cobro" : "pendiente de verificación";
@@ -188,10 +205,10 @@ function customerBlocks(order: PrintableOrder): PrintBlock[] {
   ];
 }
 
+/** Priced lines of the customer and delivery tickets. A combo prints as its own line only (the kitchen ticket lists its contents). */
 function priceItems(order: PrintableOrder): PrintBlock[] {
   return order.items.flatMap((item): PrintBlock[] => [
     text(`${item.name}${addonSuffix(item)}  ${formatARS(item.unitPrice)}`, { align: "left" }),
-    ...(item.comboItems?.length ? [text(`   Incluye: ${item.comboItems.map((c) => `${c.quantity}x ${c.name}`).join(", ")}`)] : []),
     ...item.modifiers.map((m) =>
       text(`   ${m.name}${m.priceDelta !== 0 ? `  (${signedARS(m.priceDelta)})` : ""}`),
     ),
@@ -228,7 +245,8 @@ function updatedBlocks(opts: DeliveryTicketOptions): PrintBlock[] {
 
 /**
  * Delivery (dispatch) ticket: the one that travels with the order. Address, phone, payment, items; no
- * logo, no thanks. What the cadet collects in cash is spelled out (`cashDue`): "Efectivo: cobrar $total" for a cash order,
+ * logo, no thanks. What the cadet collects in cash is spelled out (`cashDue`): "Efectivo: cobrar $X" for a cash order (the
+ * whole total, or only the cash part of a split payment, under a "Pagó por transferencia" line),
  * "Cobrar envío: $X (efectivo o transferencia)" for a transfer one (the transfer covered the products; the customer pays the envío to the cadet either way), then what the cadet hands in
  * to the store ("Rendir al local": the products of a cash order, $0 for a transfer: the envío is the cadet's). With `updated`
  * (re-printed after an add-on) it says so right under the header, so the cadet discards the older paper.
@@ -249,7 +267,8 @@ export function renderDeliveryTicket(order: PrintableOrder, opts: DeliveryTicket
       ...priceItems(order),
       DIVIDER,
       ...totalsBlocks(order),
-      collect ? text(`Efectivo: cobrar ${formatARS(order.total)}`, { bold: true }) : text(paymentLine(order)),
+      ...(collect && isSplit(order) ? [text(`Pagó por transferencia: ${formatARS(order.transferAmount)}`)] : []),
+      ...(collect ? [text(`Efectivo: cobrar ${formatARS(due)}`, { bold: true })] : paymentBlocks(order)),
       ...(!collect && due > 0 ? [text(`Cobrar envío: ${formatARS(due)} (efectivo o transferencia)`, { bold: true })] : []),
       // An order approved with an envío: it is the cadet's, only the products of a cash order come back to the store.
       ...(due > 0 && order.deliveryFee > 0 ? [text(`Rendir al local: ${formatARS(cashToStore(order))}`, { bold: true })] : []),
@@ -275,7 +294,7 @@ export function renderCustomerTicket(order: PrintableOrder): PrintDocument {
       ...priceItems(order),
       DIVIDER,
       ...totalsBlocks(order),
-      text(paymentLine(order)),
+      ...paymentBlocks(order),
       DIVIDER,
       text(THANKS_LINE, { bold: true, align: "center" }),
       CUT,

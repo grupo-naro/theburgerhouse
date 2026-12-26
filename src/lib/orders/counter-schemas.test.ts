@@ -4,7 +4,7 @@ import { fieldErrorsOf } from "./schemas";
 
 const KEY = "3f2b8c1e-5d4a-4b7c-9e1f-0a2b3c4d5e6f";
 const unit = { productId: 1, modifierIds: [2], note: "  sin sal " };
-const base = () => ({ idempotencyKey: KEY, units: [unit], paymentMethod: "cash", pagerNumber: 7 });
+const base = () => ({ idempotencyKey: KEY, units: [unit], paymentMethod: "cash", pagerNumber: 7, customerName: "Ana" });
 const client = (over: Record<string, unknown> = {}) => counterClientSchema.safeParse({ ...base(), ...over });
 const errs = (over: Record<string, unknown> = {}) => {
   const r = client(over);
@@ -26,10 +26,11 @@ describe("counterClientSchema", () => {
     expect(errs({ pagerNumber: n })).toHaveProperty("pagerNumber");
   });
 
-  it("customerName is optional; empty/blank becomes undefined; max 80", () => {
+  it("customerName is required: missing, empty or blank is refused with the cashier's wording; max 80", () => {
     expect(client().success).toBe(true);
-    expect((client() as { data: { customerName?: string } }).data.customerName).toBeUndefined();
-    expect((client({ customerName: "   " }) as { data: { customerName?: string } }).data.customerName).toBeUndefined();
+    for (const v of [undefined, "", "   ", "\n"]) {
+      expect(errs({ customerName: v }), JSON.stringify(v)).toEqual(expect.objectContaining({ customerName: "Escribí el nombre del cliente" }));
+    }
     expect(client({ customerName: "a".repeat(80) }).success).toBe(true);
     expect(errs({ customerName: "a".repeat(81) })).toHaveProperty("customerName");
     expect(errs({ customerName: 5 })).toHaveProperty("customerName");
@@ -45,6 +46,17 @@ describe("counterClientSchema", () => {
     expect(client({ paymentMethod: "transfer" }).success).toBe(true);
     expect(errs({ paymentMethod: "card" })).toHaveProperty("paymentMethod");
     expect(errs({ paymentMethod: undefined })).toHaveProperty("paymentMethod");
+  });
+
+  it("split payment: «split» needs a transfer amount (whole positive centavos); other methods drop it", () => {
+    const r = client({ paymentMethod: "split", transferAmount: 2_000_000 });
+    expect(r.success && r.data).toMatchObject({ paymentMethod: "split", transferAmount: 2_000_000 });
+    expect(errs({ paymentMethod: "split" })).toEqual({ transferAmount: "Ingresá cuánto transfirió" });
+    for (const bad of [0, -100, 1.5, "2000", Number.NaN]) {
+      expect(errs({ paymentMethod: "split", transferAmount: bad })).toHaveProperty("transferAmount");
+    }
+    const cash = client({ paymentMethod: "cash", transferAmount: 2_000_000 });
+    expect(cash.success && cash.data.transferAmount).toBeUndefined();
   });
 
   it("idempotency key must be a v4 uuid, lowercased", () => {
@@ -67,7 +79,7 @@ describe("counterClientSchema", () => {
     });
     expect(r.success).toBe(true);
     if (!r.success) return;
-    expect(Object.keys(r.data).sort()).toEqual(["idempotencyKey", "pagerNumber", "paymentMethod", "units"]);
+    expect(Object.keys(r.data).sort()).toEqual(["customerName", "idempotencyKey", "pagerNumber", "paymentMethod", "units"]);
     expect(Object.keys(r.data.units[0]).sort()).toEqual(["modifierIds", "note", "productId"]);
   });
 

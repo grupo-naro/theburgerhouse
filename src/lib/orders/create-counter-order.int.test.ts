@@ -196,13 +196,19 @@ describe("createCounterOrder: happy path", () => {
     });
   });
 
-  it("customerName is NULL when omitted or blank; random token is 32 hex", async () => {
-    okData(await createCounterOrder(db(), input(fx, { customerName: undefined }), {}));
+  it("customerName is required: omitted or blank is VALIDATION and nothing is written; random token is 32 hex", async () => {
+    for (const customerName of [undefined, "", "   "]) {
+      expect(await createCounterOrder(db(), fresh(fx, { pagerNumber: 8, customerName }), {})).toMatchObject({
+        ok: false,
+        code: "VALIDATION",
+        fieldErrors: { customerName: "Escribí el nombre del cliente" },
+      });
+    }
+    expect(await db().select().from(s.orders)).toHaveLength(0);
+    okData(await createCounterOrder(db(), input(fx), {}));
     const [o] = await db().select().from(s.orders);
-    expect(o.customerName).toBeNull();
+    expect(o.customerName).toBe("Ana");
     expect(o.publicToken).toMatch(/^[0-9a-f]{32}$/);
-    okData(await createCounterOrder(db(), fresh(fx, { pagerNumber: 8, customerName: "   " }), {}));
-    expect((await db().select().from(s.orders).where(eq(s.orders.pagerNumber, 8)))[0].customerName).toBeNull();
   });
 
   it("ONE order_items row per unit with own modifier snapshots that survive catalog edits", async () => {
@@ -252,6 +258,29 @@ describe("createCounterOrder: happy path", () => {
     const [ticket] = await db().select().from(s.printJobs).orderBy(asc(s.printJobs.id)); // [customer]
     expect(ticket.type).toBe("customer");
     expect(JSON.stringify(ticket.payload)).toContain("Pago: Efectivo (pagado)");
+  });
+
+  it("split payment: stored as cash + the transferred part, paid; the ticket shows both parts", async () => {
+    const r = okData(await createCounterOrder(db(), input(fx, { paymentMethod: "split", transferAmount: 10_000_00 }), {}));
+    expect(r.paymentMethod).toBe("cash");
+    const [o] = await db().select().from(s.orders);
+    expect([o.paymentMethod, o.paymentStatus, o.transferAmount]).toEqual(["cash", "paid", 10_000_00]);
+    const [ticket] = await db().select().from(s.printJobs);
+    const text = JSON.stringify(ticket.payload);
+    expect(text).toContain("Pago dividido:");
+    expect(text).toContain("(pagado)");
+  });
+
+  it("split payment: a transfer equal to or above the total is VALIDATION and nothing is written", async () => {
+    const probe = okData(await createCounterOrder(db(), input(fx, { pagerNumber: 9 }), {})); // same units: same total
+    for (const transferAmount of [probe.total, probe.total + 100]) {
+      expect(await createCounterOrder(db(), fresh(fx, { paymentMethod: "split", transferAmount }), {})).toMatchObject({
+        ok: false,
+        code: "VALIDATION",
+        fieldErrors: { transferAmount: "La transferencia tiene que ser menor que el total" },
+      });
+    }
+    expect(await db().select().from(s.orders)).toHaveLength(1);
   });
 
   it("forged price/status fields are ignored", async () => {

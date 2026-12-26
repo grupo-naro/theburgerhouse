@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
+import { storeShare } from "@/domain/cash-due";
 import { formatARS } from "@/domain/money";
 import { ORDERS_CHANNEL } from "@/lib/events/channels";
 import { notifyInTx } from "@/lib/events/notify";
@@ -88,13 +89,13 @@ export async function settleCadet(
         eq(s.orders.paymentStatus, "pending"),
       );
       const rows = await tx
-        .select({ id: s.orders.id, number: s.orders.number, total: s.orders.total, deliveryFee: s.orders.deliveryFee })
+        .select({ id: s.orders.id, number: s.orders.number, total: s.orders.total, deliveryFee: s.orders.deliveryFee, transferAmount: s.orders.transferAmount })
         .from(s.orders)
         .where(owing)
         .orderBy(s.orders.id)
         .for("update");
-      // The envío is the cadet's: only the products come back to the store (domain `cashToStore`).
-      const amountOf = (o: { total: number; deliveryFee: number }) => Math.max(0, o.total - o.deliveryFee);
+      // The envío is the cadet's: only the cash part minus the envío comes back to the store (domain `storeShare`).
+      const amountOf = storeShare;
       if (rows.length === 0) return nothingToSettle(cadet.name);
 
       const actual = rows.reduce((sum, o) => sum + amountOf(o), 0);

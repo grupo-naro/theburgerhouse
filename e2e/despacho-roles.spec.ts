@@ -60,8 +60,15 @@ test.describe("cajera", () => {
     await openLlamadores(page);
     await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Llamadores" })).toHaveAttribute("aria-current", "page");
     await expect(dcard(page, prepDelivery.number)).toHaveCount(0);
+    // The customer's name is on the card in every lane, next to the pager.
+    // The board shows the first name, as for web pickups (what staff call out).
+    const first = pos.customerName.split(" ")[0];
+    await expect(dcard(page, pos.number).getByTestId("where-line")).toHaveText(first);
     await dcard(page, pos.number).getByTestId("mark-ready").click();
+    await expect(dcard(page, pos.number).getByTestId("pager-number")).toContainText(String(pos.pager));
+    await expect(dcard(page, pos.number).getByTestId("pager-name")).toHaveText(first);
     await dcard(page, pos.number).getByTestId("call-pickup").click();
+    await expect(dcard(page, pos.number).getByTestId("pager-name")).toHaveText(first);
     await dcard(page, pos.number).getByTestId("deliver").click();
     await expect(dcard(page, pos.number)).toHaveCount(0);
     expect((await orderById(pos.orderId)).status).toBe("entregado");

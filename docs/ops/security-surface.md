@@ -68,6 +68,7 @@ Staff actions on orders additionally apply the sector rule server side (a cashie
 | `src/app/(staff)/editar-pedido/actions.ts#confirmAddonAction` | staff | cajera, encargada_delivery, admin, encargado | Confirm a pending-payment add-on (own sector). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/editar-pedido/actions.ts#cancelAddonAction` | staff | cajera, encargada_delivery, admin, encargado | Cancel a pending-payment add-on (own sector). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/editar-pedido/actions.ts#reprintAddonAction` | staff | cajera, encargada_delivery, admin, encargado | Re-queue the kitchen ticket of one add-on (own sector). | `src/lib/security/authz.test.ts` |
+| `src/app/(staff)/editar-pedido/actions.ts#changePaymentAction` | staff | cajera, encargada_delivery, admin, encargado | Change how a web order is paid (cash / transfer / split) before it leaves; who may cancel it. | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/despacho/actions.ts#markReadyAction` | staff | cajera, encargada_delivery, admin, encargado | Order ready (own sector). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/despacho/actions.ts#markPickupAction` | staff | cajera, encargada_delivery, admin, encargado | Order to pickup (own sector). | `src/lib/security/authz.test.ts` |
 | `src/app/(staff)/despacho/actions.ts#markDeliveredAction` | staff | cajera, encargada_delivery, admin, encargado | Order delivered, optional cash collected (own sector). | `src/lib/security/authz.test.ts` |

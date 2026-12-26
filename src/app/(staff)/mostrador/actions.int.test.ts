@@ -45,6 +45,7 @@ const body = (over: Record<string, unknown> = {}) => ({
   units: [{ productId: fx.ranchita, modifierIds: [fx.dips], note: "" }],
   paymentMethod: "cash",
   pagerNumber: 7,
+  customerName: "Ana",
   ...over,
 });
 const orders = () => testDb().select().from(s.orders);
@@ -106,7 +107,7 @@ describe("createCounterOrderAction", () => {
     expect(r).toMatchObject({ ok: true, data: { pagerNumber: 7, paymentMethod: "cash", duplicate: false } });
     const arg = vi.mocked(createCounterOrder).mock.calls[0][1] as Record<string, unknown>;
     expect(arg).toMatchObject({ userId: fx.userId, stationId: fx.stationId });
-    expect(Object.keys(arg).sort()).toEqual(["idempotencyKey", "pagerNumber", "paymentMethod", "stationId", "units", "userId"]);
+    expect(Object.keys(arg).sort()).toEqual(["customerName", "idempotencyKey", "pagerNumber", "paymentMethod", "stationId", "units", "userId"]);
     const [o] = await orders();
     expect(o).toMatchObject({
       approvedBy: fx.userId,

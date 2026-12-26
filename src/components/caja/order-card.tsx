@@ -12,6 +12,8 @@ import { formatOrderTime } from "@/lib/caja/labels";
 import type { CajaOrder } from "@/lib/orders/caja-queries";
 import { ElapsedBadge, urgencyBar } from "./elapsed-badge";
 import { PaymentChip, ServiceChip } from "./chips";
+import { ChangePaymentControl } from "@/components/despacho/change-payment-dialog";
+import { splitLabel } from "@/lib/despacho/cash";
 import { CustomerBlock } from "./customer-block";
 import { OrderActions } from "./order-actions";
 import { OrderItems } from "./order-items";
@@ -135,7 +137,7 @@ export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss }
 
       <div className="mt-3 flex flex-wrap gap-2">
         <ServiceChip fulfillment={order.fulfillment} />
-        <PaymentChip method={order.paymentMethod} />
+        <PaymentChip method={order.paymentMethod} split={splitLabel(order)} />
       </div>
 
       <div className="mt-4 border-t border-line pt-4">
@@ -185,6 +187,9 @@ export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss }
                 Editar pedido
               </button>
             )}
+            <div className="mb-3 [&>button]:mt-0">
+              <ChangePaymentControl order={order} disabled={busy} />
+            </div>
             <OrderActions
               key={order.total}
               orderNumber={order.number}

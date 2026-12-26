@@ -301,6 +301,16 @@ describe("renderCustomerTicket", () => {
     expect(texts).toContain(line);
   });
 
+  it("a split payment shows both parts: the transfer (paid) and the cash (pending or paid)", () => {
+    const split = { paymentMethod: "cash", transferAmount: 2_000_000, total: 4_000_000, deliveryFee: 0 } as const;
+    const pending = textsOf(renderCustomerTicket(makeOrder({ ...split, paymentStatus: "pending" })));
+    expect(pending).toContain("Pago dividido:");
+    expect(pending).toContain(`  Transferencia: ${formatARS(2_000_000)} (pagado)`);
+    expect(pending).toContain(`  Efectivo: ${formatARS(2_000_000)} (pendiente de cobro)`);
+    const paid = textsOf(renderCustomerTicket(makeOrder({ ...split, paymentStatus: "paid" })));
+    expect(paid).toContain(`  Efectivo: ${formatARS(2_000_000)} (pagado)`);
+  });
+
   it("closes with a bold centered GRACIAS POR TU COMPRA right before the cut", () => {
     const doc = renderCustomerTicket(makeOrder());
     expect(doc.blocks.at(-2)).toEqual({
@@ -353,6 +363,17 @@ describe("renderDeliveryTicket", () => {
   it("shows the unit note", () => {
     const d = renderDeliveryTicket(makeOrder({ items: [{ name: "Papas", unitPrice: 100, note: "bien cocida", modifiers: [], addonSeq: null }] }));
     expect(textsOf(d)).toContain("   Nota: bien cocida");
+  });
+
+  it("split payment: the cadet sees what was transferred and collects only the cash part", () => {
+    const d = renderDeliveryTicket(
+      makeOrder({ paymentMethod: "cash", paymentStatus: "pending", transferAmount: 2_000_000, subtotal: 3_700_000, deliveryFee: 300_000, deliveryFeeSet: true, total: 4_000_000 }),
+    );
+    const t = textsOf(d);
+    expect(t).toContain(`Pagó por transferencia: ${formatARS(2_000_000)}`);
+    expect(textBlock(d, `Efectivo: cobrar ${formatARS(2_000_000)}`)).toMatchObject({ bold: true });
+    expect(textBlock(d, `Rendir al local: ${formatARS(1_700_000)}`)).toMatchObject({ bold: true });
+    expect(t.some((x) => x.startsWith(`Efectivo: cobrar ${formatARS(4_000_000)}`))).toBe(false);
   });
 
   it("shows the total and the charge to collect for pending cash", () => {
@@ -517,9 +538,12 @@ describe("combos on the tickets", () => {
     expect(at).toBeGreaterThanOrEqual(0);
     expect(texts.slice(at + 1, at + 3)).toEqual(["   - 4x HOLTBER SIMPLE", "   - 2x COCA 500"]);
   });
-  it("the customer ticket shows the contents without prices", () => {
-    const texts = textsOf(renderCustomerTicket(withCombo()));
-    expect(texts).toContain("   Incluye: 4x Holtber simple, 2x Coca 500");
+  it("the customer and delivery tickets show only the combo line, never its contents (the combo name says it)", () => {
+    for (const doc of [renderCustomerTicket(withCombo()), renderDeliveryTicket(withCombo())]) {
+      const texts = textsOf(doc);
+      expect(texts.some((t) => t.startsWith("Combo para 4"))).toBe(true);
+      expect(texts.some((t) => t.includes("Incluye") || t.includes("Holtber simple") || t.includes("Coca 500"))).toBe(false);
+    }
   });
   it("a plain item has no contents line", () => {
     expect(textsOf(renderKitchenTicket(makeOrder())).some((t) => t.startsWith("   - "))).toBe(false);

@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import type { Db, DbTransaction } from "@/db/client";
 import * as s from "@/db/schema";
 import { canTransition, type Fulfillment, type OrderStatus } from "@/domain/order-status";
-import { cashToStore } from "@/domain/cash-due";
+import { cashPortion, cashToStore } from "@/domain/cash-due";
 import { formatARS } from "@/domain/money";
 import { cashToCollect as cashToCollectOf, cashToStoreOf } from "@/lib/despacho/cash";
 import { cancelPendingAddons } from "./addons";
@@ -87,6 +87,8 @@ type LockedOrder = {
   fulfillment: Fulfillment;
   paymentMethod: "cash" | "transfer";
   paymentStatus: "pending" | "paid";
+  /** Split payment: the part already transferred (the cash amounts use the rest). */
+  transferAmount: number | null;
   total: number;
   deliveryFee: number;
   cadetId: number | null;
@@ -98,6 +100,7 @@ const orderColumns = {
   fulfillment: s.orders.fulfillment,
   paymentMethod: s.orders.paymentMethod,
   paymentStatus: s.orders.paymentStatus,
+  transferAmount: s.orders.transferAmount,
   total: s.orders.total,
   deliveryFee: s.orders.deliveryFee,
   cadetId: s.orders.cadetId,
@@ -205,7 +208,7 @@ export async function markDelivered(
   // A $0 order has nothing to collect: it is marked paid on delivery without a confirmation (and a cadet never owes $0:
   // a settlement needs amount > 0).
   const free = (o: LockedOrder) => o.total === 0 && o.paymentStatus === "pending";
-  const collects = (o: LockedOrder) => o.fulfillment === "takeaway" && o.paymentStatus === "pending" && o.total > 0;
+  const collects = (o: LockedOrder) => o.fulfillment === "takeaway" && o.paymentStatus === "pending" && cashPortion(o) > 0;
   const cadetCash = (o: LockedOrder) =>
     o.fulfillment === "delivery" && o.paymentMethod === "cash" && o.paymentStatus === "pending" && o.total > 0 && o.cadetId !== null;
   // What the cadet hands in to the store for this order: the products of a cash order (cashToStore). The envío is the
@@ -219,7 +222,7 @@ export async function markDelivered(
     to: "entregado",
     refusal: "no se puede marcar como entregado",
     extra: (o) => {
-      if (collects(o) && collected !== true) return fail("VALIDATION", `Confirmá que cobraste ${formatARS(o.total)}`);
+      if (collects(o) && collected !== true) return fail("VALIDATION", `Confirmá que cobraste ${formatARS(cashPortion(o))}`);
       return null;
     },
     patch: (o) => ({ deliveredAt: at, ...(collects(o) || free(o) || cadetCash(o) ? { paymentStatus: "paid" as const } : {}) }),

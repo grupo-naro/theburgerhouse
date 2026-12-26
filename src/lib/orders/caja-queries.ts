@@ -24,6 +24,8 @@ export type CajaOrder = {
   status: OrderStatus;
   paymentMethod: "cash" | "transfer";
   paymentStatus: "pending" | "paid";
+  /** Split payment: the part of a cash order already transferred, centavos (null = plain order). */
+  transferAmount: number | null;
   customerName: string | null;
   whatsapp: string | null;
   address: string | null;
@@ -110,6 +112,7 @@ export const orderColumns = {
   status: s.orders.status,
   paymentMethod: s.orders.paymentMethod,
   paymentStatus: s.orders.paymentStatus,
+  transferAmount: s.orders.transferAmount,
   customerName: s.orders.customerName,
   whatsapp: s.orders.whatsapp,
   address: s.orders.address,
@@ -200,6 +203,7 @@ export async function hydrate(db: Db, rows: OrderRow[], now: Date): Promise<Caja
     status: r.status,
     paymentMethod: r.paymentMethod,
     paymentStatus: r.paymentStatus,
+    transferAmount: r.transferAmount,
     customerName: r.customerName,
     whatsapp: r.whatsapp,
     address: r.address,

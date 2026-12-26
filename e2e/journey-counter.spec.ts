@@ -4,7 +4,7 @@ import { freshStationToken, resetStationAgentState } from "./helpers/agent";
 import { recentRow } from "./helpers/caja";
 import { cleanBoard, dcard, lane, openLlamadores } from "./helpers/despacho";
 import { cleanupAgents, GS_V_0, INIT_HEX, latin1, launchAgent, printedFiles, readPrinted, THANKS_TAIL_HEX } from "./helpers/journey";
-import {
+import { ensureName,
   chargeButton,
   jobsOf,
   latestCounterOrder,
@@ -61,6 +61,7 @@ test("J2 counter sale: POS, pager 7, real printing, dispatch pickup lane, pager 
       await tileMain(page, "Melt simple").click();
       await expect(totalOf(page)).toHaveText(formatARS(total));
       await expect(linesOf(page, "Cuarto de libra simple").first().getByTestId("line-chip")).toHaveText(["Sin cheddar"]);
+      await ensureName(page);
       await page.getByTestId("pay-cash").click();
       await page.getByTestId("received-input").fill(String(total / 100 + 2000));
       await expect(page.getByTestId("change-box")).toHaveAttribute("data-kind", "change");
@@ -118,6 +119,7 @@ test("J2 counter sale: POS, pager 7, real printing, dispatch pickup lane, pager 
       await page.getByTestId("new-sale").click();
       await expect(overlay(page)).toHaveCount(0);
       await tileMain(page, "Melt simple").click();
+      await ensureName(page);
       await page.getByTestId("pay-cash").click();
       await expect(page.getByTestId("pager-badge")).toHaveCount(0);
       await typePager(page, "7");
@@ -132,6 +134,7 @@ test("J2 counter sale: POS, pager 7, real printing, dispatch pickup lane, pager 
       // a third sale reusing 7 BEFORE the second is delivered is refused, naming that order
       await page.getByTestId("new-sale").click();
       await tileMain(page, "Melt simple").click();
+      await ensureName(page);
       await page.getByTestId("pay-cash").click();
       await typePager(page, "7");
       await expect(page.getByTestId("pager-status")).toHaveText(`Llamador 7 en uso por el pedido #${second.number}`);

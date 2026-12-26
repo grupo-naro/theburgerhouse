@@ -5,7 +5,7 @@ import { db, deleteStockItem } from "./helpers/db";
 import { failPrintJob, markJobsDone, parkPendingOrders, placeRetiroOrder } from "./helpers/caja";
 import { noHorizontalOverflow } from "./helpers/checkout";
 import { modifierRow, settled } from "./helpers/store";
-import {
+import { ensureName,
   chargeButton,
   jobsOf,
   latestCounterOrder,
@@ -110,9 +110,12 @@ for (const size of SIZES) {
 
       // Charge button disabled WITH its reason, then the rest of the sale.
       await expect(chargeButton(page)).toBeDisabled();
+      await expect(page.getByTestId("charge-reason")).toHaveText("Escribí el nombre del cliente");
+      await page.getByTestId("customer-name").fill(`Cliente ${size.name}`);
       await expect(page.getByTestId("charge-reason")).toHaveText("Elegí el método de pago");
       await shotViewport(page, `pos-charge-disabled-${size.name}`);
       await expectTargets(page.locator('[data-testid^="pay-"]'), 48, 100);
+      await ensureName(page);
       await page.getByTestId("pay-cash").click();
       await page.getByTestId("quick-amount").last().click();
       await expect(page.getByTestId("change-box")).toHaveAttribute("data-kind", "change");
@@ -149,6 +152,7 @@ for (const size of SIZES) {
       // Failed print: alert + Reimprimir.
       await tileMain(page, "Melt simple").click();
       if (slideOver) await page.getByTestId("ticket-bar").click();
+      await ensureName(page);
       await page.getByTestId("pay-transfer").click();
       await page.getByTestId("pager-next-free").click();
       await chargeButton(page).click();
@@ -244,6 +248,7 @@ test.describe("laptop-1366x768", () => {
       await page.getByTestId(id).scrollIntoViewIfNeeded();
       await insideBody(id, page.getByTestId(id));
     }
+    await ensureName(page);
     await page.getByTestId("pay-cash").click();
     await page.getByTestId("quick-amount").last().click();
     await expect(chargeButton(page)).toBeEnabled();

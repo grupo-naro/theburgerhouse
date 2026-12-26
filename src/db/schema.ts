@@ -255,6 +255,11 @@ export const orders = pgTable(
     status: orderStatus("status").notNull(),
     paymentMethod: paymentMethod("payment_method").notNull(),
     paymentStatus: paymentStatus("payment_status").notNull().default("pending"),
+    /**
+     * Split payment: the part of a CASH order the customer already transferred (staff verified it), in centavos. The rest
+     * of the total is paid in cash (`paymentStatus` tracks that cash part). NULL = a plain cash or transfer order.
+     */
+    transferAmount: integer("transfer_amount"),
     /** NULL only for counter sales without a name. */
     customerName: text("customer_name"),
     whatsapp: text("whatsapp"),
@@ -294,6 +299,10 @@ export const orders = pgTable(
     /** Only counter sales may omit the customer name (web orders always carry one). */
     check("orders_web_requires_name", sql`${t.channel} = 'counter' OR ${t.customerName} IS NOT NULL`),
     check("orders_total_nonneg", sql`${t.total} >= 0`),
+    check(
+      "orders_transfer_amount_split",
+      sql`${t.transferAmount} IS NULL OR (${t.transferAmount} > 0 AND ${t.paymentMethod} = 'cash')`,
+    ),
     check("orders_tanda_range", sql`${t.tanda} IS NULL OR ${t.tanda} BETWEEN 1 AND 99`),
   ],
 );

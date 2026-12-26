@@ -53,8 +53,15 @@ export async function typePager(page: Page, digits: string): Promise<void> {
 
 export const pagerInput = (page: Page): Locator => page.getByTestId("pager-input");
 
-/** Cash sale up to the point where only the click on Cobrar is left. */
-export async function readySale(page: Page, o: { payment?: "cash" | "transfer"; pager: string }): Promise<void> {
+/** The customer's name is required to charge: types one unless the test already did. */
+export async function ensureName(page: Page, name = "Cliente"): Promise<void> {
+  const box = page.getByTestId("customer-name");
+  if ((await box.inputValue()) === "") await box.fill(name);
+}
+
+/** Cash sale up to the point where only the click on Cobrar is left (types a name if the test did not: it is required). */
+export async function readySale(page: Page, o: { payment?: "cash" | "transfer"; pager: string; name?: string }): Promise<void> {
+  await ensureName(page, o.name ?? `Cliente ${o.pager}`);
   await page.getByTestId(`pay-${o.payment ?? "cash"}`).click();
   await typePager(page, o.pager);
   await expect(chargeButton(page)).toBeEnabled();
@@ -102,7 +109,7 @@ export async function releaseCounterState(): Promise<void> {
 export { formatARS };
 
 /** A real counter sale through the core (notifies like the app does), to occupy a pager. */
-export async function seedCounterOrder(pager: number): Promise<{ orderId: number; number: number }> {
+export async function seedCounterOrder(pager: number, customerName = `Cliente ${pager}`): Promise<{ orderId: number; number: number; customerName: string }> {
   const cajera = await findUser("cajera");
   const station = await findStation(STATION);
   const ranchita = await findProduct("Ranchita simple");
@@ -111,9 +118,10 @@ export async function seedCounterOrder(pager: number): Promise<{ orderId: number
     units: [{ productId: ranchita.id, modifierIds: [], note: "" }],
     paymentMethod: "cash",
     pagerNumber: pager,
+    customerName,
     userId: cajera.id,
     stationId: station.id,
   });
   if (!r.ok) throw new Error(`could not seed a counter order: ${r.code}`);
-  return { orderId: r.data.orderId, number: r.data.number };
+  return { orderId: r.data.orderId, number: r.data.number, customerName };
 }

@@ -156,6 +156,7 @@ describe("getOrderForTracking", () => {
         "prepStartedAt",
         "status",
         "subtotal",
+        "transferAmount",
         "total",
         "updatedAt",
       ].sort(),

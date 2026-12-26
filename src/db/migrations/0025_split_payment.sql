@@ -1,0 +1,2 @@
+ALTER TABLE "orders" ADD COLUMN "transfer_amount" integer;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_transfer_amount_split" CHECK ("orders"."transfer_amount" IS NULL OR ("orders"."transfer_amount" > 0 AND "orders"."payment_method" = 'cash'));

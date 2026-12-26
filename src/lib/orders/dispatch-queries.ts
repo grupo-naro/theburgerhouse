@@ -6,6 +6,7 @@ import { storedUnitsSchema } from "./addons";
 import { hydrate, orderColumns, scopeFor, type PrintState, type SectorScope } from "./caja-queries";
 import { tandaSummary, type TandaCount } from "./tanda";
 import { cashToCollect, cashToStoreOf } from "@/lib/despacho/cash";
+import { storeShareSql } from "./store-share-sql";
 import type { TrackingGroup } from "./tracking-groups";
 
 /**
@@ -24,6 +25,8 @@ export type DispatchOrder = {
   status: OrderStatus;
   paymentMethod: "cash" | "transfer";
   paymentStatus: "pending" | "paid";
+  /** Split payment: the part of a cash order already transferred, centavos (null = plain order). */
+  transferAmount: number | null;
   /** Centavos. */
   total: number;
   /** Centavos; meaningful once `deliveryFeeSet` (the cashier typed it). */
@@ -188,6 +191,7 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
     status: o.status,
     paymentMethod: o.paymentMethod,
     paymentStatus: o.paymentStatus,
+    transferAmount: o.transferAmount,
     total: o.total,
     deliveryFee: o.deliveryFee,
     deliveryFeeSet: o.deliveryFeeSet,
@@ -220,7 +224,7 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
   const owedRows = noCadets
     ? []
     : await db
-    .select({ cadetId: s.orders.cadetId, owed: sql<number>`coalesce(sum(greatest(${s.orders.total} - ${s.orders.deliveryFee}, 0)), 0)::int` })
+    .select({ cadetId: s.orders.cadetId, owed: sql<number>`coalesce(sum(${storeShareSql}), 0)::int` })
     .from(s.orders)
     .where(sql`${s.orders.status} = 'entregado' and ${s.orders.paymentMethod} = 'cash' and ${s.orders.paymentStatus} = 'pending' and ${s.orders.cadetId} is not null`)
     .groupBy(s.orders.cadetId);
