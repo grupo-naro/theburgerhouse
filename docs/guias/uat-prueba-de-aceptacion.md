@@ -62,6 +62,7 @@ Roles: **G** encargado, **C** cajera (PC Mostrador), **E** encargada (PC Deliver
 | E13 | Asignar una tanda completa | Con todos los pedidos de una tanda en **Listos / Despacho**, tocar **Asignar tanda a cadete**, elegir cadete y **Asignar tanda a <cadete>**. | Todos pasan a **En camino** con ese cadete; el aviso muestra el **Efectivo a rendir** correcto. | [ ] OK  [ ] FALLÓ |
 | E14 | Tanda incompleta | Con una tanda de 3 donde solo 2 están listos, tocar **Asignar tanda a cadete** y elegir cadete. | La barra dice "2 de 3 listos" y el botón **Asignar igual los 2 listos**. Al apretarlo salen los 2 y el tercero **sigue en su tanda**. | [ ] OK  [ ] FALLÓ |
 | E15 | Papel y cocina | Aprobar un pedido con tanda y mirar el ticket de cocina. | El ticket **no imprime** la tanda (se anota a mano) y la cocina no la ve (esperado por ahora). | [ ] OK  [ ] FALLÓ |
+| E16 | Viajes del cadete | Después de E5, en **Rendición** entrar al cadete y bajar a **Viajes de hoy**. Tocar **Ver comprobante** en una rendición. Después **← Día anterior**. | Figuran **todos** los pedidos que llevó hoy (efectivo **y** transferencia) con cliente, dirección, productos, cómo pagó, hora de salida y de entrega; arriba la cantidad de viajes y el efectivo cobrado. El comprobante muestra **#N · cliente · dirección**. El día anterior muestra los viajes de ese día (o "No llevó pedidos ese día"). | [ ] OK  [ ] FALLÓ |
 
 ## Parte 4: Administrador (A) y sistema
 

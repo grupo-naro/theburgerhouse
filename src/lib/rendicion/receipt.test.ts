@@ -9,8 +9,8 @@ const src: ReceiptSource = {
   shortage: 1_500_00,
   orderCount: 3,
   orders: [
-    { id: 1, number: 7, total: 10_000_00 },
-    { id: 2, number: 9, total: 12_000_00 },
+    { id: 1, number: 7, total: 10_000_00, customerName: "Ma y Filiberto", address: "Belgrano 123" },
+    { id: 2, number: 9, total: 12_000_00, customerName: null, address: null },
     { id: 3, number: 12, total: 8_000_00 },
   ],
   settledByName: "Encargada",
@@ -26,7 +26,11 @@ describe("buildReceipt", () => {
     expect(r.cadetName).toBe("Nahuel");
     expect(r.dateLabel).toBe("16/10/2026 14:05");
     expect(r.ordersLabel).toBe("3 pedidos");
-    expect(r.orderNumbers).toEqual(["#7", "#9", "#12"]);
+    expect(r.orderLines).toEqual([
+      { number: "#7", customer: "Ma y Filiberto", address: "Belgrano 123" },
+      { number: "#9", customer: null, address: null },
+      { number: "#12", customer: null, address: null },
+    ]);
     expect(norm(r.expected)).toBe("$ 30.000");
     expect(norm(r.received)).toBe("$ 28.500");
     expect(norm(r.shortage)).toBe("$ 1.500");

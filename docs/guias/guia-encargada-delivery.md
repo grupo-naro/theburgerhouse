@@ -147,6 +147,17 @@ caso raro, como un faltante. Se hace así:
 Si dice **"El saldo cambió: antes … ahora …"**, entró otra entrega mientras contabas: revisá la lista y volvé a confirmar. Si dice que
 el cadete **ya fue rendido por otra persona**, el saldo ya está en $0.
 
+### Viajes del cadete (con quién salió)
+
+En la pantalla de cada cadete, más abajo, está **Viajes de hoy**: todos los pedidos que llevó ese día, **en efectivo y por
+transferencia**, con el **número**, el **nombre del cliente**, la **dirección** (y entre calles y notas), qué llevaba, **cómo pagó**,
+a qué hora **salió** y a qué hora se **entregó** (o **En camino** si todavía no volvió). Arriba dice cuántos viajes hizo y cuánto
+**efectivo cobró**. Para mirar otro día: **← Día anterior** / **Día siguiente →**, o elegí la fecha y tocá **Ver**. El día va de corrido
+hasta las 6 de la mañana, igual que la numeración de los pedidos. Un pedido que volvió con **No se pudo entregar** deja de figurar como
+viaje de ese cadete.
+
+El **comprobante** de cada rendición también muestra, por pedido, el **cliente** y la **dirección** (no solo el número).
+
 ## Avisar una demora
 
 Si la cocina se atrasa o pasa algo (se pinchó el delivery, falta un ingrediente), podés avisar una demora desde el botón **Demora** de la

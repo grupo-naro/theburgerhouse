@@ -28,7 +28,7 @@ export type CadetBalance = {
   shortageTotal: number;
 };
 
-export type SettlementLine = { id: number; number: number; total: number };
+export type SettlementLine = { id: number; number: number; total: number; customerName: string | null; address: string | null };
 export type SettlementRecord = {
   id: number;
   cadetId: number;
@@ -189,7 +189,14 @@ export async function listSettlements(
   if (rows.length === 0) return [];
 
   const lines = await db
-    .select({ settlementId: s.settlementOrders.settlementId, id: s.orders.id, number: s.orders.number, total: s.settlementOrders.amount })
+    .select({
+      settlementId: s.settlementOrders.settlementId,
+      id: s.orders.id,
+      number: s.orders.number,
+      total: s.settlementOrders.amount,
+      customerName: s.orders.customerName,
+      address: s.orders.address,
+    })
     .from(s.settlementOrders)
     .innerJoin(s.orders, eq(s.orders.id, s.settlementOrders.orderId))
     .where(inArray(s.settlementOrders.settlementId, rows.map((r) => r.id)))
@@ -197,7 +204,7 @@ export async function listSettlements(
   const bySettlement = new Map<number, SettlementLine[]>();
   for (const l of lines) {
     const list = bySettlement.get(l.settlementId) ?? [];
-    list.push({ id: l.id, number: l.number, total: l.total });
+    list.push({ id: l.id, number: l.number, total: l.total, customerName: l.customerName, address: l.address });
     bySettlement.set(l.settlementId, list);
   }
   return rows.map((r) => {

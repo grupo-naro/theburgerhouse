@@ -5,7 +5,11 @@ import { BalanceList } from "@/components/rendicion/balance-list";
 import { CadetDetail } from "@/components/rendicion/cadet-detail";
 import { StaffShell, StaffShellFallback } from "@/components/staff/staff-shell";
 import { requireWorkspace } from "@/lib/auth/workspace";
+import { businessDateFor } from "@/db/order-number";
+import { parseTripDay } from "@/lib/rendicion/trips";
+import { getBusinessDayCutoff } from "@/lib/settings";
 import { getCadetSettlementDetail, listCadetBalances, listSettlements } from "@/lib/settlements/queries";
+import { listCadetTrips } from "@/lib/settlements/trips";
 
 export const metadata = { title: "Rendición · The Burger House 828" };
 
@@ -60,6 +64,9 @@ async function RendicionPage({ searchParams }: PageProps<"/delivery/rendicion">)
       const fetched = await listSettlements(db, { cadetId: detail.cadet.id, limit: all ? HISTORY_ALL : HISTORY_PAGE + 1 });
       const hasMore = !all && fetched.length > HISTORY_PAGE;
       const recent = hasMore ? fetched.slice(0, HISTORY_PAGE) : fetched;
+      const today = businessDateFor(now, await getBusinessDayCutoff(db));
+      const tripDay = parseTripDay(sp.dia, today);
+      const trips = await listCadetTrips(db, detail.cadet.id, tripDay, now);
       content = (
         <CadetDetail
           detail={{ ...detail, recentSettlements: recent }}
@@ -68,6 +75,9 @@ async function RendicionPage({ searchParams }: PageProps<"/delivery/rendicion">)
           historyAll={all}
           historyHasMore={hasMore}
           historyCapped={all && recent.length >= HISTORY_ALL}
+          trips={trips}
+          tripDay={tripDay}
+          today={today}
         />
       );
     }

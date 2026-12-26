@@ -9,7 +9,8 @@ export type ReceiptSource = {
   receivedAmount: number;
   shortage: number;
   orderCount: number;
-  orders: { id: number; number: number; total: number }[];
+  /** customerName/address: present when read from the settlement history (the settle result has only numbers). */
+  orders: { id: number; number: number; total: number; customerName?: string | null; address?: string | null }[];
   settledByName: string | null;
   note: string | null;
   createdAt: string;
@@ -20,7 +21,8 @@ export type Receipt = {
   cadetName: string;
   dateLabel: string;
   ordersLabel: string;
-  orderNumbers: string[];
+  /** One line per settled order: "#21 · Cliente · Dirección" (customer/address null when unknown). */
+  orderLines: { number: string; customer: string | null; address: string | null }[];
   expected: string;
   received: string;
   shortage: string;
@@ -57,7 +59,7 @@ export function buildReceipt(r: ReceiptSource): Receipt {
     cadetName: r.cadetName,
     dateLabel: p ? `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}` : "—",
     ordersLabel: pluralOrders(r.orderCount),
-    orderNumbers: r.orders.map((o) => `#${o.number}`),
+    orderLines: r.orders.map((o) => ({ number: `#${o.number}`, customer: o.customerName ?? null, address: o.address ?? null })),
     expected: formatMoney(r.amount),
     received: formatMoney(r.receivedAmount),
     shortage: formatMoney(r.shortage),

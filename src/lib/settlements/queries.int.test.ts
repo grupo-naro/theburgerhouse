@@ -285,7 +285,10 @@ describe("listSettlements", () => {
     const list = await listSettlements(db());
     expect(list.map((x) => x.id)).toEqual([s3.settlementId, s2.settlementId, s1.settlementId]);
     expect(list[2]).toMatchObject({ cadetName: "Ana", amount: s1.amount, orderCount: 2, settledByName: "Cora", note: "primera" });
-    expect(list[2].orders).toEqual(s1.orders.map((o) => ({ id: o.id, number: o.number, total: o.total })));
+    // Each line names the customer and the address (the receipt shows them; spec 2026-12-26).
+    expect(list[2].orders).toEqual(
+      s1.orders.map((o) => ({ id: o.id, number: o.number, total: o.total, customerName: "Juana Pérez", address: "Av. Siempreviva 742" })),
+    );
     expect(list[1]).toMatchObject({ cadetName: "Beto", settledByName: "Enca", note: null });
     expect(Number.isNaN(Date.parse(list[0].createdAt))).toBe(false);
     expect((await listSettlements(db(), { cadetId: a.id })).map((x) => x.id)).toEqual([s3.settlementId, s1.settlementId]);

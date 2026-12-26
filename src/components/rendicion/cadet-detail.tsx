@@ -9,7 +9,9 @@ import { buildReceipt, mismatchMessage, pluralOrders } from "@/lib/rendicion/rec
 import { formatMoney } from "@/lib/rendicion/shortage";
 import type { CadetSettlementDetail, SettlementRecord } from "@/lib/settlements/queries";
 import type { SettleData } from "@/lib/settlements/settle-cadet";
+import type { CadetTrip } from "@/lib/settlements/trips";
 import { History } from "./history";
+import { CadetTrips } from "./cadet-trips";
 import { InRouteList } from "./in-route-list";
 import { OwedOrdersTable } from "./owed-orders-table";
 import { ReceiptView } from "./receipt";
@@ -25,12 +27,16 @@ type Props = {
   historyHasMore: boolean;
   /** "Ver todas" is showing its maximum: older settlements exist beyond it. */
   historyCapped?: boolean;
+  /** «Viajes del día»: the cadet's orders of `tripDay` (business date); `today` caps the day picker. */
+  trips: CadetTrip[];
+  tripDay: string;
+  today: string;
 };
 
 type Done = { data: SettleData; note: string };
 
 /** Everything of one cadet: hero amount, the orders, the "Recibí el efectivo" panel, history. */
-export function CadetDetail({ detail, serverNow, settledByName, historyAll, historyHasMore, historyCapped = false }: Props) {
+export function CadetDetail({ detail, serverNow, settledByName, historyAll, historyHasMore, historyCapped = false, trips, tripDay, today }: Props) {
   const router = useRouter();
   const now = useMemo(() => new Date(serverNow), [serverNow]);
   const { run, pending, error, clearError } = useGuardedAction();
@@ -210,6 +216,7 @@ export function CadetDetail({ detail, serverNow, settledByName, historyAll, hist
             <OwedOrdersTable orders={detail.orders} total={expected} now={now} />
           </section>
           <InRouteList orders={detail.inRoute} />
+          <CadetTrips cadetId={cadetId} trips={trips} day={tripDay} today={today} />
           <History records={history} now={now} cadetId={cadetId} showingAll={historyAll} hasMore={historyHasMore} capped={historyCapped} />
         </div>
       </div>

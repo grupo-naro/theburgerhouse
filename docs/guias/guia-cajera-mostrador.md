@@ -96,7 +96,8 @@ lo que hace la encargada de delivery. Se usa igual que en su guía ([guía de la
 
 - **Gestión Delivery**: marcar **Listo**, tildar pedidos y **asignarlos a un cadete**, armar **tandas**, corregir una asignación
   (cambiar de cadete o volver a Listos), marcar **Entregado** o **Devolver a despacho**, y **Cancelar** un pedido de delivery.
-- **Rendición**: contar la plata que trae el cadete y **rendir** (si falta plata, escribís el motivo).
+- **Rendición**: contar la plata que trae el cadete y **rendir** (si falta plata, escribís el motivo). En cada cadete, **Viajes de hoy**
+  muestra con qué pedidos salió (cliente, dirección, cómo pagó y horarios), también de días anteriores.
 - Mientras estás en esas pantallas, si entra un pedido nuevo de la app **igual te avisa** (sonido, número rojo en **Mostrador**
   y en la pestaña): andá a **Mostrador** para aprobarlo.
 - Los tickets siguen saliendo por la impresora de **tu** PC de Mostrador.

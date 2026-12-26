@@ -38,9 +38,15 @@ export function ReceiptView({ receipt, balanceAfter }: { receipt: Receipt; balan
         <Row label="Recibió" value={receipt.settledBy} testId="receipt-by" />
       </dl>
       <p className="mt-4 text-base text-ink-muted print:text-black">Pedidos rendidos</p>
-      <p data-testid="receipt-order-numbers" className="mt-1 text-lg font-bold break-words">
-        {receipt.orderNumbers.join("  ")}
-      </p>
+      <ul data-testid="receipt-order-numbers" className="mt-1 space-y-1">
+        {receipt.orderLines.map((l) => (
+          <li key={l.number} data-testid="receipt-order-line" className="text-lg break-words">
+            <span className="font-bold">{l.number}</span>
+            {l.customer && <span> · {l.customer}</span>}
+            {l.address && <span className="text-ink-muted print:text-black"> · {l.address}</span>}
+          </li>
+        ))}
+      </ul>
       {receipt.note && (
         <p data-testid="receipt-note" className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-base print:border print:border-black/40 print:bg-white">
           <span className="font-bold">Nota: </span>
