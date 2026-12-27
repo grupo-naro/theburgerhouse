@@ -77,8 +77,16 @@ describe("orders_active_counter_pager_unique", () => {
     expect(await db().select().from(s.orders)).toHaveLength(5);
   });
 
-  it("a web order never collides with a counter pager even if it carried one", async () => {
+  it("a web order holding the same active pager collides across channels (orders_active_pager_unique)", async () => {
     await db().insert(s.orders).values(counter());
+    const r = await pgCode(
+      db().insert(s.orders).values(counter({ channel: "web", status: "en_preparacion", customerName: "Ana" })),
+    );
+    expect(r).toEqual({ code: "23505", constraint: "orders_active_pager_unique" });
+  });
+
+  it("a web order may reuse a pager once the counter order holding it is closed", async () => {
+    await db().insert(s.orders).values(counter({ status: "entregado" }));
     const r = await pgCode(
       db().insert(s.orders).values(counter({ channel: "web", status: "en_preparacion", customerName: "Ana" })),
     );
