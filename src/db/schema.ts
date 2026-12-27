@@ -276,6 +276,8 @@ export const orders = pgTable(
     total: integer("total").notNull(),
     cadetId: integer("cadet_id").references(() => cadets.id, { onDelete: "set null" }),
     approvedBy: integer("approved_by").references(() => users.id, { onDelete: "set null" }),
+    /** App takeaway orders: the staff user who attended the customer at the counter and gave the pager («Llegó el cliente»). */
+    attendedBy: integer("attended_by").references(() => users.id, { onDelete: "set null" }),
     stationId: integer("station_id").references(() => stations.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
@@ -296,6 +298,13 @@ export const orders = pgTable(
     uniqueIndex("orders_active_counter_pager_unique")
       .on(t.pagerNumber)
       .where(sql`${t.channel} = 'counter' AND ${t.status} IN ('en_preparacion','listo_despacho','para_retirar')`),
+    /**
+     * A pager is held by at most ONE active order of ANY channel: a counter sale or an app takeaway order whose customer
+     * arrived («Llegó el cliente»). The counter-only index above stays (kept to avoid a DROP in the migration).
+     */
+    uniqueIndex("orders_active_pager_unique")
+      .on(t.pagerNumber)
+      .where(sql`${t.pagerNumber} IS NOT NULL AND ${t.status} IN ('en_preparacion','listo_despacho','para_retirar')`),
     /** Only counter sales may omit the customer name (web orders always carry one). */
     check("orders_web_requires_name", sql`${t.channel} = 'counter' OR ${t.customerName} IS NOT NULL`),
     check("orders_total_nonneg", sql`${t.total} >= 0`),

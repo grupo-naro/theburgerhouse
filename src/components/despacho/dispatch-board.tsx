@@ -291,7 +291,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
       empty="Ningún pedido de mostrador listo."
     >
       {board.ready.takeaway.map((o) => (
-        <CounterReadyCard key={o.id} order={o} now={now} fresh={freshIds.has(o.id)} canControl={caps.canControlCounter} />
+        <CounterReadyCard key={o.id} order={o} now={now} fresh={freshIds.has(o.id)} canControl={caps.canControlCounter} suggestedPager={board.freePager} />
       ))}
     </Lane>
   );
@@ -336,6 +336,8 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
                     canAddProducts={caps.canEditContent}
                     canConfirmAddons={caps.canEditContent}
                     canCancel={delivery ? caps.canCancelDelivery : caps.canControlCounter}
+                    canReprint={caps.canEditContent}
+                    suggestedPager={board.freePager}
                   />
                 );
               })}
@@ -376,7 +378,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
               className={grid3 ? "order-2 xl:order-3" : ""}
             >
               {board.pickup.map((o) => (
-                <PickupCard key={o.id} order={o} now={now} canControl={caps.canControlCounter} />
+                <PickupCard key={o.id} order={o} now={now} canControl={caps.canControlCounter} suggestedPager={board.freePager} />
               ))}
             </Lane>
           )}

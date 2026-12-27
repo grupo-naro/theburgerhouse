@@ -84,8 +84,18 @@ Se puede mientras el pedido está **por aprobar**, **en preparación**, **listo*
 **"Pagó por transferencia: $…"** y **"Efectivo: cobrar $…"** solo con lo que falta: si lo cambiás antes de aprobar sale así al aprobar; si ya estaba impreso, se
 reimprime marcado **TICKET ACTUALIZADO**. En un retiro, al tocar **Entregado** te pide cobrar solo la parte en efectivo. El cliente no puede elegir pago dividido en la página.
 
+**Llegó el cliente** (pidió por la app para retirar y ya está en el local): buscá su pedido en **Mostrador** (en **En preparación**, **Listos**
+o **Para retirar**), tocá **Llegó el cliente**, dale un llamador (aparece sugerido el primero libre; podés escribir otro) y **Guardar llamador**.
+La tarjeta pasa a mostrar el **llamador** grande y **Atendió: tu nombre** (queda el usuario con el que entraste, no hace falta escribirlo).
+Si el número ya lo tiene otro pedido (de la app o de una venta), avisa **"El llamador N ya está en uso por el pedido #M"**. Si te equivocaste,
+**Cambiar llamador**. El llamador queda libre cuando lo entregás o se cancela.
+
 **Después**: **Listo** → **Llamar / Para retirar** → **Entregado** (igual que en Mostrador). Si el pedido era en **efectivo**, al
 tocar **Entregado** aparece **"Cobrá $… antes de entregar"**: recibí la plata, tildá **Cobré $…** y apretá **Entregar pedido**.
+
+**Reimprimir en preparación**: si un ticket no salió bien (papel, impresora), en la tarjeta **En preparación** tocá **Reimprimir** y elegí cuál
+(**Ticket cliente**, **Ticket cocina**, y en delivery **Ticket delivery** o **Cliente + delivery**). Sale por la impresora de **tu** PC. Sirve para
+pedidos de retiro y de delivery (en **Gestión Delivery** también lo tenés). La PC de Delivery no imprime, así que ahí no aparece.
 
 **Recientes** (abajo): últimos pedidos con su estado y la marca de impresión (**Impresión: ok / pendiente / falló**) y el botón **Reimprimir**.
 

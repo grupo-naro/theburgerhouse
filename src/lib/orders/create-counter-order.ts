@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db, DbTransaction } from "@/db/client";
 import { businessDateFor, nextOrderNumber } from "@/db/order-number";
 import * as s from "@/db/schema";
@@ -12,7 +12,7 @@ import { SPLIT_MESSAGES, splitFits } from "./split-payment";
 import { STATION_REQUIRED_MESSAGE } from "./approve-order";
 import { outOfStock } from "./create-order";
 import { defaultToken, insertOrderItems, loadCatalog, pgError } from "./order-rows";
-import { ACTIVE_PAGER_STATUSES } from "./pagers";
+import { activePagerHolder, lockPager, PAGER_INDEXES } from "./pagers";
 import { enqueuePrintJobs, loadPrintableOrder } from "./print-jobs";
 import { DELIVERY_STATION_NO_PRINT_MESSAGE, defaultPrintKinds } from "./print-kinds";
 import { resolveUnits, type UnitIssue } from "./resolve-units";
@@ -58,7 +58,6 @@ export const COUNTER_MESSAGES = {
   UNEXPECTED: "No se pudo completar la acción. Probá de nuevo.",
 } as const;
 
-const PAGER_INDEX = "orders_active_counter_pager_unique";
 const KEY_INDEX = "orders_idempotency_key_unique";
 
 const fail = (
@@ -74,21 +73,6 @@ const pagerInUse = (pager: number, holderNumber: number | null): CreateCounterOr
       ? `El llamador ${pager} ya está en uso`
       : `El llamador ${pager} ya está en uso por el pedido #${holderNumber}`,
 });
-
-/** The ACTIVE counter order holding `pager` (same predicate as the partial unique index). */
-async function activeHolder(conn: Db | DbTransaction, pager: number): Promise<{ number: number } | undefined> {
-  const [row] = await conn
-    .select({ number: s.orders.number })
-    .from(s.orders)
-    .where(
-      and(
-        eq(s.orders.channel, "counter"),
-        eq(s.orders.pagerNumber, pager),
-        inArray(s.orders.status, [...ACTIVE_PAGER_STATUSES]),
-      ),
-    );
-  return row;
-}
 
 async function findByKey(conn: Db | DbTransaction, key: string): Promise<CreateCounterOrderData | null> {
   const [o] = await conn
@@ -133,8 +117,8 @@ async function place(
   // Serialize sales that want the same pager so exactly one wins and the rest get a clean
   // PAGER_IN_USE (the partial unique index stays the backstop). Lock order is always
   // key -> pager, so there is no deadlock cycle.
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`counter-pager:${input.pagerNumber}`}))`);
-  const holder = await activeHolder(tx, input.pagerNumber);
+  await lockPager(tx, input.pagerNumber);
+  const holder = await activePagerHolder(tx, input.pagerNumber);
   if (holder) return pagerInUse(input.pagerNumber, holder.number);
 
   const totals = orderTotals(
@@ -240,9 +224,9 @@ export async function createCounterOrder(
   } catch (err) {
     if (err instanceof OutOfStockRollback) return outOfStock(err.failure);
     const pg = pgError(err);
-    if (pg.code === "23505" && pg.constraint === PAGER_INDEX) {
+    if (pg.code === "23505" && PAGER_INDEXES.includes(pg.constraint ?? "")) {
       // Lost a race that slipped past the in-transaction check; the winner has committed by now.
-      const holder = await activeHolder(db, input.pagerNumber);
+      const holder = await activePagerHolder(db, input.pagerNumber);
       return pagerInUse(input.pagerNumber, holder?.number ?? null);
     }
     if (pg.code === "23505" && pg.constraint === KEY_INDEX) {

@@ -9,12 +9,13 @@ import { CancelOrderControl } from "./cancel-dialog";
 import { ChangePaymentControl } from "./change-payment-dialog";
 import { CollectDialog } from "./collect-dialog";
 import { CallSign } from "./counter-ready-card";
+import { AttendedBy, PickupPagerControl } from "./pickup-pager-dialog";
 import { useCardAction } from "./use-card-action";
 
-type Props = { order: DispatchOrder; now: number; canControl: boolean };
+type Props = { order: DispatchOrder; now: number; canControl: boolean; suggestedPager?: number | null };
 
 /** Order waiting at the counter. Web takeaway paid in cash asks to confirm the charge first. */
-export function PickupCard({ order, now, canControl }: Props) {
+export function PickupCard({ order, now, canControl, suggestedPager = null }: Props) {
   const { exec, busy, error, clearError } = useCardAction();
   const [collecting, setCollecting] = useState(false);
   const collect = needsCollection(order);
@@ -33,7 +34,10 @@ export function PickupCard({ order, now, canControl }: Props) {
       } ${busy && !collecting ? "opacity-60" : ""}`}
     >
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <CallSign order={order} tone="text-state-route" />
+        <div className="min-w-0">
+          <CallSign order={order} tone="text-state-route" />
+          <AttendedBy name={order.attendedByName} />
+        </div>
         <div className="flex flex-col items-end gap-2">
           <OrderNumber number={order.number} className="text-3xl" />
           <OriginChip order={order} />
@@ -62,6 +66,7 @@ export function PickupCard({ order, now, canControl }: Props) {
           >
             Entregado
           </BigButton>
+          <PickupPagerControl order={order} suggested={suggestedPager} disabled={busy} />
           {order.channel === "web" && <ChangePaymentControl order={order} disabled={busy} />}
           <CancelOrderControl order={order} disabled={busy} />
         </div>

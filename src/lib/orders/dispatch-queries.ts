@@ -4,6 +4,7 @@ import * as s from "@/db/schema";
 import type { Fulfillment, OrderStatus } from "@/domain/order-status";
 import { storedUnitsSchema } from "./addons";
 import { hydrate, orderColumns, scopeFor, type PrintState, type SectorScope } from "./caja-queries";
+import { listActivePagers, nextFreePager } from "./pagers";
 import { tandaSummary, type TandaCount } from "./tanda";
 import { cashToCollect, cashToStoreOf } from "@/lib/despacho/cash";
 import { storeShareSql } from "./store-share-sql";
@@ -51,8 +52,10 @@ export type DispatchOrder = {
   addressNotes: string | null;
   /** Delivery orders only: the free number (1-99) the delivery manager wrote to group a cadet's trip (null = sin tanda). */
   tanda: number | null;
-  /** Counter orders only: the pager (llamador) to call. */
+  /** The pager (llamador) to call: counter sales, and app takeaway orders whose customer arrived. */
   pagerNumber: number | null;
+  /** App takeaway orders: who attended the customer and gave the pager («Llegó el cliente»); null otherwise. */
+  attendedByName: string | null;
   /** Units grouped as in Caja, with modifier names and kitchen labels. */
   items: TrackingGroup[];
   /** Pending and confirmed add-ons, by seq. */
@@ -107,6 +110,8 @@ export type DispatchBoard = {
   cadets: DispatchCadet[];
   /** Orders per tanda (only en_preparacion and listo_despacho count), sorted by number; `overLimit` = more than 3. */
   tandas: TandaCount[];
+  /** The lowest pager no active order holds (any channel): what «Llegó el cliente» suggests; null when all are taken. */
+  freePager: number | null;
 };
 
 export type DispatchQueryContext = { now?: Date } & SectorScope;
@@ -175,13 +180,24 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
   // re-enters listo_despacho and resets the clock; same-status events such as a tanda edit or a reprint are not transitions and never move it); legacy rows without such an event fall back to creation.
   const statusSince = sql<Date | string>`coalesce((select max("order_events"."at") from "order_events" where "order_events"."order_id" = "orders"."id" and "order_events"."to_status" = "orders"."status" and "order_events"."from_status" is distinct from "order_events"."to_status"), "orders"."created_at")`;
   const rows = await db
-    .select({ ...orderColumns, cadetId: s.orders.cadetId, tanda: s.orders.tanda, statusSince })
+    .select({
+      ...orderColumns,
+      cadetId: s.orders.cadetId,
+      tanda: s.orders.tanda,
+      statusSince,
+      attendedByName: sql<string | null>`(select "users"."name" from "users" where "users"."id" = "orders"."attended_by")`,
+    })
     .from(s.orders)
     .where(and(inArray(s.orders.status, BOARD_STATUSES), scopeFor("board", ctx)))
     .orderBy(asc(s.orders.createdAt), asc(s.orders.id));
   const hydrated = await hydrate(db, rows, now);
   const addonsByOrder = await loadAddons(db, rows.map((r) => r.id));
-  const meta = new Map(rows.map((r) => [r.id, { cadetId: r.cadetId, tanda: r.fulfillment === "delivery" ? r.tanda : null, since: new Date(r.statusSince).getTime() }]));
+  const meta = new Map(
+    rows.map((r) => [
+      r.id,
+      { cadetId: r.cadetId, tanda: r.fulfillment === "delivery" ? r.tanda : null, since: new Date(r.statusSince).getTime(), attendedByName: r.attendedByName },
+    ]),
+  );
 
   const toDto = (o: (typeof hydrated)[number]): DispatchOrder => ({
     id: o.id,
@@ -207,6 +223,7 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
     addressNotes: o.fulfillment === "delivery" ? o.addressNotes : null,
     tanda: meta.get(o.id)!.tanda,
     pagerNumber: o.pagerNumber,
+    attendedByName: meta.get(o.id)!.attendedByName,
     items: o.items,
     addons: addonsByOrder.get(o.id) ?? [],
     printState: o.printState,
@@ -230,7 +247,10 @@ export async function getDispatchBoard(db: Db, ctx: DispatchQueryContext = {}): 
     .groupBy(s.orders.cadetId);
   const owed = new Map(owedRows.map((r) => [r.cadetId, Number(r.owed)]));
 
-  const board: DispatchBoard = { preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [] };
+  // Pagers only matter to the counter side: the delivery sector never loads them.
+  const freePager = ctx.sector === "delivery" ? null : nextFreePager((await listActivePagers(db)).map((p) => p.pagerNumber));
+
+  const board: DispatchBoard = { preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [], freePager };
   const groups = new Map<number, { orders: { dto: DispatchOrder; at: number }[] }>();
   for (const o of hydrated) {
     const dto = toDto(o);

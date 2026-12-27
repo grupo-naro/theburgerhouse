@@ -31,7 +31,7 @@ afterAll(closeDb);
 
 describe("getDispatchBoard", () => {
   it("is empty on an empty database", async () => {
-    expect(await board()).toEqual({ preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [] });
+    expect(await board()).toEqual({ preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [], freePager: 1 });
   });
 
   it("carries the customer's WhatsApp so dispatch can tell them the order left", async () => {
@@ -187,7 +187,7 @@ describe("getDispatchBoard", () => {
     for (let i = 0; i < 3; i++) await preparingCounterOrder(fx, { pagerNumber: 100 + i });
     const many = await count();
     expect(many).toBe(few);
-    expect(many).toBeLessThanOrEqual(6);
+    expect(many).toBeLessThanOrEqual(7); // + the free-pager lookup («Llegó el cliente»)
   });
 
   describe("statusSince / minutesInStatus (when the order entered its CURRENT status)", () => {

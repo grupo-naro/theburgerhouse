@@ -4,9 +4,10 @@ import { markPickupAction } from "@/app/(staff)/despacho/actions";
 import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { AgeBadge, BigButton, CardError, ItemsSummary, OrderNumber, OriginChip, PaymentBadge, Total, urgencyAccent } from "./card-parts";
 import { CancelOrderControl } from "./cancel-dialog";
+import { AttendedBy, PickupPagerControl } from "./pickup-pager-dialog";
 import { useCardAction } from "./use-card-action";
 
-type Props = { order: DispatchOrder; now: number; fresh: boolean; canControl: boolean };
+type Props = { order: DispatchOrder; now: number; fresh: boolean; canControl: boolean; suggestedPager?: number | null };
 
 /** The big identifier staff shout: the pager and the customer's name (counter) or the customer's first name (web takeaway). */
 export function CallSign({ order, tone = "text-ink" }: { order: DispatchOrder; tone?: string }) {
@@ -34,7 +35,7 @@ export function CallSign({ order, tone = "text-ink" }: { order: DispatchOrder; t
 }
 
 /** Ready counter/takeaway order: "Llamar / Para retirar" moves it to Para retirar. */
-export function CounterReadyCard({ order, now, fresh, canControl }: Props) {
+export function CounterReadyCard({ order, now, fresh, canControl, suggestedPager = null }: Props) {
   const { exec, busy, error } = useCardAction();
   return (
     <article
@@ -48,7 +49,10 @@ export function CounterReadyCard({ order, now, fresh, canControl }: Props) {
       } ${busy ? "opacity-60" : ""}`}
     >
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <CallSign order={order} />
+        <div className="min-w-0">
+          <CallSign order={order} />
+          <AttendedBy name={order.attendedByName} />
+        </div>
         <div className="flex flex-col items-end gap-2">
           <OrderNumber number={order.number} className="text-3xl" />
           <OriginChip order={order} />
@@ -75,6 +79,7 @@ export function CounterReadyCard({ order, now, fresh, canControl }: Props) {
           >
             Llamar / Para retirar
           </BigButton>
+          <PickupPagerControl order={order} suggested={suggestedPager} disabled={busy} />
           <CancelOrderControl order={order} disabled={busy} />
         </div>
       )}

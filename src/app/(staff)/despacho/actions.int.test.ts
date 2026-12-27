@@ -314,6 +314,7 @@ describe("module shape", () => {
     }
     expect(Object.keys(mod).sort()).toEqual([
       "assignCadetAction",
+      "assignPickupPagerAction",
       "assignTandaAction",
       "cancelOrderAction",
       "changeCadetAction",

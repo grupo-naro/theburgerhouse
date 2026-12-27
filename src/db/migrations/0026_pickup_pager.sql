@@ -1,0 +1,3 @@
+ALTER TABLE "orders" ADD COLUMN "attended_by" integer;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_attended_by_users_id_fk" FOREIGN KEY ("attended_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "orders_active_pager_unique" ON "orders" USING btree ("pager_number") WHERE "orders"."pager_number" IS NOT NULL AND "orders"."status" IN ('en_preparacion','listo_despacho','para_retirar');

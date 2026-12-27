@@ -25,6 +25,7 @@ export function order(over: Partial<DispatchOrder> & { id: number }): DispatchOr
     addressNotes: null,
     tanda: null,
     pagerNumber: null,
+    attendedByName: null,
     items: [],
     addons: [],
     printState: { pending: 0, failed: 0, done: 0 } as unknown as DispatchOrder["printState"],
@@ -33,5 +34,5 @@ export function order(over: Partial<DispatchOrder> & { id: number }): DispatchOr
 }
 
 export function board(over: Partial<DispatchBoard> = {}): DispatchBoard {
-  return { preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [], ...over };
+  return { preparing: [], ready: { delivery: [], takeaway: [] }, pickup: [], enRoute: [], cadets: [], tandas: [], freePager: 1, ...over };
 }

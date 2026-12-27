@@ -113,6 +113,7 @@ export const SURFACE: Record<string, Entry> = {
   [`action:${STAFF_DIR}/editar-pedido/actions.ts#changePaymentAction`]: staffAction(STAFF3, "Change how a web order is paid (cash / transfer / split) before it leaves; who may cancel it."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markReadyAction`]: staffAction(STAFF3, "Order ready (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markPickupAction`]: staffAction(STAFF3, "Order to pickup (own sector)."),
+  [`action:${STAFF_DIR}/despacho/actions.ts#assignPickupPagerAction`]: staffAction(STAFF3, "«Llegó el cliente»: give a pager to an app takeaway order and record the session user as who attended (counter work; pager unique across channels)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#markDeliveredAction`]: staffAction(STAFF3, "Order delivered, optional cash collected (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#returnToDispatchAction`]: staffAction(STAFF3, "Return an order to dispatch with a reason (own sector)."),
   [`action:${STAFF_DIR}/despacho/actions.ts#cancelOrderAction`]: staffAction(STAFF3, "Cancel/void an order after approval with a mandatory reason (own sector: delivery manager cancels delivery; cashier at Mostrador, encargado and admin all)."),

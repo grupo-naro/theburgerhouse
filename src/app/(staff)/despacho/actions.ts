@@ -18,6 +18,7 @@ import {
   type DispatchOrderData,
 } from "@/lib/orders/dispatch";
 import { cancelOrder, type CancelOrderData } from "@/lib/orders/cancel-order";
+import { assignPickupPager, assignPickupPagerClientSchema, type AssignPickupPagerData } from "@/lib/orders/assign-pickup-pager";
 import { MAX_ASSIGN_ORDERS } from "@/lib/orders/dispatch-schemas";
 import { actorRefusal, actorSectorFor, type Sector } from "@/lib/orders/sector";
 import { parseTanda, setOrderTanda, type SetOrderTandaData } from "@/lib/orders/tanda";
@@ -111,6 +112,23 @@ export async function markPickupAction(input: unknown): Promise<ActionResult<Dis
   if (!parsed.success) return invalid();
   const { session, sector } = auth;
   return run(() => markPickup(getDb(), { sector, orderId: parsed.data.orderId, userId: session.user.id }));
+}
+
+/** «Llegó el cliente»: pager for an app takeaway order; who attended = the session user (never sent by the browser). */
+export async function assignPickupPagerAction(
+  input: unknown,
+): Promise<ActionResult<AssignPickupPagerData> | { ok: false; code: "PAGER_IN_USE"; message: string }> {
+  const auth = await authorize(ORDER_ROLES);
+  if ("result" in auth) return auth.result;
+  const parsed = assignPickupPagerClientSchema.safeParse(input);
+  if (!parsed.success) return invalid();
+  const { session, sector } = auth;
+  try {
+    return await assignPickupPager(getDb(), { sector, ...parsed.data, userId: session.user.id });
+  } catch (e) {
+    console.error("[despacho] action failed", pgErrorCode(e) ?? "");
+    return { ok: false, code: "UNEXPECTED", message: GENERIC_ERROR };
+  }
 }
 
 export async function markDeliveredAction(input: unknown): Promise<ActionResult<DispatchOrderData>> {

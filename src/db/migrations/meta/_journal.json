@@ -183,6 +183,13 @@
       "when": 1798247029071,
       "tag": "0025_split_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798337347614,
+      "tag": "0026_pickup_pager",
+      "breakpoints": true
     }
   ]
 }

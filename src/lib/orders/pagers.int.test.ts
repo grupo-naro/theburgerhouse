@@ -29,7 +29,7 @@ beforeEach(resetDb);
 afterAll(closeDb);
 
 describe("listActivePagers", () => {
-  it("returns only ACTIVE counter orders, ordered by pager; excludes web, entregado and cancelado", async () => {
+  it("returns the pagers of ACTIVE orders of any channel (an app takeaway order whose customer arrived too), ordered by pager; excludes entregado, cancelado and orders without one", async () => {
     await db().insert(s.orders).values([
       order({ pagerNumber: 30, status: "para_retirar" }),
       order({ pagerNumber: 5 }),
@@ -43,6 +43,7 @@ describe("listActivePagers", () => {
     const list = await listActivePagers(db());
     expect(list.map((p) => [p.pagerNumber, p.status])).toEqual([
       [5, "en_preparacion"],
+      [9, "en_preparacion"],
       [12, "listo_despacho"],
       [30, "para_retirar"],
     ]);

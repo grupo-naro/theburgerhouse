@@ -117,6 +117,9 @@ Un bloque por cadete, con **Efectivo a rendir**. Por cada pedido:
 
 ![Menú Reimprimir](img/reimprimir-menu.png)
 
+> **Reimprimir un ticket** (cocina, cliente o delivery) se hace desde una PC de **Mostrador**: en la tarjeta **En preparación** o en **Recientes**,
+> botón **Reimprimir**. La PC de Delivery no imprime.
+
 ## 2. Rendición
 
 Al tocar **Entregado** en un pedido en efectivo, ese pedido **se rinde solo**: no hace falta pasar por esta pantalla. Cada uno deja su propia rendición

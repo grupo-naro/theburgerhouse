@@ -14,6 +14,9 @@ import type { DispatchOrder } from "@/lib/orders/dispatch-queries";
 import { AgeBadge, BigButton, CardError, CustomerName, ItemsSummary, OrderNumber, OriginChip, urgencyAccent } from "./card-parts";
 import { CancelOrderControl } from "./cancel-dialog";
 import { ChangePaymentControl } from "./change-payment-dialog";
+import { AttendedBy, PickupPagerControl } from "./pickup-pager-dialog";
+import { ReprintMenu } from "@/components/caja/reprint-menu";
+import { hasDeliveryTicket } from "@/lib/orders/print-kinds";
 import { TandaField } from "./tanda-field";
 import { DeliveryFeeLabel } from "./delivery-fee-label";
 import { useCardAction } from "./use-card-action";
@@ -31,6 +34,10 @@ type Props = {
   canEditTanda?: boolean;
   /** Confirm / cancel an unpaid add-on (content work: the counter, not the delivery manager). */
   canConfirmAddons?: boolean;
+  /** «Reimprimir» (content work, prints at this PC: the counter and the managers). */
+  canReprint?: boolean;
+  /** What «Llegó el cliente» suggests for an app takeaway order (the lowest free pager). */
+  suggestedPager?: number | null;
 };
 
 /** Where the order goes, in one chip: LLAMADOR 7 (counter) / Delivery / Retiro. */
@@ -60,7 +67,17 @@ export function WhereLine({ order }: { order: DispatchOrder }) {
   );
 }
 
-export function PreparingCard({ order, now, canMarkReady, canAddProducts, canCancel, canEditTanda = false, canConfirmAddons = false }: Props) {
+export function PreparingCard({
+  order,
+  now,
+  canMarkReady,
+  canAddProducts,
+  canCancel,
+  canEditTanda = false,
+  canConfirmAddons = false,
+  canReprint = false,
+  suggestedPager = null,
+}: Props) {
   const { exec, busy, error } = useCardAction();
   const router = useRouter();
   const toast = useToast();
@@ -84,6 +101,7 @@ export function PreparingCard({ order, now, canMarkReady, canAddProducts, canCan
         <WhereLine order={order} />
       </div>
       <CustomerName order={order} className="mt-1" />
+      <AttendedBy name={order.attendedByName} />
       {order.fulfillment === "delivery" && <TandaField orderId={order.id} number={order.number} tanda={order.tanda} canEdit={canEditTanda} />}
       {order.fulfillment === "delivery" && (
         <DeliveryFeeLabel fee={order.deliveryFee} feeSet={order.deliveryFeeSet} />
@@ -130,8 +148,14 @@ export function PreparingCard({ order, now, canMarkReady, canAddProducts, canCan
             Listo
           </BigButton>
           )}
+          {canCancel && <PickupPagerControl order={order} suggested={suggestedPager} disabled={busy} />}
           {canCancel && order.channel === "web" && <ChangePaymentControl order={order} disabled={busy} />}
           {canCancel && <CancelOrderControl order={order} disabled={busy} />}
+        </div>
+      )}
+      {canReprint && (
+        <div data-testid="preparing-reprint" className="mt-3 flex pb-5">
+          <ReprintMenu orderId={order.id} orderNumber={order.number} hasDeliveryTicket={hasDeliveryTicket(order)} />
         </div>
       )}
       {adding && (
