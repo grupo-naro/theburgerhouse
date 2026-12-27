@@ -11,12 +11,12 @@ import type { Role } from "@/lib/auth/roles";
 import type { LaneId } from "@/lib/caja/workspaces";
 import { canAssign, failureHeadline, formatAssignFailure, shouldConfirmPartial, type TandaCounts } from "@/lib/despacho/assign";
 import { cashToCollect } from "@/lib/despacho/cash";
-import { laneCounts } from "@/lib/despacho/lanes";
+import { appPickupMovesToReady, laneCounts, splitPreparing } from "@/lib/despacho/lanes";
 import { OnTheWayMessageContext } from "./on-the-way-message";
 import { capabilitiesFor } from "@/lib/despacho/roles";
 import { pruneSelection, selectionReducer, type SelectionAction } from "@/lib/despacho/selection";
 import { buildDespachoTitle } from "@/lib/despacho/title";
-import type { DispatchBoard as Board } from "@/lib/orders/dispatch-queries";
+import type { DispatchBoard as Board, DispatchOrder } from "@/lib/orders/dispatch-queries";
 import type { Sector } from "@/lib/orders/sector";
 import { AssignBar, type AssignFailure, type AssignTanda } from "./assign-bar";
 import { CounterReadyCard } from "./counter-ready-card";
@@ -93,7 +93,10 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
   const toast = useToast();
   const caps = capabilitiesFor(role);
   const now = useNow(serverNow);
-  const counts = laneCounts(board);
+  // App takeaway orders still cooking wait in «Listos · Mostrador / Retiro» (status unchanged), apart from the delivery ones.
+  const moveAppPickup = appPickupMovesToReady(sector);
+  const { kitchen, appPickup } = useMemo(() => splitPreparing(board.preparing, moveAppPickup), [board.preparing, moveAppPickup]);
+  const counts = useMemo(() => laneCounts(board, { moveAppPickup }), [board, moveAppPickup]);
   const { run, pending: assigning } = useGuardedAction();
 
   const [selection, dispatch] = useReducer(selectionReducer, new Set<number>());
@@ -280,6 +283,24 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
           ))}
     </Lane>
   );
+  const preparingCard = (o: DispatchOrder, inPickupLane = false) => {
+    const delivery = o.fulfillment === "delivery";
+    return (
+      <PreparingCard
+        key={o.id}
+        order={o}
+        now={now}
+        canEditTanda={canEditTanda}
+        canMarkReady={delivery ? caps.canControlDelivery : caps.canControlCounter}
+        canAddProducts={caps.canEditContent}
+        canConfirmAddons={caps.canEditContent}
+        canCancel={delivery ? caps.canCancelDelivery : caps.canControlCounter}
+        canReprint={caps.canEditContent}
+        suggestedPager={board.freePager}
+        inPickupLane={inPickupLane}
+      />
+    );
+  };
   const counterReadyLane = (
     <Lane
       id="ready-counter"
@@ -293,6 +314,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
       {board.ready.takeaway.map((o) => (
         <CounterReadyCard key={o.id} order={o} now={now} fresh={freshIds.has(o.id)} canControl={caps.canControlCounter} suggestedPager={board.freePager} />
       ))}
+      {appPickup.map((o) => preparingCard(o, true))}
     </Lane>
   );
 
@@ -324,23 +346,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
               empty="Nada en la cocina ahora."
               className={grid3 ? "order-3 xl:order-1" : ""}
             >
-              {board.preparing.map((o) => {
-                const delivery = o.fulfillment === "delivery";
-                return (
-                  <PreparingCard
-                    key={o.id}
-                    order={o}
-                    now={now}
-                    canEditTanda={canEditTanda}
-                    canMarkReady={delivery ? caps.canControlDelivery : caps.canControlCounter}
-                    canAddProducts={caps.canEditContent}
-                    canConfirmAddons={caps.canEditContent}
-                    canCancel={delivery ? caps.canCancelDelivery : caps.canControlCounter}
-                    canReprint={caps.canEditContent}
-                    suggestedPager={board.freePager}
-                  />
-                );
-              })}
+              {kitchen.map((o) => preparingCard(o))}
             </Lane>
           )}
 

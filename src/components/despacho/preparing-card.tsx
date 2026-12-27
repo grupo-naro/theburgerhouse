@@ -38,6 +38,8 @@ type Props = {
   canReprint?: boolean;
   /** What «Llegó el cliente» suggests for an app takeaway order (the lowest free pager). */
   suggestedPager?: number | null;
+  /** Shown in «Listos · Mostrador / Retiro» while still cooking (an app takeaway order): tagged «En cocina». */
+  inPickupLane?: boolean;
 };
 
 /** Where the order goes, in one chip: LLAMADOR 7 (counter) / Delivery / Retiro. */
@@ -77,6 +79,7 @@ export function PreparingCard({
   canConfirmAddons = false,
   canReprint = false,
   suggestedPager = null,
+  inPickupLane = false,
 }: Props) {
   const { exec, busy, error } = useCardAction();
   const router = useRouter();
@@ -86,7 +89,7 @@ export function PreparingCard({
   return (
     <article
       data-testid="dispatch-card"
-      data-lane="preparing"
+      data-lane={inPickupLane ? "ready-counter-kitchen" : "preparing"}
       data-order-number={order.number}
       data-leaving={busy ? "true" : undefined}
       className={`rounded-2xl border border-line border-l-8 bg-surface p-4 shadow-sm transition-opacity ${urgencyAccent(order, "preparing", now)} ${busy ? "opacity-60" : ""}`}
@@ -96,6 +99,11 @@ export function PreparingCard({
         <AgeBadge order={order} lane="preparing" now={now} />
       </header>
       <div className="mt-2 flex flex-wrap items-center gap-2">
+        {inPickupLane && (
+          <Chip data-testid="in-kitchen-chip" className="bg-state-preparing text-white">
+            En cocina
+          </Chip>
+        )}
         <OriginChip order={order} />
         <DestinationChip order={order} />
         <WhereLine order={order} />

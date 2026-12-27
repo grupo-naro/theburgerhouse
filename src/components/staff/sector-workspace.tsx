@@ -5,6 +5,7 @@ import { CajaBoard } from "@/components/caja/caja-board";
 import { DispatchBoard } from "@/components/despacho/dispatch-board";
 import type { Role } from "@/lib/auth/roles";
 import { tabLanes, tabsFor, type TabId } from "@/lib/caja/workspaces";
+import { appPickupMovesToReady, laneCounts } from "@/lib/despacho/lanes";
 import type { CajaOrder, FailedPrintJob } from "@/lib/orders/caja-queries";
 import type { DispatchBoard as Board } from "@/lib/orders/dispatch-queries";
 import type { Sector } from "@/lib/orders/sector";
@@ -39,9 +40,9 @@ function tabCount(tab: TabId, sector: Sector, pending: CajaOrder[], board: Board
     case "pending":
       return pending.length;
     case "preparing":
-      return board.preparing.length;
+      return laneCounts(board, { moveAppPickup: appPickupMovesToReady(sector) }).preparing;
     case "ready":
-      return sector === "delivery" ? board.ready.delivery.length : board.ready.takeaway.length + board.pickup.length;
+      return sector === "delivery" ? board.ready.delivery.length : laneCounts(board, { moveAppPickup: true }).readyCounter + board.pickup.length;
     case "enroute":
       return board.enRoute.reduce((n, g) => n + g.orders.length, 0);
     default:

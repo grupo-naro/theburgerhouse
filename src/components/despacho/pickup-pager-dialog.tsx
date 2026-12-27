@@ -48,7 +48,7 @@ function PickupPagerDialog({
       >
         <div>
           <h2 id={titleId} className="font-display text-2xl font-extrabold">
-            {order.pagerNumber === null ? "Llegó el cliente" : "Cambiar llamador"} · pedido #{order.number}
+            {order.pagerNumber === null ? "Asignar llamador" : "Cambiar llamador"} · pedido #{order.number}
           </h2>
           {order.customerName && <p className="mt-1 text-lg text-ink-muted">{order.customerName}</p>}
         </div>
@@ -102,7 +102,7 @@ function PickupPagerDialog({
   );
 }
 
-/** «Llegó el cliente» / «Cambiar llamador» button + dialog on an app takeaway order's card. The card stays. */
+/** «Asignar llamador» / «Cambiar llamador» button + dialog on an app takeaway order's card. The card stays. */
 export function PickupPagerControl({ order, suggested, disabled = false }: { order: PagerOrder; suggested: number | null; disabled?: boolean }) {
   const router = useRouter();
   const { run, pending, error, clearError } = useGuardedAction();
@@ -114,7 +114,7 @@ export function PickupPagerControl({ order, suggested, disabled = false }: { ord
         tone={order.pagerNumber === null ? "violet" : "ghost"}
         data-testid="pickup-pager"
         disabled={disabled || pending}
-        aria-label={`${order.pagerNumber === null ? "Llegó el cliente" : "Cambiar llamador"}: pedido #${order.number}`}
+        aria-label={`${order.pagerNumber === null ? "Asignar llamador" : "Cambiar llamador"}: pedido #${order.number}`}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -123,7 +123,7 @@ export function PickupPagerControl({ order, suggested, disabled = false }: { ord
         }}
         className="mt-2 w-full !text-base"
       >
-        {order.pagerNumber === null ? "Llegó el cliente" : "Cambiar llamador"}
+        {order.pagerNumber === null ? "Asignar llamador" : "Cambiar llamador"}
       </BigButton>
       {open && (
         <PickupPagerDialog

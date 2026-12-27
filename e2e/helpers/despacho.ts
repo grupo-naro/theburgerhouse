@@ -10,7 +10,7 @@ import { seedCounterOrder } from "./pos";
 export const tag = (): string => `${Date.now().toString(36)}${Math.floor(Math.random() * 100)}`;
 
 /** Order card (any lane except "En camino" rows) by its daily number. */
-export const dcard = (page: Page, number: number): Locator =>
+export const dcard = (page: Page | Locator, number: number): Locator =>
   page.locator(`[data-testid="dispatch-card"][data-order-number="${number}"]`);
 export const routeOrder = (page: Page, number: number): Locator =>
   page.locator(`[data-testid="route-order"][data-order-number="${number}"]`);

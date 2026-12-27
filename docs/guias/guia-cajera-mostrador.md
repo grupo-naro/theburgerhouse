@@ -84,8 +84,12 @@ Se puede mientras el pedido está **por aprobar**, **en preparación**, **listo*
 **"Pagó por transferencia: $…"** y **"Efectivo: cobrar $…"** solo con lo que falta: si lo cambiás antes de aprobar sale así al aprobar; si ya estaba impreso, se
 reimprime marcado **TICKET ACTUALIZADO**. En un retiro, al tocar **Entregado** te pide cobrar solo la parte en efectivo. El cliente no puede elegir pago dividido en la página.
 
-**Llegó el cliente** (pidió por la app para retirar y ya está en el local): buscá su pedido en **Mostrador** (en **En preparación**, **Listos**
-o **Para retirar**), tocá **Llegó el cliente**, dale un llamador (aparece sugerido el primero libre; podés escribir otro) y **Guardar llamador**.
+**Retiros de la app en Listos**: apenas aprobás un pedido de la app **para retirar**, su tarjeta queda en **Listos · Mostrador / Retiro**
+(no en **En preparación**), separada de los de delivery, con la etiqueta **En cocina** mientras se prepara. Cuando está, tocá **Listo** y
+queda en el mismo lugar con **Llamar / Para retirar**. El cliente en su celular sigue viendo "En preparación" hasta que lo marcás listo.
+
+**Asignar llamador** (pidió por la app para retirar y ya está en el local): buscá su pedido en **Mostrador** (en **Listos · Mostrador / Retiro**
+o **Para retirar**), tocá **Asignar llamador**, dale un llamador (aparece sugerido el primero libre; podés escribir otro) y **Guardar llamador**.
 La tarjeta pasa a mostrar el **llamador** grande y **Atendió: tu nombre** (queda el usuario con el que entraste, no hace falta escribirlo).
 Si el número ya lo tiene otro pedido (de la app o de una venta), avisa **"El llamador N ya está en uso por el pedido #M"**. Si te equivocaste,
 **Cambiar llamador**. El llamador queda libre cuando lo entregás o se cancela.

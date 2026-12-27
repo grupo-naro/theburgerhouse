@@ -77,3 +77,29 @@ test.describe("encargada (delivery)", () => {
     await expect(dcard(page, delivery.number).getByTestId("preparing-reprint")).toHaveCount(0);
   });
 });
+
+test.describe("cajera · retiros de la app en Listos", () => {
+  test.use({ storageState: authFile("cajera") });
+
+  test("an accepted app takeaway order waits in Listos · Mostrador / Retiro, tagged En cocina, and stays there once ready", async ({ page }) => {
+    const takeaway = await placeApproved({ fulfillment: "takeaway", paymentMethod: "cash" });
+    const delivery = await placeApproved({ fulfillment: "delivery", paymentMethod: "cash" });
+    await openRetiro(page);
+
+    const counterLane = page.getByTestId("lane-ready-counter");
+    const preparingLane = page.getByTestId("lane-preparing");
+    const card = dcard(counterLane, takeaway.number);
+    await expect(card.getByTestId("in-kitchen-chip")).toHaveText("En cocina");
+    await expect(card.getByTestId("pickup-pager")).toHaveText("Asignar llamador");
+    await expect(dcard(preparingLane, takeaway.number)).toHaveCount(0);
+    await expect(dcard(preparingLane, delivery.number)).toBeVisible();
+    expect((await orderById(takeaway.id)).status).toBe("en_preparacion"); // presentation only
+
+    await card.getByTestId("mark-ready").click();
+    const ready = dcard(counterLane, takeaway.number);
+    await expect(ready.getByTestId("call-pickup")).toBeVisible();
+    await expect(ready.getByTestId("in-kitchen-chip")).toHaveCount(0);
+    await expect.poll(async () => (await orderById(takeaway.id)).status).toBe("listo_despacho");
+    await shot(page, "retiro-app-en-listos");
+  });
+});
