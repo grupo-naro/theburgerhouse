@@ -32,7 +32,7 @@ test.describe("cashier", () => {
     await page.goto("/mostrador/pedidos");
     await expect(page.getByRole("status").filter({ hasText: "En vivo" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Secciones" });
-    await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Gestión Delivery", "Rendición", "Pantalla"]);
+    await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Gestión Delivery", "Rendición", "Pantalla", "Tablero general"]);
     await expect(nav.getByRole("link", { name: "Mostrador", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("station-name")).toHaveText("Estación: Mostrador 1");
 
@@ -98,9 +98,11 @@ test.describe("cashier", () => {
     }
   });
 
-  test("the old /despacho and /caja send the cashier to her workspace; Mostrador has no delivery lanes and no Admin link", async ({ page }) => {
+  test("/despacho is her Tablero general; the old /caja sends her to her workspace; Mostrador has no delivery lanes and no Admin link", async ({ page }) => {
     await page.goto("/despacho");
-    await expect(page).toHaveURL(/\/mostrador\/pedidos$/);
+    await expect(page).toHaveURL(/\/despacho$/);
+    await expect(page.getByTestId("board-search")).toBeVisible();
+    await page.goto("/mostrador/pedidos");
     await expect(page.getByTestId("dispatch-board")).toBeVisible();
     await expect(page.getByTestId("lane-enroute")).toHaveCount(0);
     await expect(page.getByTestId("lane-ready-delivery")).toHaveCount(0);
@@ -208,11 +210,11 @@ async function boardChecks(
 test.describe("delivery manager", () => {
   test.use({ storageState: authFile("encargada") });
 
-  test("nav shows Gestión Delivery and Rendición only; one stream per page; the old URLs send her to her workspace", async ({ page, context }) => {
+  test("nav shows Gestión Delivery, Rendición, Pantalla and the Tablero general; one stream per page; the old /caja sends her to her workspace", async ({ page, context }) => {
     await page.goto("/delivery");
     await expect(page.getByTestId("station-name")).toHaveText("Estación: Delivery 1");
     const nav = page.getByRole("navigation", { name: "Secciones" });
-    await expect(nav.getByRole("link")).toHaveText(["Gestión Delivery", "Rendición", "Pantalla"]);
+    await expect(nav.getByRole("link")).toHaveText(["Gestión Delivery", "Rendición", "Pantalla", "Tablero general"]);
     await expect(nav.getByRole("link", { name: "Gestión Delivery" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { name: "Gestión Delivery", exact: true })).toBeAttached();
 
@@ -222,10 +224,11 @@ test.describe("delivery manager", () => {
     await page.waitForTimeout(500);
     expect(streams.count()).toBe(1);
 
-    for (const old of ["/caja", "/despacho"]) {
-      await page.goto(old);
-      await expect(page).toHaveURL(/\/delivery$/);
-    }
+    await page.goto("/caja");
+    await expect(page).toHaveURL(/\/delivery$/);
+    // The Tablero general (every order, with a search) is hers too.
+    await page.goto("/despacho");
+    await expect(page).toHaveURL(/\/despacho$/);
     await page.goto("/despacho/rendicion");
     await expect(page).toHaveURL(/\/delivery\/rendicion$/);
   });

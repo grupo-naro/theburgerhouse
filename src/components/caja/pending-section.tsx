@@ -13,9 +13,11 @@ type Props = {
   onConflict: (order: CajaOrder, message: string) => void;
   onDismiss: (orderId: number) => void;
   toolbar: React.ReactNode;
+  /** Cards without approve / reject (see OrderCard). */
+  readOnly?: boolean;
 };
 
-export function PendingSection({ orders, pendingCount, now, freshIds, resolved, onConflict, onDismiss, toolbar }: Props) {
+export function PendingSection({ orders, pendingCount, now, freshIds, resolved, onConflict, onDismiss, toolbar, readOnly = false }: Props) {
   return (
     <section aria-labelledby="pendientes-title" data-testid="pending-section" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -53,6 +55,7 @@ export function PendingSection({ orders, pendingCount, now, freshIds, resolved, 
                 resolved={resolved.get(o.id) ?? null}
                 onConflict={onConflict}
                 onDismiss={onDismiss}
+                readOnly={readOnly}
               />
             </li>
           ))}

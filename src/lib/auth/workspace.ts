@@ -32,12 +32,17 @@ export async function requireWorkspace(
 }
 
 /**
- * Guard of the old general URLs (/caja, /despacho): admin keeps them as read-all views, staff are
- * sent to their sector workspace.
+ * Guard of the general URLs. /caja: admin keeps it as a read-all view, staff are sent to their sector workspace.
+ * /despacho (Tablero general): also the cashier and the delivery manager, at a station of their own kind like their
+ * workspaces (cashier: Mostrador; delivery manager: Delivery); managers with or without a station.
  */
 export async function requireGeneralView(legacy: "caja" | "despacho", path: string): Promise<AuthSession> {
   const session = await requireSessionOrRedirect(["cajera", "encargada_delivery", "admin", "encargado"], path);
   const target = legacyRedirectTarget(legacy, session.user.role);
   if (target) redirect(target);
+  if (isManager(session.user.role)) return session;
+  const own: Sector = session.user.role === "cajera" ? "mostrador" : "delivery";
+  if (session.stationId === null) redirect(stationUrl(path));
+  if (session.stationKind === null || !workspaceAllowed(session.user.role, session.stationKind, own)) redirect(stationUrl(path, WRONG_STATION_REASON));
   return session;
 }

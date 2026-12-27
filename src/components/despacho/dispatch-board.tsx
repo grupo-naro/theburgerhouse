@@ -12,6 +12,7 @@ import type { LaneId } from "@/lib/caja/workspaces";
 import { canAssign, failureHeadline, formatAssignFailure, shouldConfirmPartial, type TandaCounts } from "@/lib/despacho/assign";
 import { cashToCollect } from "@/lib/despacho/cash";
 import { appPickupMovesToReady, laneCounts, splitPreparing } from "@/lib/despacho/lanes";
+import { filterBoard, matchesOrder } from "@/lib/despacho/search";
 import { OnTheWayMessageContext } from "./on-the-way-message";
 import { capabilitiesFor } from "@/lib/despacho/roles";
 import { pruneSelection, selectionReducer, type SelectionAction } from "@/lib/despacho/selection";
@@ -49,6 +50,8 @@ type Props = {
   manageTitle?: boolean;
   /** The «Avisar que salió» WhatsApp text saved in Ajustes (omitted = the factory text). */
   onTheWayMessage?: string;
+  /** Tablero general search: only the matching cards render (alerts, selection pruning and the title still read the whole board). */
+  query?: string;
 };
 
 const SECTOR_LANES: Record<Sector, readonly LaneId[]> = {
@@ -88,15 +91,17 @@ function groupReadyByTanda(orders: ReadyOrder[], tandas: Board["tandas"]): Ready
  * staff shell's LiveRefresh re-renders the page with a fresh `board`. Local state: the selection of
  * delivery orders, the chosen cadet and the last assignment failure.
  */
-export function DispatchBoard({ board, role, serverNow, sector = null, lanes, showCounters, manageTitle = true, onTheWayMessage }: Props) {
+export function DispatchBoard({ board, role, serverNow, sector = null, lanes, showCounters, manageTitle = true, onTheWayMessage, query = "" }: Props) {
   const router = useRouter();
   const toast = useToast();
   const caps = capabilitiesFor(role);
   const now = useNow(serverNow);
   // App takeaway orders still cooking wait in «Listos · Mostrador / Retiro» (status unchanged), apart from the delivery ones.
   const moveAppPickup = appPickupMovesToReady(sector);
-  const { kitchen, appPickup } = useMemo(() => splitPreparing(board.preparing, moveAppPickup), [board.preparing, moveAppPickup]);
-  const counts = useMemo(() => laneCounts(board, { moveAppPickup }), [board, moveAppPickup]);
+  // What renders: the search filters the cards; everything that reacts (alerts, selection, title) reads `board`.
+  const view = useMemo(() => filterBoard(board, query), [board, query]);
+  const { kitchen, appPickup } = useMemo(() => splitPreparing(view.preparing, moveAppPickup), [view.preparing, moveAppPickup]);
+  const counts = useMemo(() => laneCounts(view, { moveAppPickup }), [view, moveAppPickup]);
   const { run, pending: assigning } = useGuardedAction();
 
   const [selection, dispatch] = useReducer(selectionReducer, new Set<number>());
@@ -124,11 +129,11 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
   useEffect(() => {
     if (!manageTitle) return;
     const previous = document.title;
-    document.title = buildDespachoTitle(counts.readyDelivery);
+    document.title = buildDespachoTitle(readyDelivery.length);
     return () => {
       document.title = previous;
     };
-  }, [counts.readyDelivery, manageTitle]);
+  }, [readyDelivery.length, manageTitle]);
 
   const allowed = sector ? SECTOR_LANES[sector] : ALL_LANES;
   const visible = new Set(allowed.filter((l) => !lanes || lanes.includes(l)));
@@ -221,7 +226,10 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
   };
 
   const barOpen = caps.canAssign && showDeliveryReady && (selection.size > 0 || tandaMode !== null || failure !== null);
-  const ids = readyDelivery.map((o) => o.id);
+  const shownReadyDelivery = view.ready.delivery;
+  // While searching a tanda group shows only its matching cards (its title and «Asignar tanda» still mean the whole tanda).
+  const shownTandaGroups = tandaGroups && query.trim() !== "" ? tandaGroups.map((g) => ({ ...g, orders: g.orders.filter((o) => matchesOrder(o, query)) })).filter((g) => g.orders.length > 0) : tandaGroups;
+  const ids = shownReadyDelivery.map((o) => o.id);
   const allSelected = ids.length > 0 && ids.every((id) => selection.has(id));
 
   const renderReadyCard = (o: (typeof readyDelivery)[number]) => (
@@ -239,13 +247,13 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
     <Lane
       id="ready-delivery"
       title="Listos · Delivery"
-      count={readyDelivery.length}
+      count={shownReadyDelivery.length}
       tone="green"
       sub
       wide={wide}
       empty="Ningún pedido de delivery para despachar."
       actions={
-        caps.canAssign && readyDelivery.length > 0 ? (
+        caps.canAssign && shownReadyDelivery.length > 0 ? (
           <div className="flex gap-2">
             <button type="button" data-testid="select-all" className={chip} disabled={allSelected || assigning} onClick={() => select({ type: "selectAll", ids })}>
               Seleccionar todos
@@ -257,9 +265,9 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
         ) : null
       }
     >
-      {tandaGroups === null
-        ? readyDelivery.map((o) => renderReadyCard(o))
-        : tandaGroups.map((g) => (
+      {shownTandaGroups === null
+        ? shownReadyDelivery.map((o) => renderReadyCard(o))
+        : shownTandaGroups.map((g) => (
             <section key={g.key} data-testid="tanda-group" aria-labelledby={`tanda-group-${g.key}`} className="col-span-full min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 id={`tanda-group-${g.key}`} data-testid="tanda-group-title" className="font-display text-lg font-extrabold text-violet-800">
@@ -311,7 +319,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
       wide={wide}
       empty="Ningún pedido de mostrador listo."
     >
-      {board.ready.takeaway.map((o) => (
+      {view.ready.takeaway.map((o) => (
         <CounterReadyCard key={o.id} order={o} now={now} fresh={freshIds.has(o.id)} canControl={caps.canControlCounter} suggestedPager={board.freePager} />
       ))}
       {appPickup.map((o) => preparingCard(o, true))}
@@ -383,7 +391,7 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
               empty="Nadie esperando en el mostrador."
               className={grid3 ? "order-2 xl:order-3" : ""}
             >
-              {board.pickup.map((o) => (
+              {view.pickup.map((o) => (
                 <PickupCard key={o.id} order={o} now={now} canControl={caps.canControlCounter} suggestedPager={board.freePager} />
               ))}
             </Lane>
@@ -392,9 +400,9 @@ export function DispatchBoard({ board, role, serverNow, sector = null, lanes, sh
       )}
 
       {visible.has("enroute") && (
-        <Lane id="enroute" title="En camino" count={board.enRoute.length} tone="violet" empty="No hay cadetes en la calle.">
+        <Lane id="enroute" title="En camino" count={view.enRoute.length} tone="violet" empty="No hay cadetes en la calle.">
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {board.enRoute.map((g) => (
+            {view.enRoute.map((g) => (
               <EnRouteCard key={g.cadet.id} group={g} phone={phones.get(g.cadet.id) ?? null} now={now} caps={caps} cadets={board.cadets} />
             ))}
           </div>

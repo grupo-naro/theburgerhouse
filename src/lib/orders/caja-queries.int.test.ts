@@ -8,7 +8,7 @@ import { resetDb, testDb } from "@/db/test-utils";
 import { getEnv } from "@/lib/env";
 import { placeWebOrder, seedMenuAndStaff, type Fx } from "@/test-support/orders";
 import { approveOrder } from "./approve-order";
-import { listFailedPrintJobs, listPendingApproval, listRecentProcessed } from "./caja-queries";
+import { listClosedToday, listFailedPrintJobs, listPendingApproval, listRecentProcessed } from "./caja-queries";
 import { rejectOrder } from "./reject-order";
 
 const db = () => testDb();
@@ -133,6 +133,29 @@ describe("listRecentProcessed", () => {
     expect((await listRecentProcessed(db(), { limit: 2 })).map((o) => o.id)).toEqual([c.id, b.id]);
     expect(await listRecentProcessed(db(), { limit: 0 })).toHaveLength(1);
     expect(await listRecentProcessed(db(), { limit: Number.NaN })).toHaveLength(3);
+  });
+});
+
+describe("listClosedToday", () => {
+  it("lists today's delivered and cancelled orders of every channel, newest first; not yesterday's, not the ones in flight", async () => {
+    const delivered = await placeWebOrder(fx);
+    const cancelled = await placeWebOrder(fx);
+    const inFlight = await placeWebOrder(fx);
+    const yesterday = await placeWebOrder(fx);
+    for (const o of [delivered, cancelled, inFlight, yesterday]) await approve(o.id);
+    await db().update(s.orders).set({ status: "entregado" }).where(eq(s.orders.id, delivered.id));
+    await db().update(s.orders).set({ status: "cancelado" }).where(eq(s.orders.id, cancelled.id));
+    const [y] = await db().select({ d: s.orders.businessDate }).from(s.orders).where(eq(s.orders.id, yesterday.id));
+    const prev = new Date(`${y.d}T12:00:00Z`);
+    prev.setUTCDate(prev.getUTCDate() - 1);
+    await db().update(s.orders).set({ status: "entregado", businessDate: prev.toISOString().slice(0, 10) }).where(eq(s.orders.id, yesterday.id));
+    await setCreatedAt(delivered.id, "2026-10-14T20:00:00Z");
+    await setCreatedAt(cancelled.id, "2026-10-14T20:05:00Z");
+
+    const closed = await listClosedToday(db());
+    expect(closed.map((o) => o.id)).toEqual([cancelled.id, delivered.id]);
+    expect(closed.map((o) => o.status)).toEqual(["cancelado", "entregado"]);
+    expect(closed.map((o) => o.id)).not.toContain(inFlight.id);
   });
 });
 

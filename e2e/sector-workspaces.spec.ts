@@ -154,15 +154,17 @@ test.describe("old URLs, guards and stations", () => {
     try {
       await cashier.goto("/caja");
       await expect(cashier).toHaveURL(/\/mostrador\/pedidos$/);
-      await cashier.goto("/despacho");
-      await expect(cashier).toHaveURL(/\/mostrador\/pedidos$/);
+      await cashier.goto("/despacho"); // the Tablero general, with its search, is open to her
+      await expect(cashier).toHaveURL(/\/despacho$/);
       // The cashier also runs the delivery from her Mostrador station: both delivery screens open for her.
       await cashier.goto("/delivery");
       await expect(cashier).toHaveURL(/\/delivery$/);
       await cashier.goto("/delivery/rendicion");
       await expect(cashier).toHaveURL(/\/delivery\/rendicion$/);
 
-      for (const old of ["/caja", "/despacho", "/retiro", "/mostrador/pedidos", "/mostrador"]) {
+      await manager.goto("/despacho");
+      await expect(manager).toHaveURL(/\/despacho$/);
+      for (const old of ["/caja", "/retiro", "/mostrador/pedidos", "/mostrador"]) {
         await manager.goto(old);
         await expect(manager, old).toHaveURL(/\/delivery$/);
       }
@@ -278,7 +280,7 @@ test.describe("layout of each workspace", () => {
         await expect(page.getByTestId("lane-ready-delivery")).toHaveCount(0);
         await expect(page.getByTestId("lane-enroute")).toHaveCount(0);
         const nav = page.getByRole("navigation", { name: "Secciones" });
-        await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Gestión Delivery", "Rendición", "Pantalla"]);
+        await expect(nav.getByRole("link")).toHaveText(["Venta", "Mostrador", "Llamadores", "Gestión Delivery", "Rendición", "Pantalla", "Tablero general"]);
         for (const link of await nav.getByRole("link").all()) await expectTarget(link, "nav link");
         await expectTarget(page.getByTestId("approve"), "Aprobar");
         await expectTarget(page.getByTestId("reject"), "Rechazar");
@@ -316,7 +318,7 @@ test.describe("layout of each workspace", () => {
         await openDelivery(page);
         await waitForStablePage(page); // measure the settled document, never one that is still navigating
         const nav = page.getByRole("navigation", { name: "Secciones" });
-        await expect(nav.getByRole("link")).toHaveText(["Gestión Delivery", "Rendición", "Pantalla"]);
+        await expect(nav.getByRole("link")).toHaveText(["Gestión Delivery", "Rendición", "Pantalla", "Tablero general"]);
         for (const link of await nav.getByRole("link").all()) await expectTarget(link, "nav link");
         for (const tab of await page.getByRole("tab").all()) await expectTarget(tab, "tab");
 

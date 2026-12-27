@@ -31,6 +31,8 @@ type Props = {
   resolved: string | null;
   onConflict: (order: CajaOrder, message: string) => void;
   onDismiss: (orderId: number) => void;
+  /** Seen but not handled here (the delivery manager on the Tablero general: the cashier approves). */
+  readOnly?: boolean;
 };
 
 function Totals({ order }: { order: CajaOrder }) {
@@ -59,7 +61,7 @@ function Totals({ order }: { order: CajaOrder }) {
   );
 }
 
-export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss }: Props) {
+export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss, readOnly = false }: Props) {
   const router = useRouter();
   const { run, pending, error, clearError } = useGuardedAction();
   const [leaving, setLeaving] = useState(false);
@@ -151,7 +153,11 @@ export function OrderCard({ order, now, fresh, resolved, onConflict, onDismiss }
       </div>
 
       <div className="mt-5">
-        {resolved ? (
+        {readOnly && !resolved ? (
+          <p data-testid="approve-readonly" className="rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-ink">
+            La aprueba la cajera
+          </p>
+        ) : resolved ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-state-pending bg-amber-50 px-4 py-3">
             <p role="status" data-testid="card-conflict" className="text-base font-semibold text-ink">
               {resolved}

@@ -48,6 +48,8 @@ export function tabLanes(tab: TabId): LaneId[] {
 export function legacyRedirectTarget(legacy: "caja" | "despacho", role: Role): string | null {
   if (isManager(role)) return null;
   if (role === "cocina") return "/pantalla";
+  // The Tablero general (every order, with a search) is open to the cashier and the delivery manager too.
+  if (legacy === "despacho") return null;
   if (role === "encargada_delivery") return "/delivery";
   return "/mostrador/pedidos";
 }

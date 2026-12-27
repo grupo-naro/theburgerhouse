@@ -161,6 +161,14 @@ viaje de ese cadete.
 
 El **comprobante** de cada rendición también muestra, por pedido, el **cliente** y la **dirección** (no solo el número).
 
+## 3. Buscar un pedido (pantalla **Tablero general**)
+
+En el menú, **Tablero general** muestra **todos** los pedidos juntos (envío, retiro y ventas del mostrador), los que esperan aprobación
+y los que están en camino. Arriba está la barra **Buscar pedido: número o nombre**: escribí el número (**30** o **#30**) o parte del
+nombre del cliente o de quien recibe, y queda solo ese pedido con sus botones (por ejemplo **Listo** o **Entregado**). Al buscar también
+aparecen los **entregados y cancelados de hoy**. Los que esperan aprobación los ves pero no los aprobás: dice **La aprueba la cajera**.
+Para volver a ver todo, tocá la **✕** o apretá **Esc**.
+
 ## Avisar una demora
 
 Si la cocina se atrasa o pasa algo (se pinchó el delivery, falta un ingrediente), podés avisar una demora desde el botón **Demora** de la

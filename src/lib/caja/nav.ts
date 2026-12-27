@@ -42,5 +42,6 @@ export function navLinksFor(role: Role, stationKind: StationKindName | null): Na
   const own = role === "cajera" ? "mostrador" : "delivery";
   if (stationKind !== null && stationKind !== own) return [CHANGE_STATION];
   // The cashier also runs the delivery (Gestión Delivery + Rendición) from her Mostrador station.
-  return [...(own === "mostrador" ? [...MOSTRADOR_WORKSPACE, ...DELIVERY_WORKSPACE] : DELIVERY_WORKSPACE), PANTALLA];
+  // Both also get the Tablero general: every order in one place, with a search.
+  return [...(own === "mostrador" ? [...MOSTRADOR_WORKSPACE, ...DELIVERY_WORKSPACE] : DELIVERY_WORKSPACE), PANTALLA, GENERAL_DESPACHO];
 }

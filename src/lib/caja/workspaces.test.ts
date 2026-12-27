@@ -40,8 +40,10 @@ describe("legacyRedirectTarget (old URLs)", () => {
   it("/caja and /despacho send staff to their sector workspace, admin keeps the general views", () => {
     expect(legacyRedirectTarget("caja", "cajera")).toBe("/mostrador/pedidos");
     expect(legacyRedirectTarget("caja", "encargada_delivery")).toBe("/delivery");
-    expect(legacyRedirectTarget("despacho", "cajera")).toBe("/mostrador/pedidos");
-    expect(legacyRedirectTarget("despacho", "encargada_delivery")).toBe("/delivery");
+    // The Tablero general (with its search) is open to the cashier and the delivery manager too.
+    expect(legacyRedirectTarget("despacho", "cajera")).toBeNull();
+    expect(legacyRedirectTarget("despacho", "encargada_delivery")).toBeNull();
+    expect(legacyRedirectTarget("despacho", "cocina")).toBe("/pantalla");
     expect(legacyRedirectTarget("caja", "admin")).toBeNull();
     expect(legacyRedirectTarget("despacho", "admin")).toBeNull();
     expect(legacyRedirectTarget("caja", "cocina")).toBe("/pantalla");

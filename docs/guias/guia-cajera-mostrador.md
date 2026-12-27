@@ -116,6 +116,16 @@ lo que hace la encargada de delivery. Se usa igual que en su guía ([guía de la
   y en la pestaña): andá a **Mostrador** para aprobarlo.
 - Los tickets siguen saliendo por la impresora de **tu** PC de Mostrador.
 
+## 5. Buscar un pedido (pantalla **Tablero general**)
+
+En el menú, **Tablero general** muestra **todos** los pedidos juntos: los de la app (envío y retiro), las ventas de la **Venta**,
+los que esperan aprobación y los que están en camino. Arriba está la barra **Buscar pedido: número o nombre**:
+
+- Escribí el número (**30** o **#30**) o parte del nombre del cliente (**juan**, sin importar mayúsculas ni acentos).
+  El tablero se filtra ahí mismo: queda solo ese pedido, en su lugar y con sus botones (**Aprobar**, **Listo**, **Asignar llamador**, **Reimprimir**...).
+- Al buscar también aparecen los **entregados y cancelados de hoy** (abajo), por si un cliente pregunta por uno que ya salió.
+- Para volver a ver todo, tocá la **✕** o apretá **Esc**.
+
 ## Modificar un pedido
 
 Si el cliente te escribe por WhatsApp para cambiar algo, **no cargues un pedido nuevo**: modificá el mismo. Así hay un solo número, un solo envío y la cocina ve todo. Lo que se puede hacer depende de en qué punto está el pedido.

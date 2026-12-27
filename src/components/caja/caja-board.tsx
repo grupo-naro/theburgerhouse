@@ -33,6 +33,8 @@ type Props = {
   alerts: boolean;
   /** Owns `document.title` (default true). False where the staff shell's alert already owns it (Llamadores): two owners rewrite each other forever. */
   manageTitle?: boolean;
+  /** Pending cards without approve / reject (the delivery manager on the Tablero general). */
+  readOnlyPending?: boolean;
 };
 
 function NoStation({ next }: { next: string }) {
@@ -54,7 +56,7 @@ function NoStation({ next }: { next: string }) {
  * The Caja screen: live pending orders, the persistent failed-print alert and recent orders.
  * It does NOT open its own event stream: the staff shell's LiveRefresh re-renders the page.
  */
-export function CajaBoard({ pending, recent, failed, serverNow, hasStation, show, titleBase, between, stationNext = "/caja", canReprint, alerts, manageTitle = true }: Props) {
+export function CajaBoard({ pending, recent, failed, serverNow, hasStation, show, titleBase, between, stationNext = "/caja", canReprint, alerts, manageTitle = true, readOnlyPending = false }: Props) {
   const showPending = show?.pending ?? true;
   const showRecent = show?.recent ?? true;
   const now = useNow(serverNow);
@@ -109,6 +111,7 @@ export function CajaBoard({ pending, recent, failed, serverNow, hasStation, show
         onConflict={onConflict}
         onDismiss={onDismiss}
         toolbar={<SoundToggle on={alert.soundOn} onToggle={alert.toggleSound} />}
+        readOnly={readOnlyPending}
       />
       )}
       {between}

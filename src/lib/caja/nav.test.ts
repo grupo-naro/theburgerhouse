@@ -4,7 +4,7 @@ import { activeNavHref, navLinksFor } from "./nav";
 const links = (...args: Parameters<typeof navLinksFor>) => navLinksFor(...args).map((l) => [l.href, l.label]);
 
 describe("navLinksFor (role x station kind)", () => {
-  it("cajera on a Mostrador station: Venta, Mostrador, Llamadores and also Gestión Delivery and Rendición", () => {
+  it("cajera on a Mostrador station: Venta, Mostrador, Llamadores, Gestión Delivery, Rendición and the Tablero general", () => {
     expect(links("cajera", "mostrador")).toEqual([
       ["/mostrador", "Venta"],
       ["/mostrador/pedidos", "Mostrador"],
@@ -12,13 +12,15 @@ describe("navLinksFor (role x station kind)", () => {
       ["/delivery", "Gestión Delivery"],
       ["/delivery/rendicion", "Rendición"],
       ["/pantalla", "Pantalla"],
+      ["/despacho", "Tablero general"],
     ]);
   });
-  it("encargada on a Delivery station: Gestión Delivery, Rendición and Pantalla", () => {
+  it("encargada on a Delivery station: Gestión Delivery, Rendición, Pantalla and the Tablero general", () => {
     expect(links("encargada_delivery", "delivery")).toEqual([
       ["/delivery", "Gestión Delivery"],
       ["/delivery/rendicion", "Rendición"],
       ["/pantalla", "Pantalla"],
+      ["/despacho", "Tablero general"],
     ]);
   });
   it("cashier and delivery manager do not get the Stock screen (only managers and the TV login do)", () => {
@@ -51,8 +53,8 @@ describe("navLinksFor (role x station kind)", () => {
     expect(expected.map((l) => l[1])).toEqual(expect.arrayContaining(["Venta", "Gestión Delivery", "Pantalla", "Administración"]));
   });
   it("staff without a station get the workspaces of their role (the pages send them to pick a station)", () => {
-    expect(links("cajera", null).map((l) => l[0])).toEqual(["/mostrador", "/mostrador/pedidos", "/mostrador/llamadores", "/delivery", "/delivery/rendicion", "/pantalla"]);
-    expect(links("encargada_delivery", null).map((l) => l[0])).toEqual(["/delivery", "/delivery/rendicion", "/pantalla"]);
+    expect(links("cajera", null).map((l) => l[0])).toEqual(["/mostrador", "/mostrador/pedidos", "/mostrador/llamadores", "/delivery", "/delivery/rendicion", "/pantalla", "/despacho"]);
+    expect(links("encargada_delivery", null).map((l) => l[0])).toEqual(["/delivery", "/delivery/rendicion", "/pantalla", "/despacho"]);
   });
   it("the counter screen link opens in a new tab and no link points at the old kitchen screen", () => {
     for (const [role, kind] of [["cajera", "mostrador"], ["encargada_delivery", "delivery"], ["admin", null], ["encargado", null], ["cocina", null]] as const) {

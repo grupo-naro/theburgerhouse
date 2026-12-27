@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, gt, inArray, ne, notExists, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db/client";
+import { businessDateFor } from "@/db/order-number";
 import * as s from "@/db/schema";
 import type { Fulfillment, OrderStatus } from "@/domain/order-status";
+import { getBusinessDayCutoff } from "@/lib/settings";
 import type { Sector } from "./sector";
 import { groupTrackingItems, type SnapshotItem, type TrackingGroup } from "./tracking-groups";
 
@@ -242,6 +244,22 @@ export async function listRecentProcessed(db: Db, opts: { limit?: number } & Caj
     .orderBy(desc(s.orders.createdAt), desc(s.orders.id))
     .limit(limit);
   return hydrate(db, rows, opts.now ?? new Date());
+}
+
+/** Most of a business day the Tablero general search looks through. */
+const CLOSED_TODAY_LIMIT = 300;
+
+/** The business day's delivered and cancelled orders, every channel, newest first (the Tablero general search). */
+export async function listClosedToday(db: Db, opts: { now?: Date } = {}): Promise<CajaOrder[]> {
+  const now = opts.now ?? new Date();
+  const today = businessDateFor(now, await getBusinessDayCutoff(db));
+  const rows = await db
+    .select(orderColumns)
+    .from(s.orders)
+    .where(and(inArray(s.orders.status, ["entregado", "cancelado"]), eq(s.orders.businessDate, today)))
+    .orderBy(desc(s.orders.createdAt), desc(s.orders.id))
+    .limit(CLOSED_TODAY_LIMIT);
+  return hydrate(db, rows, now);
 }
 
 /** UNHANDLED failed print jobs (see UNHANDLED_FAILED), newest first, optionally only those of one station. */
