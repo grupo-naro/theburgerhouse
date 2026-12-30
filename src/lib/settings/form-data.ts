@@ -21,6 +21,7 @@ export function settingsFromForm(fd: FormData) {
     closedMessage: text(fd, "closedMessage"),
     instagram: text(fd, "instagram"),
     businessDayCutoff: text(fd, "businessDayCutoff"),
+    shiftChange: text(fd, "shiftChange"),
     estimateTakeawayLow: num(fd, "estimateTakeawayLow"),
     estimateTakeawayHigh: num(fd, "estimateTakeawayHigh"),
     estimateDeliveryLow: num(fd, "estimateDeliveryLow"),

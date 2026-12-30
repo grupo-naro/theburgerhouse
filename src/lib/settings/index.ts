@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { cutoffMinutes, DEFAULT_BUSINESS_DAY_CUTOFF } from "@/db/order-number";
 import { DEFAULT_CLOSED_MESSAGE } from "./closed-message";
 import { DEFAULT_ON_THE_WAY_MESSAGE } from "./on-the-way-message";
+import { DEFAULT_SHIFT_CHANGE } from "./shift-default";
 
 /**
  * Typed view over the key/value `settings` table (jsonb values). No next/*
@@ -16,6 +17,7 @@ import { DEFAULT_ON_THE_WAY_MESSAGE } from "./on-the-way-message";
  *  delivery_fee -> deliveryFee (0, centavos)          accepting_orders -> acceptingOrders (true)
  *  opening_hours_text -> openingHoursText ("")
  *  business_day_cutoff -> businessDayCutoff ("06:00", HH:MM Buenos Aires: orders numbering and business date roll here)
+ *  shift_change -> shiftChange ("17:00", HH:MM Buenos Aires: turno mañana = cutoff..change, turno tarde = change..cutoff)
  *  estimate_takeaway_low / _high -> estimateTakeawayLow / High (40 / 50) \ the wait the customer is told, set by hand
  *  estimate_delivery_low / _high -> estimateDeliveryLow / High (55 / 65)  / (integers 5-240, low < high; never computed)
  *  instagram -> instagram ("", the bare handle: shown in the store footer)
@@ -24,6 +26,7 @@ import { DEFAULT_ON_THE_WAY_MESSAGE } from "./on-the-way-message";
  */
 
 export { DEFAULT_CLOSED_MESSAGE, DEFAULT_ON_THE_WAY_MESSAGE };
+export { DEFAULT_SHIFT_CHANGE };
 
 export type Settings = {
   storeName: string;
@@ -38,6 +41,8 @@ export type Settings = {
   openingHoursText: string;
   /** "HH:MM" (America/Argentina/Buenos_Aires): the business day and the order numbering roll over at this time. */
   businessDayCutoff: string;
+  /** "HH:MM" (Buenos Aires) where the morning shift ends and the evening one starts (Analíticas, Historial). */
+  shiftChange: string;
   /** Minutes the customer is told for a pickup order, set by hand in Ajustes (5-240, low < high). */
   estimateTakeawayLow: number;
   estimateTakeawayHigh: number;
@@ -63,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   acceptingOrders: true,
   openingHoursText: "",
   businessDayCutoff: DEFAULT_BUSINESS_DAY_CUTOFF,
+  shiftChange: DEFAULT_SHIFT_CHANGE,
   estimateTakeawayLow: 40,
   estimateTakeawayHigh: 50,
   estimateDeliveryLow: 55,
@@ -84,6 +90,7 @@ export const SETTING_KEYS = {
   acceptingOrders: "accepting_orders",
   openingHoursText: "opening_hours_text",
   businessDayCutoff: "business_day_cutoff",
+  shiftChange: "shift_change",
   estimateTakeawayLow: "estimate_takeaway_low",
   estimateTakeawayHigh: "estimate_takeaway_high",
   estimateDeliveryLow: "estimate_delivery_low",
@@ -130,6 +137,7 @@ export function parseSettings(rows: { key: string; value: unknown }[]): Settings
     acceptingOrders: asBool(raw.get(k.acceptingOrders), d.acceptingOrders),
     openingHoursText: asString(raw.get(k.openingHoursText), d.openingHoursText),
     businessDayCutoff: asCutoff(raw.get(k.businessDayCutoff), d.businessDayCutoff),
+    shiftChange: asCutoff(raw.get(k.shiftChange), d.shiftChange),
     closedMessage: asText(raw.get(k.closedMessage), d.closedMessage),
     instagram: asString(raw.get(k.instagram), d.instagram),
     onTheWayMessage: asText(raw.get(k.onTheWayMessage), d.onTheWayMessage),
@@ -175,6 +183,15 @@ export async function getBusinessDayCutoff(db: Conn): Promise<string> {
     .from(s.settings)
     .where(eq(s.settings.key, SETTING_KEYS.businessDayCutoff));
   return asCutoff(row ? parseJson(row.value) : undefined, DEFAULT_SETTINGS.businessDayCutoff);
+}
+
+/** Strongly consistent read of the «Cambio de turno» time (Analíticas and Historial split the day there). */
+export async function getShiftChange(db: Conn): Promise<string> {
+  const [row] = await db
+    .select({ value: valueText })
+    .from(s.settings)
+    .where(eq(s.settings.key, SETTING_KEYS.shiftChange));
+  return asCutoff(row ? parseJson(row.value) : undefined, DEFAULT_SETTINGS.shiftChange);
 }
 
 /** Strongly consistent read of the message shown while orders are paused (the server refusals use it). */

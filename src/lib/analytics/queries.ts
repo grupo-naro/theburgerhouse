@@ -2,6 +2,9 @@ import { sql, type SQL } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { cutoffMinutes, DEFAULT_BUSINESS_DAY_CUTOFF } from "@/db/order-number";
 import type { Period } from "./period";
+import type { ShiftClock, ShiftScope } from "./shift";
+import { isMorningSql, shiftSql } from "./shift-sql";
+import { businessDateFor } from "@/db/order-number";
 
 /**
  * Sales reads for the analytics page (spec 2026-11-07). Amounts in centavos. No next/* imports.
@@ -14,19 +17,26 @@ export type TopProduct = { key: string; name: string; units: number; revenue: nu
 /** `margin` is a rounded integer % (null when no costed revenue). */
 export type Profit = { profit: number; costedRevenue: number; margin: number | null; uncostedUnits: number };
 export type Heatmap = { hours: number[]; cells: { dow: number; hour: number; orders: number }[]; max: number };
-export type SellerRow = { userId: number | null; name: string; orders: number; revenue: number; avgTicket: number; addons: number };
+/** `cash` + `transfer` = `revenue`: how the store's money came in (see CASH_AMOUNT). */
+export type SellerRow = { userId: number | null; name: string; orders: number; revenue: number; avgTicket: number; addons: number; cash: number; transfer: number };
+export type ShiftTotals = { orders: number; revenue: number; cash: number; transfer: number };
+/** One business day of the «Por turno» block: null = nobody sold in that shift («No trabajó»). */
+export type ShiftDay = { date: string; manana: ShiftTotals | null; tarde: ShiftTotals | null };
 
 const VALID = sql`o.status IN ('en_preparacion','listo_despacho','en_camino','para_retirar','entregado')`;
 
-const curRange = (p: Period): SQL => sql`o.business_date BETWEEN ${p.from} AND ${p.to}`;
-const prevRange = (p: Period): SQL =>
+/** The period (and the shift, when filtered): every query's range. */
+const curRange = (p: Period, scope?: ShiftScope): SQL => sql`o.business_date BETWEEN ${p.from} AND ${p.to} AND ${shiftSql(scope)}`;
+const prevRange = (p: Period, scope?: ShiftScope): SQL =>
   p.prevCutAt
-    ? sql`o.business_date BETWEEN ${p.prevFrom} AND ${p.prevTo} AND (o.business_date < ${p.prevTo} OR o.created_at < ${p.prevCutAt.toISOString()})`
-    : sql`o.business_date BETWEEN ${p.prevFrom} AND ${p.prevTo}`;
+    ? sql`o.business_date BETWEEN ${p.prevFrom} AND ${p.prevTo} AND (o.business_date < ${p.prevTo} OR o.created_at < ${p.prevCutAt.toISOString()}) AND ${shiftSql(scope)}`
+    : sql`o.business_date BETWEEN ${p.prevFrom} AND ${p.prevTo} AND ${shiftSql(scope)}`;
 
 const avg = (revenue: number, orders: number) => (orders ? Math.round(revenue / orders) : 0);
 /** What an order earns the store: its total without the envío (the envío is the cadet's). */
 const STORE_AMOUNT = sql`(o.total - o.delivery_fee)`;
+/** The part of STORE_AMOUNT paid in cash: a cash order's cash (total minus a split's transfer) minus the envío, never negative. The rest came by transfer. */
+const CASH_AMOUNT = sql`(CASE WHEN o.payment_method = 'cash' THEN GREATEST(o.total - COALESCE(o.transfer_amount, 0) - o.delivery_fee, 0) ELSE 0 END)`;
 
 async function kpisFor(db: Db, range: SQL): Promise<Kpis> {
   const { rows } = await db.execute<{ revenue: number; orders: number; cancelled_count: number; cancelled_amount: number }>(sql`
@@ -43,8 +53,8 @@ async function kpisFor(db: Db, range: SQL): Promise<Kpis> {
   return { revenue, orders: r.orders, avgTicket: avg(revenue, r.orders), cancelledCount: r.cancelled_count, cancelledAmount: Number(r.cancelled_amount) };
 }
 
-export async function getKpis(db: Db, period: Period): Promise<{ cur: Kpis; prev: Kpis }> {
-  const [cur, prev] = await Promise.all([kpisFor(db, curRange(period)), kpisFor(db, prevRange(period))]);
+export async function getKpis(db: Db, period: Period, scope?: ShiftScope): Promise<{ cur: Kpis; prev: Kpis }> {
+  const [cur, prev] = await Promise.all([kpisFor(db, curRange(period, scope)), kpisFor(db, prevRange(period, scope))]);
   return { cur, prev };
 }
 
@@ -60,7 +70,7 @@ const UNIT_COLUMNS = sql`
     SELECT 1 FROM order_item_modifiers m WHERE m.order_item_id = oi.id AND m.price_delta > 0 AND m.cost_snapshot IS NULL
   )) AS costed`;
 
-export async function getTopProducts(db: Db, period: Period, opts: { categoryId?: number; limit?: number }): Promise<TopProduct[]> {
+export async function getTopProducts(db: Db, period: Period, opts: { categoryId?: number; limit?: number; scope?: ShiftScope }): Promise<TopProduct[]> {
   const limit = opts.limit ?? 10;
   const category = opts.categoryId === undefined ? sql`TRUE` : sql`p.category_id = ${opts.categoryId}`;
   const { rows } = await db.execute<TopProduct>(sql`
@@ -72,7 +82,7 @@ export async function getTopProducts(db: Db, period: Period, opts: { categoryId?
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       LEFT JOIN products p ON p.id = oi.product_id
-      WHERE ${VALID} AND ${curRange(period)} AND ${category}
+      WHERE ${VALID} AND ${curRange(period, opts.scope)} AND ${category}
     )
     SELECT key, MIN(name) AS name, COUNT(*)::int AS units, SUM(amount)::bigint AS revenue,
       CASE WHEN COUNT(*) FILTER (WHERE costed) = 0 THEN NULL ELSE SUM(amount - cost) FILTER (WHERE costed)::bigint END AS profit,
@@ -109,20 +119,20 @@ async function profitFor(db: Db, range: SQL): Promise<Profit> {
 }
 
 /** Profit of the period and of the previous one (same orders, range and same-time cut as the KPIs; no delivery fee). */
-export async function getProfit(db: Db, period: Period): Promise<{ cur: Profit; prev: Profit }> {
-  const [cur, prev] = await Promise.all([profitFor(db, curRange(period)), profitFor(db, prevRange(period))]);
+export async function getProfit(db: Db, period: Period, scope?: ShiftScope): Promise<{ cur: Profit; prev: Profit }> {
+  const [cur, prev] = await Promise.all([profitFor(db, curRange(period, scope)), profitFor(db, prevRange(period, scope))]);
   return { cur, prev };
 }
 
 /** Hours ordered along the business day: the cutoff hour first (cutoff 06:00 -> 6, 7, ..., 23, 0, ..., 5). */
-export async function getHeatmap(db: Db, period: Period, cutoff: string = DEFAULT_BUSINESS_DAY_CUTOFF): Promise<Heatmap> {
+export async function getHeatmap(db: Db, period: Period, cutoff: string = DEFAULT_BUSINESS_DAY_CUTOFF, scope?: ShiftScope): Promise<Heatmap> {
   const { rows } = await db.execute<{ dow: number; hour: number; orders: number }>(sql`
     SELECT
       EXTRACT(ISODOW FROM o.business_date)::int AS dow,
       EXTRACT(HOUR FROM o.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::int AS hour,
       COUNT(*)::int AS orders
     FROM orders o
-    WHERE ${VALID} AND ${curRange(period)}
+    WHERE ${VALID} AND ${curRange(period, scope)}
     GROUP BY 1, 2`);
   const startHour = Math.floor((cutoffMinutes(cutoff) ?? 360) / 60);
   const pos = (h: number) => (h - startHour + 24) % 24;
@@ -131,19 +141,19 @@ export async function getHeatmap(db: Db, period: Period, cutoff: string = DEFAUL
   return { hours, cells, max: cells.reduce((m, c) => Math.max(m, c.orders), 0) };
 }
 
-export async function getSellers(db: Db, period: Period): Promise<SellerRow[]> {
-  const { rows } = await db.execute<{ user_id: number | null; name: string | null; orders: number; revenue: number; addons: number }>(sql`
+export async function getSellers(db: Db, period: Period, scope?: ShiftScope): Promise<SellerRow[]> {
+  const { rows } = await db.execute<{ user_id: number | null; name: string | null; orders: number; revenue: number; addons: number; cash: number }>(sql`
     WITH sales AS (
-      SELECT o.approved_by AS user_id, COUNT(*)::int AS orders, SUM(${STORE_AMOUNT})::bigint AS revenue
+      SELECT o.approved_by AS user_id, COUNT(*)::int AS orders, SUM(${STORE_AMOUNT})::bigint AS revenue, SUM(${CASH_AMOUNT})::bigint AS cash
       FROM orders o
-      WHERE ${VALID} AND ${curRange(period)}
+      WHERE ${VALID} AND ${curRange(period, scope)}
       GROUP BY o.approved_by
     ),
     addons AS (
       SELECT a.confirmed_by AS user_id, COUNT(*)::int AS addons
       FROM order_addons a
       JOIN orders o ON o.id = a.order_id
-      WHERE a.status = 'confirmado' AND a.confirmed_by IS NOT NULL AND ${VALID} AND ${curRange(period)}
+      WHERE a.status = 'confirmado' AND a.confirmed_by IS NOT NULL AND ${VALID} AND ${curRange(period, scope)}
       GROUP BY a.confirmed_by
     ),
     people AS (
@@ -151,7 +161,7 @@ export async function getSellers(db: Db, period: Period): Promise<SellerRow[]> {
       UNION
       SELECT user_id FROM addons
     )
-    SELECT pe.user_id, u.name, COALESCE(s.orders, 0)::int AS orders, COALESCE(s.revenue, 0)::bigint AS revenue, COALESCE(a.addons, 0)::int AS addons
+    SELECT pe.user_id, u.name, COALESCE(s.orders, 0)::int AS orders, COALESCE(s.revenue, 0)::bigint AS revenue, COALESCE(s.cash, 0)::bigint AS cash, COALESCE(a.addons, 0)::int AS addons
     FROM people pe
     LEFT JOIN sales s ON s.user_id IS NOT DISTINCT FROM pe.user_id
     LEFT JOIN addons a ON a.user_id = pe.user_id
@@ -164,6 +174,8 @@ export async function getSellers(db: Db, period: Period): Promise<SellerRow[]> {
     revenue: Number(r.revenue),
     avgTicket: avg(Number(r.revenue), r.orders),
     addons: r.addons,
+    cash: Number(r.cash),
+    transfer: Number(r.revenue) - Number(r.cash),
   }));
 }
 
@@ -191,7 +203,44 @@ async function pattiesFor(db: Db, range: SQL): Promise<Patties> {
   return { total, byLevel };
 }
 
-export async function getPatties(db: Db, period: Period): Promise<{ cur: Patties; prev: Patties }> {
-  const [cur, prev] = await Promise.all([pattiesFor(db, curRange(period)), pattiesFor(db, prevRange(period))]);
+export async function getPatties(db: Db, period: Period, scope?: ShiftScope): Promise<{ cur: Patties; prev: Patties }> {
+  const [cur, prev] = await Promise.all([pattiesFor(db, curRange(period, scope)), pattiesFor(db, prevRange(period, scope))]);
   return { cur, prev };
+}
+
+/** Most days the «Por turno» block lists. */
+export const SHIFT_DAYS_MAX = 62;
+
+const addDays = (date: string, n: number): string => {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * «Por turno»: each business day of the period up to today (newest first, at most SHIFT_DAYS_MAX), with the morning and
+ * evening totals; a shift with no valid order is null (the page reads «No trabajó»). Ignores any shift filter on purpose.
+ */
+export async function getShiftDays(db: Db, period: Period, clock: ShiftClock, now: Date = new Date()): Promise<ShiftDay[]> {
+  const today = businessDateFor(now, clock.cutoff);
+  const last = period.to < today ? period.to : today;
+  if (last < period.from) return [];
+  const dates: string[] = [];
+  for (let d = last; d >= period.from && dates.length < SHIFT_DAYS_MAX; d = addDays(d, -1)) dates.push(d);
+  const first = dates[dates.length - 1];
+  const { rows } = await db.execute<{ date: string; morning: boolean; orders: number; revenue: number; cash: number }>(sql`
+    SELECT o.business_date::text AS date, ${isMorningSql(clock)} AS morning, COUNT(*)::int AS orders,
+      SUM(${STORE_AMOUNT})::bigint AS revenue, SUM(${CASH_AMOUNT})::bigint AS cash
+    FROM orders o
+    WHERE ${VALID} AND o.business_date BETWEEN ${first} AND ${last}
+    GROUP BY 1, 2`);
+  const byKey = new Map(rows.map((r) => [`${r.date}|${r.morning}`, r]));
+  const totals = (date: string, morning: boolean): ShiftTotals | null => {
+    const r = byKey.get(`${date}|${morning}`);
+    if (!r) return null;
+    const revenue = Number(r.revenue);
+    const cash = Number(r.cash);
+    return { orders: r.orders, revenue, cash, transfer: revenue - cash };
+  };
+  return dates.map((date) => ({ date, manana: totals(date, true), tarde: totals(date, false) }));
 }

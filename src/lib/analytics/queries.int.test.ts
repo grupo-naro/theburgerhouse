@@ -4,7 +4,7 @@ import * as s from "@/db/schema";
 import { resetDb, testDb } from "@/db/test-utils";
 import { getLockedNames } from "./locked-names";
 import type { Period } from "./period";
-import { getHeatmap, getKpis, getPatties, getProfit, getSellers, getTopProducts } from "./queries";
+import { getHeatmap, getKpis, getPatties, getProfit, getSellers, getShiftDays, getTopProducts } from "./queries";
 
 const db = () => testDb();
 
@@ -187,9 +187,9 @@ describe("getSellers", () => {
     ]);
     const rows = await getSellers(db(), WEEK);
     expect(rows).toEqual([
-      { userId: fx.sofia, name: "Sofía", orders: 2, revenue: 30_000, avgTicket: 15_000, addons: 1 },
-      { userId: fx.camila, name: "Camila", orders: 1, revenue: 12_000, avgTicket: 12_000, addons: 0 },
-      { userId: null, name: "Sin asignar", orders: 1, revenue: 4_000, avgTicket: 4_000, addons: 0 },
+      { userId: fx.sofia, name: "Sofía", orders: 2, revenue: 30_000, avgTicket: 15_000, addons: 1, cash: 30_000, transfer: 0 },
+      { userId: fx.camila, name: "Camila", orders: 1, revenue: 12_000, avgTicket: 12_000, addons: 0, cash: 12_000, transfer: 0 },
+      { userId: null, name: "Sin asignar", orders: 1, revenue: 4_000, avgTicket: 4_000, addons: 0, cash: 4_000, transfer: 0 },
     ]);
   });
 
@@ -202,7 +202,7 @@ describe("getSellers", () => {
   it("a user who only confirmed add-ons still appears", async () => {
     const o = await insertOrder({ approvedBy: fx.sofia });
     await db().insert(s.orderAddons).values({ orderId: o.id, seq: 1, status: "confirmado", units: [], subtotal: 1_000, confirmedBy: fx.camila });
-    expect(await getSellers(db(), WEEK)).toContainEqual({ userId: fx.camila, name: "Camila", orders: 0, revenue: 0, avgTicket: 0, addons: 1 });
+    expect(await getSellers(db(), WEEK)).toContainEqual({ userId: fx.camila, name: "Camila", orders: 0, revenue: 0, avgTicket: 0, addons: 1, cash: 0, transfer: 0 });
   });
 });
 
@@ -336,5 +336,47 @@ describe("getPatties with combos", () => {
     expect(row.id).toBeGreaterThan(0);
     // Without the exclusion, a combo of 2 simples would count as one "doble".
     expect((await getPatties(db(), WEEK)).cur).toEqual({ total: 3, byLevel: { 1: 1 } });
+  });
+});
+
+describe("turnos (cutoff 06:00, cambio 17:00)", () => {
+  const clock = { cutoff: "06:00", change: "17:00" };
+  const at = (iso: string) => new Date(iso);
+
+  it("the shift filter splits every query: 10:00 is mañana; 18:00 and 00:30 (after midnight) are tarde of the same business day", async () => {
+    await insertOrder({ approvedBy: fx.sofia, total: 10_000, createdAt: at("2026-11-04T10:00:00-03:00") });
+    await insertOrder({ approvedBy: fx.sofia, total: 20_000, createdAt: at("2026-11-04T18:00:00-03:00") });
+    await insertOrder({ approvedBy: fx.camila, total: 5_000, createdAt: at("2026-11-05T00:30:00-03:00") }); // business day 11-04
+    expect((await getKpis(db(), WEEK, { ...clock, shift: "manana" })).cur).toMatchObject({ orders: 1, revenue: 10_000 });
+    expect((await getKpis(db(), WEEK, { ...clock, shift: "tarde" })).cur).toMatchObject({ orders: 2, revenue: 25_000 });
+    expect((await getKpis(db(), WEEK, { ...clock, shift: null })).cur).toMatchObject({ orders: 3, revenue: 35_000 });
+    expect((await getSellers(db(), WEEK, { ...clock, shift: "tarde" })).map((r) => [r.name, r.revenue])).toEqual([["Sofía", 20_000], ["Camila", 5_000]]);
+  });
+
+  it("sellers split what came in as cash and as transfer (split payments by part; the envío is never the store's)", async () => {
+    await insertOrder({ approvedBy: fx.sofia, total: 10_000 }); // cash
+    await insertOrder({ approvedBy: fx.sofia, paymentMethod: "transfer", total: 8_000 });
+    await insertOrder({ approvedBy: fx.sofia, total: 12_000, transferAmount: 5_000 }); // split
+    await insertOrder({ approvedBy: fx.sofia, channel: "web", fulfillment: "delivery", pagerNumber: null, subtotal: 10_000, deliveryFee: 1_000, total: 11_000 });
+    const [row] = await getSellers(db(), WEEK);
+    expect(row).toMatchObject({ name: "Sofía", orders: 4, revenue: 40_000, cash: 27_000, transfer: 13_000 });
+  });
+
+  it("getShiftDays: every day of the period, newest first, each shift with its totals or null when nobody sold", async () => {
+    await insertOrder({ approvedBy: fx.sofia, total: 12_000, transferAmount: 2_000, createdAt: at("2026-11-04T18:00:00-03:00") });
+    await insertOrder({ approvedBy: fx.sofia, paymentMethod: "transfer", total: 3_000, createdAt: at("2026-11-04T20:00:00-03:00") });
+    await insertOrder({ approvedBy: fx.sofia, status: "cancelado", total: 9_000, createdAt: at("2026-11-04T09:00:00-03:00") }); // cancelled: does not count
+    const period: Period = { kind: "custom", from: "2026-11-03", to: "2026-11-04", prevFrom: "2026-11-01", prevTo: "2026-11-02", prevCutAt: null };
+    expect(await getShiftDays(db(), period, clock, at("2026-12-01T12:00:00-03:00"))).toEqual([
+      { date: "2026-11-04", manana: null, tarde: { orders: 2, revenue: 15_000, cash: 10_000, transfer: 5_000 } },
+      { date: "2026-11-03", manana: null, tarde: null },
+    ]);
+  });
+
+  it("getShiftDays stops at today and keeps at most 62 days", async () => {
+    const long: Period = { kind: "custom", from: "2026-01-01", to: "2026-12-31", prevFrom: "2025-01-01", prevTo: "2025-12-31", prevCutAt: null };
+    const days = await getShiftDays(db(), long, clock, at("2026-11-04T12:00:00-03:00"));
+    expect(days).toHaveLength(62);
+    expect(days[0].date).toBe("2026-11-04");
   });
 });

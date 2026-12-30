@@ -3,7 +3,7 @@ import { formatARS } from "@/domain/money";
 import { pctChange } from "@/lib/analytics/period";
 import { pattiesBreakdownText, pattiesTotalText } from "@/lib/analytics/patties-copy";
 import { marginText, productProfitText, uncostedWarning } from "@/lib/analytics/profit-copy";
-import type { Heatmap, Kpis, Patties, Profit, SellerRow, TopProduct } from "@/lib/analytics/queries";
+import type { Heatmap, Kpis, Patties, Profit, SellerRow, ShiftDay, ShiftTotals, TopProduct } from "@/lib/analytics/queries";
 
 /**
  * The four analytics blocks. Each one has a LOCKED variant that takes names only (no number reaches
@@ -204,7 +204,7 @@ export function LockedHeatmap() {
 
 const TH = "px-2 py-1.5 text-left font-semibold text-ink-muted";
 const TD = "px-2 py-1.5 tabular-nums";
-const HEAD = ["Nombre", "Pedidos", "Facturación", "Ticket prom.", "Adicionales"];
+const HEAD = ["Nombre", "Pedidos", "Facturación", "Efectivo", "Transferencia", "Ticket prom.", "Adicionales"];
 
 function SellersFrame({ children, empty }: { children: React.ReactNode; empty: boolean }) {
   return (
@@ -214,7 +214,7 @@ function SellersFrame({ children, empty }: { children: React.ReactNode; empty: b
         <p className="text-sm text-ink-muted">{EMPTY}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-sm">
+          <table className="w-full min-w-[44rem] text-sm">
             <thead>
               <tr className="border-b border-line">
                 {HEAD.map((h) => (
@@ -240,6 +240,8 @@ export function SellersTable({ rows }: { rows: SellerRow[] }) {
           <td className="px-2 py-1.5">{r.name}</td>
           <td className={TD}>{int(r.orders)}</td>
           <td className={TD}>{formatARS(r.revenue)}</td>
+          <td className={TD} data-testid="seller-cash">{formatARS(r.cash)}</td>
+          <td className={TD} data-testid="seller-transfer">{formatARS(r.transfer)}</td>
           <td className={TD}>{formatARS(r.avgTicket)}</td>
           <td className={TD}>{int(r.addons)}</td>
         </tr>
@@ -255,6 +257,8 @@ export function LockedSellersTable({ names }: { names: string[] }) {
         <tr key={n} className="border-b border-dashed border-line last:border-0">
           <td className="px-2 py-1.5">{n}</td>
           <td className={TD}>{MASK}</td>
+          <td className={TD}>$ {MASK}</td>
+          <td className={TD}>$ {MASK}</td>
           <td className={TD}>$ {MASK}</td>
           <td className={TD}>$ {MASK}</td>
           <td className={TD}>{MASK}</td>
@@ -285,6 +289,84 @@ export function LockedPattiesBlock() {
       <BlockTitle>Medallones</BlockTitle>
       <span className="font-display text-2xl font-extrabold">{MASK} medallones</span>
       <span className="text-xs text-ink-muted">Simple: {MASK} · Doble: {MASK} · Triple: {MASK}</span>
+    </Card>
+  );
+}
+
+const dayLabel = (date: string) => {
+  const d = new Date(`${date}T12:00:00Z`);
+  return `${DAYS[(d.getUTCDay() + 6) % 7]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+};
+
+function ShiftCell({ t, testid }: { t: ShiftTotals | null; testid: string }) {
+  if (!t) {
+    return (
+      <td data-testid={testid} className="px-2 py-2 text-ink-muted italic">
+        No trabajó
+      </td>
+    );
+  }
+  return (
+    <td data-testid={testid} className="px-2 py-2 tabular-nums">
+      <span className="font-semibold">{formatARS(t.revenue)}</span> <span className="text-ink-muted">· {int(t.orders)} ped.</span>
+      <span className="block text-xs text-ink-muted">
+        Efectivo {formatARS(t.cash)} · Transf. {formatARS(t.transfer)}
+      </span>
+    </td>
+  );
+}
+
+const sumShift = (days: ShiftDay[], k: "manana" | "tarde"): ShiftTotals | null => {
+  const worked = days.map((d) => d[k]).filter((x): x is ShiftTotals => x !== null);
+  if (worked.length === 0) return null;
+  return worked.reduce((a, b) => ({ orders: a.orders + b.orders, revenue: a.revenue + b.revenue, cash: a.cash + b.cash, transfer: a.transfer + b.transfer }));
+};
+
+/** «Por turno»: each day of the period with the morning and evening shifts; a shift nobody sold in reads «No trabajó». */
+export function ShiftDaysBlock({ days, labels }: { days: ShiftDay[]; labels: { manana: string; tarde: string } }) {
+  return (
+    <Card data-testid="shift-days" className="flex flex-col gap-3">
+      <BlockTitle>Por turno</BlockTitle>
+      {days.length === 0 ? (
+        <p className="text-sm text-ink-muted">{EMPTY}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th className={TH}>Día</th>
+                <th className={TH}>{labels.manana}</th>
+                <th className={TH}>{labels.tarde}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => (
+                <tr key={d.date} data-testid="shift-day" data-date={d.date} className="border-b border-dashed border-line">
+                  <td className="px-2 py-2 font-semibold whitespace-nowrap">{dayLabel(d.date)}</td>
+                  <ShiftCell t={d.manana} testid="shift-manana" />
+                  <ShiftCell t={d.tarde} testid="shift-tarde" />
+                </tr>
+              ))}
+              {days.length > 1 && (
+                <tr data-testid="shift-total" className="border-t-2 border-line">
+                  <td className="px-2 py-2 font-extrabold">Total</td>
+                  <ShiftCell t={sumShift(days, "manana")} testid="shift-total-manana" />
+                  <ShiftCell t={sumShift(days, "tarde")} testid="shift-total-tarde" />
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function LockedShiftDays() {
+  return (
+    <Card className="flex flex-col gap-3">
+      <BlockTitle>Por turno</BlockTitle>
+      <div className="flex h-24 items-center justify-center rounded-xl border border-dashed border-line text-sm text-ink-muted">Turnos ocultos</div>
     </Card>
   );
 }

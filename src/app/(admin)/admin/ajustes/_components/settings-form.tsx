@@ -20,6 +20,7 @@ export type SettingsFormValues = {
   acceptingOrders: boolean;
   openingHoursText: string;
   businessDayCutoff: string;
+  shiftChange: string;
   estimateTakeawayLow: number;
   estimateTakeawayHigh: number;
   estimateDeliveryLow: number;
@@ -98,6 +99,14 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
             error={fe.businessDayCutoff}
           >
             <Input id="businessDayCutoff" name="businessDayCutoff" type="time" required defaultValue={pick("businessDayCutoff")} hasHint error={fe.businessDayCutoff} />
+          </Field>
+          <Field
+            label="Cambio de turno"
+            htmlFor="shiftChange"
+            hint="Hora (Buenos Aires) en la que termina el turno mañana y empieza el turno tarde. Analíticas separa las ventas acá. Ej: 17:00."
+            error={fe.shiftChange}
+          >
+            <Input id="shiftChange" name="shiftChange" type="time" required defaultValue={pick("shiftChange")} hasHint error={fe.shiftChange} />
           </Field>
         </div>
         <fieldset className="flex flex-col gap-3">

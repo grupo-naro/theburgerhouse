@@ -71,11 +71,19 @@ export const settingsInputSchema = z.object({
     .string()
     .trim()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ingresá una hora entre 00:00 y 23:59 (ej. 06:00)"),
+  shiftChange: z
+    .string()
+    .trim()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ingresá una hora entre 00:00 y 23:59 (ej. 17:00)"),
   estimateTakeawayLow: estimateMinutes,
   estimateTakeawayHigh: estimateMinutes,
   estimateDeliveryLow: estimateMinutes,
   estimateDeliveryHigh: estimateMinutes,
-}).superRefine(checkEstimateRanges);
+}).superRefine((v, ctx) => {
+  checkEstimateRanges(v, ctx);
+  // Both shifts need some time: the change cannot be the moment the business day starts.
+  if (v.shiftChange === v.businessDayCutoff) ctx.addIssue({ code: "custom", path: ["shiftChange"], message: "Tiene que ser distinto del cierre del día" });
+});
 
 export type SettingsInput = z.input<typeof settingsInputSchema>;
 

@@ -20,6 +20,9 @@ generales: **Vista general** (`/caja`) y **Tablero general** (`/despacho`). El a
 - **Envío y pedidos**: **Costo de envío ($)**, en pesos enteros (0 = sin cargo). **Cierre del día de trabajo**: la hora (Buenos Aires, por defecto **06:00**) en la que
   el número de pedido vuelve a 1. Una venta de las 23:50 y otra de las 00:05 son del mismo día de trabajo; el número reinicia recién a la hora de cierre.
   Cambiarlo no renumera pedidos ya hechos.
+  **Cambio de turno**: la hora (por defecto **17:00**) en la que termina el **turno mañana** y empieza el **turno tarde**. Analíticas separa
+  las ventas ahí: mañana = desde el cierre del día hasta el cambio; tarde = desde el cambio hasta el cierre (lo vendido pasada la medianoche
+  es del turno tarde de ese día). Tiene que ser distinta del cierre del día. Vale también para las ventas viejas.
 
 - Terminá con **Guardar ajustes**.
 - **Mensaje de pedido en camino** (tarjeta aparte, con su botón **Guardar mensaje**; también la ve el encargado): el WhatsApp que se le abre al cliente con **Avisar que salió**. Viene con el mensaje del local ("TU PEDIDO ESTÁ EN CAMINO🛵 …"); hasta 500 caracteres, con emojis y saltos de línea. Vacío = vuelve el de fábrica.
@@ -108,6 +111,14 @@ Cuando un cliente pide un cambio por WhatsApp, el personal modifica **el mismo p
 - Pueden hacerlo la cajera (en su PC de Mostrador, retiro y delivery), la encargada de delivery (delivery), el encargado y vos. El usuario del televisor (**Cocina**) no puede.
 
 Detalle de uso: [cajera](guia-cajera-mostrador.md) y [encargada de delivery](guia-encargada-delivery.md).
+
+## Analíticas por turno
+
+En **Analíticas** (con el PIN), debajo del período elegí **Todo**, **Turno mañana** o **Turno tarde**: todos los números de la pantalla
+(facturación, pedidos, productos, día × hora, vendedoras) pasan a ser de ese turno. El bloque **Por turno** muestra cada día del período con
+los dos turnos lado a lado (facturación, cantidad de pedidos y cuánto entró en **efectivo** y por **transferencia**); un turno en el que no
+se vendió nada dice **No trabajó**. En **Vendedoras**, cada una tiene además las columnas **Efectivo** y **Transferencia** (un pago
+dividido suma cada parte donde corresponde; el envío no cuenta, es del cadete).
 
 ## Controles del día a día
 

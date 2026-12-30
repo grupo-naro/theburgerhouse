@@ -3,6 +3,10 @@ import { DEFAULT_CLOSED_MESSAGE, DEFAULT_SETTINGS, parseSettings } from "./index
 import { DEFAULT_ON_THE_WAY_MESSAGE } from "@/lib/despacho/notify";
 
 describe("parseSettings", () => {
+  it("shift_change: a stored HH:MM is used, garbage falls back to 17:00", () => {
+    expect(parseSettings([{ key: "shift_change", value: "16:30" }]).shiftChange).toBe("16:30");
+    expect(parseSettings([{ key: "shift_change", value: "nope" }]).shiftChange).toBe("17:00");
+  });
   it("returns the documented defaults for an empty table", () => {
     expect(parseSettings([])).toEqual(DEFAULT_SETTINGS);
     expect(DEFAULT_SETTINGS).toEqual({
@@ -16,6 +20,7 @@ describe("parseSettings", () => {
       acceptingOrders: true,
       openingHoursText: "",
       businessDayCutoff: "06:00",
+      shiftChange: "17:00",
       estimateTakeawayLow: 40,
       estimateTakeawayHigh: 50,
       estimateDeliveryLow: 55,

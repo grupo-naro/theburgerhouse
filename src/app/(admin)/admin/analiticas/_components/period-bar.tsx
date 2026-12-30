@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Period, PeriodKind } from "@/lib/analytics/period";
+import type { Shift } from "@/lib/analytics/shift";
 
 /** Period selector: plain links / a GET form (no state, the URL is the source of truth). */
 
@@ -18,24 +19,47 @@ export function analyticsHref(q: Record<string, string | undefined>): string {
   return s ? `/admin/analiticas?${s}` : "/admin/analiticas";
 }
 
-export function PeriodBar({ period, cat, right }: { period: Period; cat?: string; right: React.ReactNode }) {
+type ShiftChoice = { shift: Shift | null; labels: { manana: string; tarde: string } };
+
+export function PeriodBar({ period, cat, right, shift }: { period: Period; cat?: string; right: React.ReactNode; shift?: ShiftChoice }) {
+  const t = shift?.shift ?? undefined;
+  const keepPeriod = period.kind === "custom" ? { p: "custom", desde: period.from, hasta: period.to } : { p: period.kind };
   const pill = (active: boolean) =>
     `rounded-full px-4 py-2 text-sm font-semibold ${active ? "bg-brand-600 text-white" : "border border-line text-ink hover:bg-brand-50"}`;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Período" className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
-            <Link key={t.kind} href={analyticsHref({ p: t.kind, cat })} aria-current={period.kind === t.kind ? "page" : undefined} className={pill(period.kind === t.kind)}>
-              {t.label}
+          {TABS.map((tab) => (
+            <Link key={tab.kind} href={analyticsHref({ p: tab.kind, cat, t })} aria-current={period.kind === tab.kind ? "page" : undefined} className={pill(period.kind === tab.kind)}>
+              {tab.label}
             </Link>
           ))}
         </nav>
         {right}
       </div>
+      {shift && (
+        <nav aria-label="Turno" data-testid="shift-filter" className="flex flex-wrap gap-2">
+          {([
+            [null, "Todo"],
+            ["manana", shift.labels.manana],
+            ["tarde", shift.labels.tarde],
+          ] as const).map(([value, label]) => (
+            <Link
+              key={label}
+              href={analyticsHref({ ...keepPeriod, cat, t: value ?? undefined })}
+              aria-current={shift.shift === value ? "page" : undefined}
+              className={pill(shift.shift === value)}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <form method="get" action="/admin/analiticas" className="flex flex-wrap items-end gap-2 text-sm">
         <input type="hidden" name="p" value="custom" />
         {cat ? <input type="hidden" name="cat" value={cat} /> : null}
+        {t ? <input type="hidden" name="t" value={t} /> : null}
         <label className="flex flex-col gap-1">
           <span className="text-ink-muted">Desde</span>
           <input type="date" name="desde" required defaultValue={period.from} className="rounded-xl border border-line bg-surface px-3 py-2" />

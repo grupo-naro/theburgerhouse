@@ -69,6 +69,7 @@ export default async function AdminSettingsPage() {
               acceptingOrders: settings.acceptingOrders,
               openingHoursText: settings.openingHoursText,
               businessDayCutoff: settings.businessDayCutoff,
+              shiftChange: settings.shiftChange,
               estimateTakeawayLow: settings.estimateTakeawayLow,
               estimateTakeawayHigh: settings.estimateTakeawayHigh,
               estimateDeliveryLow: settings.estimateDeliveryLow,

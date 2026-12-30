@@ -11,6 +11,7 @@ const base = {
   acceptingOrders: true,
   openingHoursText: "",
   businessDayCutoff: "06:00",
+  shiftChange: "17:00",
   estimateTakeawayLow: 40,
   estimateTakeawayHigh: 50,
   estimateDeliveryLow: 55,
@@ -95,5 +96,17 @@ describe("businessDayCutoff", () => {
   });
   it("rejects anything else", () => {
     for (const businessDayCutoff of ["", "6:00", "24:00", "06:60", "06", "ab:cd"]) expect(settingsInputSchema.safeParse({ ...base, businessDayCutoff }).success).toBe(false);
+  });
+});
+
+describe("shiftChange (Cambio de turno)", () => {
+  it("accepts HH:MM", () => {
+    for (const shiftChange of ["12:00", "17:00", "05:59"]) expect(settingsInputSchema.safeParse({ ...base, shiftChange }).success).toBe(true);
+  });
+  it("rejects anything else, and the same time as the day cutoff", () => {
+    for (const shiftChange of ["", "17", "25:00"]) expect(settingsInputSchema.safeParse({ ...base, shiftChange }).success).toBe(false);
+    const r = settingsInputSchema.safeParse({ ...base, shiftChange: "06:00" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues).toEqual([expect.objectContaining({ path: ["shiftChange"], message: "Tiene que ser distinto del cierre del día" })]);
   });
 });

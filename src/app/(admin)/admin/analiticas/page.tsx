@@ -4,9 +4,10 @@ import * as s from "@/db/schema";
 import { getLockedNames } from "@/lib/analytics/locked-names";
 import { resolvePeriod } from "@/lib/analytics/period";
 import { getAnalyticsUnlock, hasAnalyticsPin } from "@/lib/analytics/pin";
-import { getHeatmap, getKpis, getPatties, getProfit, getSellers, getTopProducts } from "@/lib/analytics/queries";
+import { getHeatmap, getKpis, getPatties, getProfit, getSellers, getShiftDays, getTopProducts } from "@/lib/analytics/queries";
+import { parseShift, SHIFT_LABEL, type ShiftScope } from "@/lib/analytics/shift";
 import { requireSessionOrRedirect } from "@/lib/auth/guards";
-import { getBusinessDayCutoff } from "@/lib/settings";
+import { getBusinessDayCutoff, getShiftChange } from "@/lib/settings";
 import {
   HeatmapBlock,
   KpiCards,
@@ -14,9 +15,11 @@ import {
   LockedHeatmap,
   LockedKpiCards,
   LockedPattiesBlock,
+  LockedShiftDays,
   LockedSellersTable,
   LockedTopProducts,
   SellersTable,
+  ShiftDaysBlock,
   TopProducts,
   UncostedWarning,
 } from "./_components/blocks";
@@ -35,7 +38,11 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
     return typeof v === "string" ? v : undefined;
   };
   const db = getDb();
-  const cutoff = await getBusinessDayCutoff(db);
+  const [cutoff, change] = await Promise.all([getBusinessDayCutoff(db), getShiftChange(db)]);
+  const scope: ShiftScope = { cutoff, change, shift: parseShift(one("t")) };
+  // «Turno mañana (06:00 a 17:00)»: the hours come from Ajustes.
+  const labels = { manana: `${SHIFT_LABEL.manana} (${cutoff} a ${change})`, tarde: `${SHIFT_LABEL.tarde} (${change} a ${cutoff})` };
+  const shiftChoice = { shift: scope.shift, labels };
   const period = resolvePeriod({ p: one("p"), desde: one("desde"), hasta: one("hasta") }, new Date(), cutoff);
   const catRaw = one("cat");
   const categoryId = catRaw && /^\d{1,9}$/.test(catRaw) ? Number(catRaw) : undefined;
@@ -47,7 +54,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
     db.select({ id: s.categories.id, name: s.categories.name }).from(s.categories).orderBy(asc(s.categories.sort), asc(s.categories.id)),
   ]);
   const keep =
-    period.kind === "custom" ? { p: "custom", desde: period.from, hasta: period.to } : { p: period.kind };
+    period.kind === "custom" ? { p: "custom", desde: period.from, hasta: period.to, t: scope.shift ?? undefined } : { p: period.kind, t: scope.shift ?? undefined };
   const filter = <CategoryFilter categories={categories} value={cat} keep={keep} />;
 
   const header = (
@@ -61,9 +68,10 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
     return (
       <section className="flex flex-col gap-5">
         {header}
-        <PeriodBar period={period} cat={cat} right={<span className="text-sm font-semibold">🔒 Bloqueado</span>} />
+        <PeriodBar period={period} cat={cat} shift={shiftChoice} right={<span className="text-sm font-semibold">🔒 Bloqueado</span>} />
         <PinGate hasPin={hasPin} />
         <LockedKpiCards />
+        <LockedShiftDays />
         <LockedPattiesBlock />
         <div className="grid gap-4 lg:grid-cols-2">
           <LockedTopProducts names={names.products} filter={filter} />
@@ -74,19 +82,22 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
     );
   }
 
-  const [kpis, profit, patties, top, heatmap, sellers] = await Promise.all([
-    getKpis(db, period),
-    getProfit(db, period),
-    getPatties(db, period),
-    getTopProducts(db, period, { categoryId }),
-    getHeatmap(db, period, cutoff),
-    getSellers(db, period),
+  const [kpis, profit, patties, top, heatmap, sellers, shiftDays] = await Promise.all([
+    getKpis(db, period, scope),
+    getProfit(db, period, scope),
+    getPatties(db, period, scope),
+    getTopProducts(db, period, { categoryId, scope }),
+    getHeatmap(db, period, cutoff, scope),
+    getSellers(db, period, scope),
+    // Both shifts side by side, whatever the filter.
+    getShiftDays(db, period, { cutoff, change }),
   ]);
   return (
     <section className="flex flex-col gap-5">
       {header}
-      <PeriodBar period={period} cat={cat} right={<UnlockCountdown untilIso={until.toISOString()} />} />
+      <PeriodBar period={period} cat={cat} shift={shiftChoice} right={<UnlockCountdown untilIso={until.toISOString()} />} />
       <KpiCards data={kpis} profit={profit} />
+      <ShiftDaysBlock days={shiftDays} labels={labels} />
       <UncostedWarning units={profit.cur.uncostedUnits} />
       <PattiesBlock data={patties} />
       <div className="grid gap-4 lg:grid-cols-2">

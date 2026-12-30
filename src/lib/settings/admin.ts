@@ -33,6 +33,7 @@ export async function saveSettings(db: Conn, input: unknown): Promise<Result<nul
     acceptingOrders: v.acceptingOrders,
     openingHoursText: v.openingHoursText,
     businessDayCutoff: v.businessDayCutoff,
+    shiftChange: v.shiftChange,
     estimateTakeawayLow: v.estimateTakeawayLow,
     estimateTakeawayHigh: v.estimateTakeawayHigh,
     estimateDeliveryLow: v.estimateDeliveryLow,
