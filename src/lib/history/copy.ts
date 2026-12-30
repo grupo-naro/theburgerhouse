@@ -19,3 +19,10 @@ export function eventText(e: { from: OrderStatus | null; to: OrderStatus; note: 
 }
 
 export const CHANNEL_LABEL = { venta: "Venta", retiro: "App retiro", envio: "App envío" } as const;
+
+/** Both parts of what the customer paid (the row's total, envío included): a split's transfer and the rest in cash. */
+export function paymentSplit(o: { paymentMethod: "cash" | "transfer"; transferAmount: number | null; total: number }): { cash: number; transfer: number } {
+  if (o.paymentMethod === "transfer") return { cash: 0, transfer: o.total };
+  const transfer = o.transferAmount ?? 0;
+  return { cash: o.total - transfer, transfer };
+}

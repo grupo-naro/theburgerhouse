@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { formatARS } from "@/domain/money";
 import { SHIFT_LABEL } from "@/lib/analytics/shift";
 import { STATUS_LABEL } from "@/lib/caja/labels";
-import { CHANNEL_LABEL, eventText, paymentText } from "@/lib/history/copy";
+import { CHANNEL_LABEL, eventText, paymentSplit, paymentText } from "@/lib/history/copy";
 import { HISTORY_LIMIT, type HistoryRow, type HistoryTotals } from "@/lib/history/queries";
 
 const TZ = "America/Argentina/Buenos_Aires";
@@ -75,6 +75,9 @@ function HistoryItemRow({ row: r }: { row: HistoryRow }) {
         <span className="font-semibold tabular-nums">{formatARS(r.total)}</span>
         <span>
           {paymentText(r)}
+          <span data-testid="history-split" className="block text-xs font-semibold">
+            Efectivo {formatARS(paymentSplit(r).cash)} · Transf. {formatARS(paymentSplit(r).transfer)}
+          </span>
           <span className="block text-xs text-ink-muted">Atendió: {who}</span>
         </span>
       </div>

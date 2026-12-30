@@ -126,7 +126,7 @@ dividido suma cada parte donde corresponde; el envío no cuenta, es del cadete).
 
 - **Filtros:** Desde / Hasta (hasta 92 días), **Turno** (Todo, mañana o tarde, con el horario de Ajustes), **Canal** (Venta de mostrador, App retiro, App envío) y **Buscar** por número (`30` o `#30`) o por nombre del cliente. **Hoy** vuelve al día actual.
 - **Arriba, los totales de lo filtrado:** pedidos, facturación sin envío, efectivo y transferencia (la misma cuenta que Analíticas; no suman los cancelados ni los pendientes de aprobación), más los envíos y la cantidad de cancelados.
-- **Cada pedido** muestra fecha y hora, turno, cliente, canal, estado, total, cómo pagó (efectivo, transferencia o dividido con los dos montos) y quién lo atendió; en los envíos, también el cadete.
+- **Cada pedido** muestra fecha y hora, turno, cliente, canal, estado, total, cómo pagó y **siempre los dos montos: «Efectivo $ … · Transf. $ …»** (aunque uno sea $ 0), y quién lo atendió; en los envíos, también el cadete.
 - **Ver detalle** abre qué pidió (con sus cambios y notas), la dirección y la lista de pasos: hora, quién y qué hizo (aprobó, asignó llamador, lo mandó con el cadete, lo entregó o canceló…). «Cliente» es un paso que hizo el cliente desde la app.
 - Se muestran hasta 500 pedidos; si hay más aparece un aviso (los totales cuentan todos): acotá las fechas.
 

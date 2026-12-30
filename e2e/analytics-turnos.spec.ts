@@ -57,6 +57,7 @@ test.describe("admin", () => {
     await expect(day("2025-03-10").getByTestId("shift-manana")).toContainText("4.000");
     await expect(day("2025-03-10").getByTestId("shift-tarde")).toHaveText("No trabajó");
 
+    await expect(page.getByTestId("kpi-revenue-split")).toHaveText(/Efectivo \$\s?14\.000 · Transf\. \$\s?5\.000/);
     const seller = page.getByRole("row").filter({ hasText: "Cajera E2E" });
     await expect(seller.getByTestId("seller-cash")).toContainText("14.000");
     await expect(seller.getByTestId("seller-transfer")).toContainText("5.000");

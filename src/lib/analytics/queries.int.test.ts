@@ -94,7 +94,7 @@ describe("getKpis", () => {
     await insertOrder({ total: 7_000, status: "cancelado" });
     await insertOrder({ total: 50_000, businessDate: "2026-11-09" }); // outside
     const { cur } = await getKpis(db(), WEEK);
-    expect(cur).toEqual({ revenue: 35_000, orders: 3, avgTicket: 11_667, cancelledCount: 1, cancelledAmount: 7_000 });
+    expect(cur).toEqual({ revenue: 35_000, orders: 3, avgTicket: 11_667, cancelledCount: 1, cancelledAmount: 7_000, cash: 35_000, transfer: 0 });
   });
 
   it("the envío is the cadet's: delivery orders count only their products as revenue (cancelled ones too)", async () => {
@@ -103,7 +103,15 @@ describe("getKpis", () => {
     await insertOrder({ total: 5_000 });
     await insertOrder({ ...delivery, subtotal: 4_000, deliveryFee: 500, total: 4_500, status: "cancelado" });
     const { cur } = await getKpis(db(), WEEK);
-    expect(cur).toEqual({ revenue: 15_000, orders: 2, avgTicket: 7_500, cancelledCount: 1, cancelledAmount: 4_000 });
+    expect(cur).toEqual({ revenue: 15_000, orders: 2, avgTicket: 7_500, cancelledCount: 1, cancelledAmount: 4_000, cash: 15_000, transfer: 0 });
+  });
+
+  it("revenue splits into cash and transfer (a split payment counts each part; the envío stays out)", async () => {
+    await insertOrder({ total: 10_000 });
+    await insertOrder({ total: 6_000, paymentMethod: "transfer" });
+    await insertOrder({ channel: "web", fulfillment: "delivery", pagerNumber: null, subtotal: 8_000, deliveryFee: 1_000, total: 9_000, transferAmount: 3_000 });
+    const { cur } = await getKpis(db(), WEEK);
+    expect(cur).toMatchObject({ revenue: 24_000, cash: 15_000, transfer: 9_000 });
   });
 
   it("previous range respects prevCutAt", async () => {
@@ -118,7 +126,7 @@ describe("getKpis", () => {
   });
 
   it("empty period", async () => {
-    const zero = { revenue: 0, orders: 0, avgTicket: 0, cancelledCount: 0, cancelledAmount: 0 };
+    const zero = { revenue: 0, orders: 0, avgTicket: 0, cancelledCount: 0, cancelledAmount: 0, cash: 0, transfer: 0 };
     expect(await getKpis(db(), WEEK)).toEqual({ cur: zero, prev: zero });
     expect(await getTopProducts(db(), WEEK, {})).toEqual([]);
     expect(await getHeatmap(db(), WEEK)).toEqual({ hours: [], cells: [], max: 0 });

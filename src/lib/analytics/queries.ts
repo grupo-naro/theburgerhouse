@@ -11,7 +11,8 @@ import { businessDateFor } from "@/db/order-number";
  * Callers MUST check the analytics unlock before calling any of these (see pin.ts).
  */
 
-export type Kpis = { revenue: number; orders: number; avgTicket: number; cancelledCount: number; cancelledAmount: number };
+/** `cash` + `transfer` = `revenue` (see CASH_AMOUNT). */
+export type Kpis = { revenue: number; orders: number; avgTicket: number; cancelledCount: number; cancelledAmount: number; cash: number; transfer: number };
 /** `profit` is null when no unit of the product had a cost; `uncostedUnits` feeds "· N sin costo". */
 export type TopProduct = { key: string; name: string; units: number; revenue: number; profit: number | null; uncostedUnits: number };
 /** `margin` is a rounded integer % (null when no costed revenue). */
@@ -39,9 +40,10 @@ export const STORE_AMOUNT = sql`(o.total - o.delivery_fee)`;
 export const CASH_AMOUNT = sql`(CASE WHEN o.payment_method = 'cash' THEN GREATEST(o.total - COALESCE(o.transfer_amount, 0) - o.delivery_fee, 0) ELSE 0 END)`;
 
 async function kpisFor(db: Db, range: SQL): Promise<Kpis> {
-  const { rows } = await db.execute<{ revenue: number; orders: number; cancelled_count: number; cancelled_amount: number }>(sql`
+  const { rows } = await db.execute<{ revenue: number; orders: number; cancelled_count: number; cancelled_amount: number; cash: number }>(sql`
     SELECT
       COALESCE(SUM(${STORE_AMOUNT}) FILTER (WHERE ${VALID}), 0)::bigint AS revenue,
+      COALESCE(SUM(${CASH_AMOUNT}) FILTER (WHERE ${VALID}), 0)::bigint AS cash,
       COUNT(*) FILTER (WHERE ${VALID})::int AS orders,
       COUNT(*) FILTER (WHERE o.status = 'cancelado')::int AS cancelled_count,
       COALESCE(SUM(${STORE_AMOUNT}) FILTER (WHERE o.status = 'cancelado'), 0)::bigint AS cancelled_amount
@@ -50,7 +52,16 @@ async function kpisFor(db: Db, range: SQL): Promise<Kpis> {
   const r = rows[0];
   // Money sums come back as bigint (strings from pg): a period can exceed the int range ($21.4M in centavos).
   const revenue = Number(r.revenue);
-  return { revenue, orders: r.orders, avgTicket: avg(revenue, r.orders), cancelledCount: r.cancelled_count, cancelledAmount: Number(r.cancelled_amount) };
+  const cash = Number(r.cash);
+  return {
+    revenue,
+    orders: r.orders,
+    avgTicket: avg(revenue, r.orders),
+    cancelledCount: r.cancelled_count,
+    cancelledAmount: Number(r.cancelled_amount),
+    cash,
+    transfer: revenue - cash,
+  };
 }
 
 export async function getKpis(db: Db, period: Period, scope?: ShiftScope): Promise<{ cur: Kpis; prev: Kpis }> {

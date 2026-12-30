@@ -85,6 +85,8 @@ test.describe("admin", () => {
     await expect(e).toContainText("Turno tarde");
     await expect(e).toContainText(/Dividido: \$\s?5\.000 transf\. \+ \$\s?6\.000 efectivo/);
     await expect(e).toContainText("Cadete Historial");
+    await expect(e.getByTestId("history-split")).toHaveText(/Efectivo \$\s?6\.000 · Transf\. \$\s?5\.000/);
+    await expect(rowFor(venta.number).getByTestId("history-split")).toHaveText(/Efectivo \$\s?4\.000 · Transf\. \$\s?0/);
 
     const v = rowFor(venta.number);
     await v.getByText("Ver detalle").click();

@@ -47,7 +47,18 @@ export function KpiCards({ data, profit }: { data: { cur: Kpis; prev: Kpis }; pr
   const { cur, prev } = data;
   return (
     <div data-testid="kpis" className={KPI_GRID}>
-      <KpiCard label="Facturación" value={formatARS(cur.revenue)} foot={<Delta cur={cur.revenue} prev={prev.revenue} />} />
+      <KpiCard
+        label="Facturación"
+        value={formatARS(cur.revenue)}
+        foot={
+          <>
+            <span data-testid="kpi-revenue-split" className="block font-semibold">
+              Efectivo {formatARS(cur.cash)} · Transf. {formatARS(cur.transfer)}
+            </span>
+            <Delta cur={cur.revenue} prev={prev.revenue} />
+          </>
+        }
+      />
       <KpiCard label="Pedidos" value={int(cur.orders)} foot={<Delta cur={cur.orders} prev={prev.orders} />} />
       <KpiCard label="Ticket promedio" value={formatARS(cur.avgTicket)} foot={<Delta cur={cur.avgTicket} prev={prev.avgTicket} />} />
       <KpiCard

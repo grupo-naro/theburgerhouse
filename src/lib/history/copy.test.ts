@@ -21,3 +21,12 @@ describe("eventText", () => {
     expect(eventText({ from: "en_preparacion", to: "cancelado", note: "No contesta" })).toBe("Cancelado · No contesta");
   });
 });
+
+describe("paymentSplit", () => {
+  it("always gives both parts of what the customer paid", async () => {
+    const { paymentSplit } = await import("./copy");
+    expect(paymentSplit({ paymentMethod: "cash", transferAmount: null, total: 10_000 })).toEqual({ cash: 10_000, transfer: 0 });
+    expect(paymentSplit({ paymentMethod: "transfer", transferAmount: null, total: 10_000 })).toEqual({ cash: 0, transfer: 10_000 });
+    expect(paymentSplit({ paymentMethod: "cash", transferAmount: 3_000, total: 10_000 })).toEqual({ cash: 7_000, transfer: 3_000 });
+  });
+});
