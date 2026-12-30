@@ -23,7 +23,7 @@ export type ShiftTotals = { orders: number; revenue: number; cash: number; trans
 /** One business day of the «Por turno» block: null = nobody sold in that shift («No trabajó»). */
 export type ShiftDay = { date: string; manana: ShiftTotals | null; tarde: ShiftTotals | null };
 
-const VALID = sql`o.status IN ('en_preparacion','listo_despacho','en_camino','para_retirar','entregado')`;
+export const VALID = sql`o.status IN ('en_preparacion','listo_despacho','en_camino','para_retirar','entregado')`;
 
 /** The period (and the shift, when filtered): every query's range. */
 const curRange = (p: Period, scope?: ShiftScope): SQL => sql`o.business_date BETWEEN ${p.from} AND ${p.to} AND ${shiftSql(scope)}`;
@@ -34,9 +34,9 @@ const prevRange = (p: Period, scope?: ShiftScope): SQL =>
 
 const avg = (revenue: number, orders: number) => (orders ? Math.round(revenue / orders) : 0);
 /** What an order earns the store: its total without the envío (the envío is the cadet's). */
-const STORE_AMOUNT = sql`(o.total - o.delivery_fee)`;
+export const STORE_AMOUNT = sql`(o.total - o.delivery_fee)`;
 /** The part of STORE_AMOUNT paid in cash: a cash order's cash (total minus a split's transfer) minus the envío, never negative. The rest came by transfer. */
-const CASH_AMOUNT = sql`(CASE WHEN o.payment_method = 'cash' THEN GREATEST(o.total - COALESCE(o.transfer_amount, 0) - o.delivery_fee, 0) ELSE 0 END)`;
+export const CASH_AMOUNT = sql`(CASE WHEN o.payment_method = 'cash' THEN GREATEST(o.total - COALESCE(o.transfer_amount, 0) - o.delivery_fee, 0) ELSE 0 END)`;
 
 async function kpisFor(db: Db, range: SQL): Promise<Kpis> {
   const { rows } = await db.execute<{ revenue: number; orders: number; cancelled_count: number; cancelled_amount: number }>(sql`

@@ -255,5 +255,5 @@ export const SURFACE: Record<string, Entry> = {
   ["page:src/app/(staff)/delivery/rendicion/page.tsx"]: { access: "staff", roles: DELIVERY, note: "Cadet settlement screen.", tests: ["e2e/rendicion-roles-print.spec.ts"] },
 };
 
-/** Every page under (admin)/admin is guarded in the page itself or in the admin shell (estaciones, promoción, nosotros, analíticas: admin only; menu, modificadores, cadetes, stock, and usuarios / ajustes filtered by role: admin and encargado). */
+/** Every page under (admin)/admin is guarded in the page itself or in the admin shell (estaciones, promoción, nosotros, analíticas, historial: admin only; menu, modificadores, cadetes, stock, and usuarios / ajustes filtered by role: admin and encargado). */
 export const ADMIN_PAGE_PREFIX = "page:src/app/(admin)/admin/";

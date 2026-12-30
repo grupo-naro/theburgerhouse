@@ -6,7 +6,7 @@ generales: **Vista general** (`/caja`) y **Tablero general** (`/despacho`). El a
 
 ## Menú de Administración
 
-**Menú · Modificadores · Cadetes · Stock · Usuarios · Estaciones · Promoción · Ajustes**. (El **encargado** ve Menú, Modificadores, Cadetes y Stock, y una parte de **Usuarios** —solo cajeras, encargadas de delivery y cocina— y de **Ajustes** —solo pausar/reanudar pedidos, el tiempo estimado y el mensaje de pedido en camino—. No ve Estaciones, Promoción, Nosotros ni Analíticas.)
+**Analíticas · Historial · Menú · Modificadores · Cadetes · Stock · Usuarios · Estaciones · Promoción · Ajustes**. (El **encargado** ve Menú, Modificadores, Cadetes y Stock, y una parte de **Usuarios** —solo cajeras, encargadas de delivery y cocina— y de **Ajustes** —solo pausar/reanudar pedidos, el tiempo estimado y el mensaje de pedido en camino—. No ve Estaciones, Promoción, Nosotros, Analíticas ni Historial.)
 
 ### Ajustes (`/admin/ajustes`)
 
@@ -119,6 +119,16 @@ En **Analíticas** (con el PIN), debajo del período elegí **Todo**, **Turno ma
 los dos turnos lado a lado (facturación, cantidad de pedidos y cuánto entró en **efectivo** y por **transferencia**); un turno en el que no
 se vendió nada dice **No trabajó**. En **Vendedoras**, cada una tiene además las columnas **Efectivo** y **Transferencia** (un pago
 dividido suma cada parte donde corresponde; el envío no cuenta, es del cadete).
+
+## Historial de ventas
+
+**Administración → Historial** (solo el administrador, sin PIN) lista todos los pedidos, del más nuevo al más viejo.
+
+- **Filtros:** Desde / Hasta (hasta 92 días), **Turno** (Todo, mañana o tarde, con el horario de Ajustes), **Canal** (Venta de mostrador, App retiro, App envío) y **Buscar** por número (`30` o `#30`) o por nombre del cliente. **Hoy** vuelve al día actual.
+- **Arriba, los totales de lo filtrado:** pedidos, facturación sin envío, efectivo y transferencia (la misma cuenta que Analíticas; no suman los cancelados ni los pendientes de aprobación), más los envíos y la cantidad de cancelados.
+- **Cada pedido** muestra fecha y hora, turno, cliente, canal, estado, total, cómo pagó (efectivo, transferencia o dividido con los dos montos) y quién lo atendió; en los envíos, también el cadete.
+- **Ver detalle** abre qué pidió (con sus cambios y notas), la dirección y la lista de pasos: hora, quién y qué hizo (aprobó, asignó llamador, lo mandó con el cadete, lo entregó o canceló…). «Cliente» es un paso que hizo el cliente desde la app.
+- Se muestran hasta 500 pedidos; si hay más aparece un aviso (los totales cuentan todos): acotá las fechas.
 
 ## Controles del día a día
 

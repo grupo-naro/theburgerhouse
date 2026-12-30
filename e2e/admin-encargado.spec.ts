@@ -5,7 +5,7 @@ import { authFile } from "./helpers/users";
 
 const uid = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
 const MANAGER_SECTIONS = ["Menú", "Modificadores", "Cadetes", "Stock", "Usuarios", "Ajustes"];
-const ADMIN_ONLY_SECTIONS = ["Estaciones", "Promoción", "Nosotros", "Analíticas"];
+const ADMIN_ONLY_SECTIONS = ["Estaciones", "Promoción", "Nosotros", "Analíticas", "Historial"];
 const ADMIN_ONLY_URLS = ["/admin/estaciones", "/admin/promocion", "/admin/nosotros"];
 
 async function expectSections(nav: ReturnType<Page["getByRole"]>, visible: string[], hidden: string[]): Promise<void> {
