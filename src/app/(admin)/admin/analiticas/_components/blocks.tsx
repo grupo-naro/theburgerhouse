@@ -53,7 +53,7 @@ export function KpiCards({ data, profit }: { data: { cur: Kpis; prev: Kpis }; pr
         foot={
           <>
             <span data-testid="kpi-revenue-split" className="block font-semibold">
-              Efectivo {formatARS(cur.cash)} · Transf. {formatARS(cur.transfer)}
+              <span className="whitespace-nowrap">Efectivo {formatARS(cur.cash)}</span> · <span className="whitespace-nowrap">Transf. {formatARS(cur.transfer)}</span>
             </span>
             <Delta cur={cur.revenue} prev={prev.revenue} />
           </>

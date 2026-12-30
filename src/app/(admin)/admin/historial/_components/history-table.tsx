@@ -76,7 +76,7 @@ function HistoryItemRow({ row: r }: { row: HistoryRow }) {
         <span>
           {paymentText(r)}
           <span data-testid="history-split" className="block text-xs font-semibold">
-            Efectivo {formatARS(paymentSplit(r).cash)} · Transf. {formatARS(paymentSplit(r).transfer)}
+            <span className="whitespace-nowrap">Efectivo {formatARS(paymentSplit(r).cash)}</span> · <span className="whitespace-nowrap">Transf. {formatARS(paymentSplit(r).transfer)}</span>
           </span>
           <span className="block text-xs text-ink-muted">Atendió: {who}</span>
         </span>
